@@ -1,0 +1,167 @@
+<template>
+    <lightning-card title="User Information">
+        <div class="slds-p-around_medium">
+            <form onsubmit={handleSubmit}>
+                <div class="slds-grid slds-gutters">
+                    <div class="slds-col slds-size_1-of-2">
+                        <lightning-input
+                            label="Convox User Name"
+                            name="Name"
+                            value={user.Name}
+                            required
+                            onchange={handleInputChange}>
+                        </lightning-input>
+
+                        <lightning-input
+                            label="Convox User Id"
+                            name="Convox_User_Id__c"
+                            value={user.Convox_User_Id__c}
+                            required
+                            onchange={handleInputChange}>
+                        </lightning-input>
+
+                        <div class="slds-form-element">
+                            <label class="slds-form-element__label">Convox Password</label>
+                            <div class="slds-form-element__control">
+                                <div class="slds-input-has-icon slds-input-has-icon_right">
+                                    <lightning-input
+                                        type={passwordType}
+                                        name="Convox_Password__c"
+                                        value={user.Convox_Password__c}
+                                        required={isPasswordRequired}
+                                        onchange={handleInputChange}
+                                        variant="label-hidden">
+                                    </lightning-input>
+                                    <span class="slds-icon_container slds-icon-utility-preview slds-input__icon slds-input__icon_right">
+                                        <button 
+                                            class="slds-button slds-button_icon slds-button_icon-small"
+                                            onclick={togglePasswordVisibility}
+                                            title="Toggle password visibility">
+                                            <lightning-icon
+                                                icon-name={passwordIcon}
+                                                size="x-small"
+                                                alternative-text="Toggle password visibility">
+                                            </lightning-icon>
+                                        </button>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <lightning-combobox
+                            name="Process__c"
+                            label="Process"
+                            value={user.Process__c}
+                            placeholder="Select Process"
+                            options={processOptions}
+                            required
+                            onchange={handleInputChange}>
+                        </lightning-combobox>
+
+                        <lightning-combobox
+                            name="salesforce_user__c"
+                            label="Salesforce User"
+                            value={user.salesforce_user__c}
+                            placeholder="Select Salesforce User"
+                            options={salesforceUserOptions}
+                            required
+                            onchange={handleInputChange}>
+                        </lightning-combobox>
+
+                        <template if:true={showQueues}>
+                            <lightning-dual-listbox
+                                name="queues"
+                                label="Queues"
+                                source-label="Available"
+                                selected-label="Selected"
+                                options={queueOptions}
+                                value={selectedQueues}
+                                onchange={handleQueuesChange}>
+                            </lightning-dual-listbox>
+                        </template>
+
+                        <lightning-input
+                            type="checkbox"
+                            label="Active"
+                            name="Active__c"
+                            checked={user.Active__c}
+                            onchange={handleInputChange}>
+                        </lightning-input>
+
+                        <lightning-input
+                            type="checkbox"
+                            label="Call Recording Enable"
+                            name="CallRecordingEnable__c"
+                            checked={user.CallRecordingEnable__c}
+                            onchange={handleInputChange}>
+                        </lightning-input>
+
+                        <lightning-input
+                            type="checkbox"
+                            label="Enable Followups"
+                            name="Enable_Followups__c"
+                            checked={user.Enable_Followups__c}
+                            onchange={handleInputChange}>
+                        </lightning-input>
+<!--  hiding for now because we are not using it yet
+                        <lightning-input
+                            type="checkbox"
+                            label="Allow Hot Transfer"
+                            name="Allow_Hot_Transfer__c"
+                            checked={user.Allow_Hot_Transfer__c}
+                            onchange={handleInputChange}>
+                        </lightning-input> -->
+                    
+                    </div>
+
+                    <div class="slds-col slds-size_1-of-2">
+                        <lightning-input
+                            type="checkbox"
+                            label="Enable Remote Login"
+                            name="Enable_Remote_Login__c"
+                            checked={user.Enable_Remote_Login__c}
+                            onchange={handleInputChange}>
+                        </lightning-input>
+
+                        <template if:true={showAgentStation}>
+                            <lightning-input
+                                type="tel"
+                                label="Agent Station"
+                                name="Agent_Station__c"
+                                value={user.Agent_Station__c}
+                                pattern="[0-9]*"
+                                maxlength="10"
+                                message-when-pattern-mismatch="Please enter only numbers"
+                                message-when-too-long="Maximum 10 digits allowed"
+                                onchange={handleInputChange}
+                                onblur={handleAgentStationBlur}>
+                            </lightning-input>
+                        </template>
+
+                        <!-- <lightning-input
+                            type="checkbox"
+                            label="Enable WebRTC Phone"
+                            name="Enable_WebRTC_Phone__c"
+                            checked={user.Enable_WebRTC_Phone__c}
+                            onchange={handleInputChange}>
+                        </lightning-input> -->
+                    </div>
+                </div>
+
+                <div class="slds-m-top_medium">
+                    <lightning-button
+                        label="Save"
+                        variant="brand"
+                        type="submit">
+                    </lightning-button>
+                    <lightning-button
+                        label="Cancel"
+                        variant="neutral"
+                        onclick={handleCancel}
+                        class="slds-m-left_x-small">
+                    </lightning-button>
+                </div>
+            </form>
+        </div>
+    </lightning-card>
+</template>

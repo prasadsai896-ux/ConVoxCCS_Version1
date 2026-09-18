@@ -1,0 +1,182 @@
+public without sharing class PhoneNumberSearchController {
+    @TestVisible private static String testSimulatedMode;
+    
+    @AuraEnabled
+    public static List<SearchResult> searchByPhoneNumber(String phoneNumber, List<String> objectTypes) {
+        List<SearchResult> results = new List<SearchResult>();
+        
+        // Format phone number to handle different formats
+        String formattedPhone = formatPhoneNumber(phoneNumber);
+        
+        // Search in each object type in the order provided
+        for(String objType : objectTypes) {
+            List<SearchResult> objectResults = searchInObject(objType, formattedPhone);
+            if(!objectResults.isEmpty()) {
+                results.addAll(objectResults);
+                // If we found results in the first object type, return them
+                break;
+            }
+        }
+        
+        return results;
+    }
+    
+    @AuraEnabled
+    public static void createTask(Map<String, Object> taskData) {
+      
+
+        // Debug each field
+        String subject = (String)taskData.get('Subject');
+        String description = (String)taskData.get('Description');
+        String status = (String)taskData.get('Status');
+        String priority = (String)taskData.get('Priority');
+        String whoId = (String)taskData.get('WhoId');
+        String activityDateStr = (String)taskData.get('ActivityDate');
+        String Phone_number = (String)taskData.get('Phone');
+        String CallDispotion = (String)taskData.get('CallDisposition');
+
+
+        // FLS: Object-level check
+        if (testSimulatedMode == 'TASK_OBJECT_DENY' || !Schema.sObjectType.Task.isCreateable()) {
+            throw new AuraHandledException('You do not have permission to create Task records.');
+        }
+
+        // FLS: Field-level checks
+        List<String> missingFields = new List<String>();
+        if (!Schema.sObjectType.Task.fields.Subject.isCreateable()) missingFields.add('Subject');
+        if (!Schema.sObjectType.Task.fields.Description.isCreateable()) missingFields.add('Description');
+        if (!Schema.sObjectType.Task.fields.Status.isCreateable()) missingFields.add('Status');
+        if (!Schema.sObjectType.Task.fields.Priority.isCreateable()) missingFields.add('Priority');
+        if (!Schema.sObjectType.Task.fields.WhoId.isCreateable()) missingFields.add('WhoId');
+        if (!Schema.sObjectType.Task.fields.ActivityDate.isCreateable()) missingFields.add('ActivityDate');
+        if (!Schema.sObjectType.Task.fields.CallDisposition.isCreateable()) missingFields.add('CallDisposition');
+        // Add any other fields you use
+
+        if (testSimulatedMode == 'TASK_FIELD_DENY') {
+            missingFields.add('Subject');
+        }
+        if (!missingFields.isEmpty()) {
+            throw new AuraHandledException('You do not have create access to the following Task fields: ' + String.join(missingFields, ', '));
+        }
+
+        Task newTask = new Task();
+        newTask.Subject = subject;
+        newTask.Description = description;
+        newTask.Status = status;
+        newTask.Priority = 'Normal';
+        newTask.CallDisposition = CallDispotion;
+
+        newTask.WhoId = whoId;
+
+        if (activityDateStr != null && activityDateStr != '') {
+            newTask.ActivityDate = Date.valueOf(activityDateStr);
+        }
+
+        insert newTask;
+    }
+    
+    private static List<SearchResult> searchInObject(String objectType, String phoneNumber) {
+        List<SearchResult> results = new List<SearchResult>();
+        
+        switch on objectType {
+            when 'Lead' {
+                if (testSimulatedMode == 'LEAD_OBJECT_DENY' || !Schema.sObjectType.Lead.isAccessible()) {
+                    return results;
+                }
+                if (!Schema.sObjectType.Lead.fields.Phone.isAccessible() ||
+                    !Schema.sObjectType.Lead.fields.MobilePhone.isAccessible() ||
+                    !Schema.sObjectType.Lead.fields.Name.isAccessible() ||
+                    testSimulatedMode == 'LEAD_FIELD_DENY' ||
+                    !Schema.sObjectType.Lead.fields.CreatedDate.isAccessible()) {
+                    return results;
+                }
+                List<Lead> leads = [
+                    SELECT Id, Name, Phone, MobilePhone, CreatedDate 
+                    FROM Lead
+                    WHERE Phone != null
+                    OR MobilePhone != null
+                    ORDER BY CreatedDate DESC
+                    LIMIT 2000
+                ];
+
+                for(Lead lead : leads) {
+                    String phone = formatPhoneNumber(lead.Phone);
+                    String mobile = formatPhoneNumber(lead.MobilePhone);
+                    if (phone == phoneNumber || mobile == phoneNumber) {
+                        results.add(new SearchResult(lead.Id, lead.Name, 'Lead'));
+                    }
+                }
+            }
+            when 'Account' {
+                if (testSimulatedMode == 'ACCOUNT_OBJECT_DENY' || !Schema.sObjectType.Account.isAccessible()) {
+                    return results;
+                }
+                if (!Schema.sObjectType.Account.fields.Phone.isAccessible() ||
+                    !Schema.sObjectType.Account.fields.Name.isAccessible() ||
+                    testSimulatedMode == 'ACCOUNT_FIELD_DENY' ||
+                    !Schema.sObjectType.Account.fields.CreatedDate.isAccessible()) {
+                    return results;
+                }
+                List<Account> accounts = [
+                    SELECT Id, Name, Phone, CreatedDate 
+                    FROM Account
+                    WHERE Phone != null
+                    ORDER BY CreatedDate DESC
+                    LIMIT 2000
+                ];
+
+                for(Account acc : accounts) {
+                    if (formatPhoneNumber(acc.Phone) == phoneNumber) {
+                        results.add(new SearchResult(acc.Id, acc.Name, 'Account'));
+                    }
+                }
+            }
+            when 'Opportunity' {
+                if (testSimulatedMode == 'OPPORTUNITY_OBJECT_DENY' || !Schema.sObjectType.Opportunity.isAccessible()) {
+                    return results;
+                }
+                if (!Schema.sObjectType.Opportunity.fields.Name.isAccessible() ||
+                    !Schema.sObjectType.Opportunity.fields.CreatedDate.isAccessible() ||
+                    testSimulatedMode == 'OPPORTUNITY_FIELD_DENY' ||
+                    !Schema.sObjectType.Account.fields.Phone.isAccessible()) {
+                    return results;
+                }
+                List<Opportunity> opportunities = [
+                    SELECT Id, Name, Account.Phone, CreatedDate
+                    FROM Opportunity
+                    WHERE Account.Phone != null
+                    ORDER BY CreatedDate DESC
+                    LIMIT 2000
+                ];
+
+                for(Opportunity opp : opportunities) {
+                    if (formatPhoneNumber(opp.Account.Phone) == phoneNumber) {
+                        results.add(new SearchResult(opp.Id, opp.Name, 'Opportunity'));
+                    }
+                }
+            }
+        }
+        
+        return results;
+    }
+    
+    private static String formatPhoneNumber(String phoneNumber) {
+        if (String.isBlank(phoneNumber)) {
+            return '';
+        }
+        // Remove all non-numeric characters
+        return phoneNumber.replaceAll('[^0-9]', '');
+    }
+    
+    public class SearchResult {
+        @AuraEnabled public String Id;
+        @AuraEnabled public String Name;
+        @AuraEnabled public String ObjectType;
+        
+        public SearchResult(String id, String name, String objectType) {
+            this.Id = id;
+            this.Name = name;
+            this.ObjectType = objectType;
+        }
+    }
+}

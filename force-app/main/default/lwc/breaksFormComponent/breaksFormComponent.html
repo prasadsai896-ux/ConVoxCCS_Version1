@@ -1,0 +1,67 @@
+<template>
+    <lightning-card title={cardTitle}>
+        <div class="slds-p-around_medium">
+            <lightning-input
+                label="Break Name"
+                value={breakName}
+                onchange={handleInputChange}
+                data-field="Name"
+                required>
+            </lightning-input>
+
+            <lightning-input
+                type="textarea"
+                label="Break Description"
+                value={breakDescription}
+                onchange={handleInputChange}
+                data-field="Break_Description__c"
+                class="slds-m-top_small">
+            </lightning-input>
+
+            <div class="slds-grid slds-gutters slds-m-top_small">
+                <div class="slds-col">
+                    <lightning-combobox
+                        name="hour"
+                        label="Hours"
+                        value={breakHour}
+                        options={hourOptions}
+                        onchange={handleHourChange}>
+                    </lightning-combobox>
+                </div>
+                <div class="slds-col">
+                    <lightning-combobox
+                        name="minute"
+                        label="Minutes"
+                        value={breakMinute}
+                        options={minuteOptions}
+                        onchange={handleMinuteChange}>
+                    </lightning-combobox>
+                </div>
+            </div>
+
+            <lightning-input
+                type="checkbox"
+                label="Add to Process"
+                checked={addToProcess}
+                onchange={handleInputChange}
+                data-field="Add_to_Process__c"
+                class="slds-m-top_small">
+            </lightning-input>
+
+            <lightning-combobox
+                label="Process"
+                value={process}
+                options={processOptions}
+                onchange={handleInputChange}
+                data-field="Process__c"
+                class="slds-m-top_small"
+                required>
+            </lightning-combobox>
+        </div>
+
+        <div slot="footer" class="slds-align_absolute-center">
+            <lightning-button label="Cancel" onclick={handleCancel}></lightning-button>
+            <lightning-button label="Save" variant="brand" onclick={handleSave} class="slds-m-left_small"></lightning-button>
+        </div>
+    </lightning-card>
+</template>

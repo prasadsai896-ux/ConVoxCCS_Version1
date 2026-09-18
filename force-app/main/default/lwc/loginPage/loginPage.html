@@ -1,0 +1,55 @@
+<template>
+    <lightning-card>
+        <div class="container">
+            <!-- ConVox Logo -->
+            <img src={logoUrl} class="logo" alt="ConVox Logo"/>
+
+            <!-- Profile Icon -->
+            <div class="profile-icon">
+                <lightning-icon icon-name="utility:user" size="small"></lightning-icon>
+            </div>
+
+            <!-- Username Field -->
+            <div class="input-container">
+                <lightning-icon icon-name="utility:user" size="xx-small" class="icon"></lightning-icon>
+                <input type="text" placeholder="Your User Name" class="input-field"
+                    value={username} oninput={handleInputChange} data-field="username" required />
+            </div>
+
+            <!-- Password Field -->
+            <div class="input-container">
+                <lightning-icon icon-name="utility:lock" size="xx-small" class="icon"></lightning-icon>
+                <input type="password" placeholder="Password" class="input-field"
+                    value={password} oninput={handleInputChange} data-field="password" required />
+                <lightning-icon icon-name={passwordIcon} size="xx-small" class="icon eye-icon" onclick={togglePasswordVisibility}></lightning-icon>
+            </div>
+
+<!-- WebRTC Toggle with Smaller Size -->
+<!-- <div class="toggle-container bg-info">
+    <span class="toggle-label"><b>WebRTC Phone</b></span>
+    <lightning-input type="toggle" checked={webrtcEnabled} onchange={handleWebrtcToggle} class="small-toggle"></lightning-input>
+</div> -->
+
+            <!-- Station Field (Hidden when WebRTC is ON) -->
+            <template if:false={webrtcEnabled}>
+                <div class="input-container">
+                    <lightning-icon icon-name="utility:desktop" size="xx-small" class="icon"></lightning-icon>
+                    <input type="text" placeholder="Station" class="input-field"
+                        value={station} oninput={handleInputChange} data-field="station" required />
+                </div>
+            </template>
+
+            <!-- Login Button (Updated with lightning-button) -->
+               <!-- Login Button -->
+               <button class="login-btn" onclick={handleLogin}>Login</button>
+            </div>
+
+            <div class="container">
+                <p class="text-center">Powered by <b><a href="https://www.deepijatel.com/">DeepijaTelecomPvtLtd Â© 2025</a></b> All Rights Reserved.
+                </p>
+            </div>
+    </lightning-card>
+
+
+
+</template>

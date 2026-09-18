@@ -1,0 +1,33 @@
+.slds-input-has-icon .slds-input {
+    padding-right: 2.5rem;
+}
+
+.slds-input-has-icon .slds-input__icon {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.slds-button_icon {
+    line-height: 1;
+    border: none;
+    background: transparent;
+    z-index: 2;
+    pointer-events: auto;
+}
+
+.slds-button_icon:hover {
+    background-color: transparent;
+}
+
+.slds-icon_container {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    pointer-events: none;
+}
+
+.slds-icon_container .slds-button_icon {
+    pointer-events: auto;
+}

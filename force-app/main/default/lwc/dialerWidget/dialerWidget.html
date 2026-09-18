@@ -1,0 +1,45 @@
+<template>
+    <c-dialer-header onendcall={endCall}   dispositions={dispositions}
+        break-options={breakOptions}
+        process-settings={processSettings}
+        agent-status={agentStatus}
+        break-name={breakName}
+        last-updated-time={lastUpdatedTime}
+        is-on-break={onBreak}
+        onagentready={handleAgentReady}></c-dialer-header>
+
+    <template if:true={isPhoneSelected}>
+        <c-contact-dialer onmakecall={makeCall}
+            agent-status={agentStatus}
+            dispositions={dispositions}
+            break-options={breakOptions}
+            process-settings={processSettings}></c-contact-dialer>
+    </template>
+
+    <template if:true={isGeneralInfoSelected}>
+        <c-general-info-form onsectionselect={handleFooterSelection}  onendcall={endCall} dispositions={dispositions}
+            break-options={breakOptions}
+            process-settings={processSettings}
+            call-hit-reference-no={callHitReferenceNo}
+            active-call-number={activeCallNumber}
+            user-settings={userSettings}
+            hold-flag={holdFlag}
+            mute-flag={muteFlag}
+            call-mode={callMode} 
+            agent-status={agentStatus}
+            >
+        </c-general-info-form>
+    </template>
+
+   
+    <template if:true={isConferenceSelected}>
+        <c-conference-panel    dispositions={dispositions}
+            break-options={breakOptions}
+            process-settings={processSettings}></c-conference-panel>
+    </template>
+
+    <c-dialer-footer onsectionselect={handleFooterSelection}   dispositions={dispositions}
+        break-options={breakOptions}
+        process-settings={processSettings}
+        selected-section ={selectedSection}></c-dialer-footer>
+</template>

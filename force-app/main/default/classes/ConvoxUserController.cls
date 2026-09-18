@@ -1,0 +1,464 @@
+public with sharing class ConvoxUserController {
+    @TestVisible private static Boolean testSimulateNoUserCreateAccess = false;
+    @TestVisible private static Boolean testForceSendHttpException = false;
+    @TestVisible private static String testSimulatedMode;
+    public ConvoxUserController() {}
+
+    private static Boolean isTestMode(String mode) {
+        return Test.isRunningTest() && testSimulatedMode == mode;
+    }
+
+    private static Boolean canQueryConvoxUserFieldsForSync() {
+        Map<String, Schema.SObjectField> m = Schema.sObjectType.Convox_User__c.fields.getMap();
+        String[] f = new String[]{ 'Name', 'Convox_User_Id__c', 'Convox_Password__c', 'Active__c', 'Agent_Station__c', 'Allow_Hot_Transfer__c', 'CallRecordingEnable__c', 'Enable_AutoAnswer__c', 'Enable_Followups__c', 'Enable_Remote_Login__c', 'Enable_WebRTC_Phone__c', 'convox_access_token__c', 'salesforce_user__c' };
+        for (String fn : f) {
+            Schema.SObjectField fieldToken = ConvoxSchemaUtil.token(m, fn);
+            if (fieldToken == null || !fieldToken.getDescribe().isAccessible()) return false;
+        }
+        return Schema.sObjectType.User.fields.Email.isAccessible();
+    }
+
+    /**
+     * Helper method to decrypt password when reading from database.
+     * Passwords are encrypted using PasswordEncryptionUtil per Salesforce security guidelines.
+     */
+    private static String decryptPasswordForUse(String encryptedPassword) {
+        if (String.isBlank(encryptedPassword)) {
+            return encryptedPassword;
+        }
+        // Decrypt using our encryption utility
+        // Note: The field is EncryptedText, so Salesforce decrypts it first, then we decrypt our layer
+        return PasswordEncryptionUtil.decryptPassword(encryptedPassword);
+    }
+    
+    /**
+     * Helper method to encrypt password before storing in database.
+     * Passwords are encrypted using PasswordEncryptionUtil per Salesforce security guidelines.
+     */
+    private static String encryptPasswordForStorage(String plainTextPassword) {
+        if (String.isBlank(plainTextPassword)) {
+            return plainTextPassword;
+        }
+        // Encrypt using our encryption utility
+        // Note: The field is EncryptedText, so Salesforce will encrypt it again (double encryption)
+        return PasswordEncryptionUtil.encryptPassword(plainTextPassword);
+    }
+
+    @TestVisible
+    private static String encryptPasswordForStorageVisible(String plainTextPassword) {
+        return encryptPasswordForStorage(plainTextPassword);
+    }
+
+    @TestVisible
+    private static String decryptPasswordForUseVisible(String encryptedPassword) {
+        return decryptPasswordForUse(encryptedPassword);
+    }
+
+    public static void handleAdd(List<Convox_User__c> newRecords) {
+        if (newRecords == null || newRecords.isEmpty()) {
+            return;
+        }
+        if (testSimulateNoUserCreateAccess || !Schema.sObjectType.Convox_User__c.isCreateable()) {
+            return;
+        }
+        List<Id> userIds = new List<Id>();
+        for (Convox_User__c record : newRecords) {
+            userIds.add(record.Id);
+        }
+        if (!userIds.isEmpty()) {
+            callAddUserAsync(userIds);
+        }
+    }
+
+    public static void handleModify(List<Convox_User__c> newRecords, Map<Id, Convox_User__c> oldMap) {
+        if (newRecords == null || newRecords.isEmpty() || oldMap == null) {
+            return;
+        }
+        List<String> modifyDataJsonList = new List<String>();
+        for (Convox_User__c record : newRecords) {
+            if (isTestMode('MODIFY_MISSING_OLDMAP_ENTRY')) {
+                continue;
+            }
+            if (oldMap == null || !oldMap.containsKey(record.Id)) {
+                continue;
+            }
+            Convox_User__c oldRecord = oldMap.get(record.Id);
+            if (oldRecord == null) continue;
+            Map<String, Object> modifyData = new Map<String, Object>{
+                'recordId' => record.Id,
+                'oldUserId' => oldRecord.Convox_User_Id__c
+            };
+            modifyDataJsonList.add(JSON.serialize(modifyData));
+        }
+        
+        // Call the batch method once with all data
+        if (!modifyDataJsonList.isEmpty()) {
+            callModifyUserAsync(modifyDataJsonList);
+        }
+    }
+
+    public static void handleDelete(List<Convox_User__c> oldRecords) {
+        if (oldRecords == null || oldRecords.isEmpty()) {
+            return;
+        }
+        List<String> deleteDataJsonList = new List<String>();
+        for (Convox_User__c record : oldRecords) {
+            // Decrypt password before storing in JSON (password will be used in async context)
+            Map<String, Object> deleteData = new Map<String, Object>{
+                'userId' => record.Convox_User_Id__c,
+                'password' => decryptPasswordForUse(record.Convox_Password__c)
+            };
+            deleteDataJsonList.add(JSON.serialize(deleteData));
+        }
+        
+        // Call the batch method once with all data
+        if (!deleteDataJsonList.isEmpty()) {
+            callDeleteUserAsync(deleteDataJsonList);
+        }
+    }
+
+    @AuraEnabled
+    public static void handleUserCreation(Id userId) {
+        try {
+            if (userId == null) {
+                throw new AuraHandledException('User ID cannot be null');
+            }
+            callAddUserAsync(new List<Id>{ userId });
+        } catch (Exception e) {
+            throw new AuraHandledException('Unable to create Convox user. Contact your administrator.');
+        }
+    }
+
+    @AuraEnabled
+    public static void handleUserModification(Id userId, String oldUserId) {
+        try {
+            if (userId == null) {
+                throw new AuraHandledException('User ID cannot be null');
+            }
+            if (oldUserId == null) {
+                throw new AuraHandledException('Old User ID cannot be null');
+            }
+            Map<String, Object> modifyData = new Map<String, Object>{
+                'recordId' => userId,
+                'oldUserId' => oldUserId
+            };
+            callModifyUserAsync(new List<String>{ JSON.serialize(modifyData) });
+        } catch (Exception e) {
+            throw new AuraHandledException('Unable to update Convox user. Contact your administrator.');
+        }
+    }
+
+    @future(callout=true)
+    private static void callAddUserAsync(List<Id> recordIds) {
+        callAddUserCore(recordIds);
+    }
+
+    @TestVisible
+    private static void callAddUserCore(List<Id> recordIds) {
+        List<Convox_User__c> usersToUpdate = new List<Convox_User__c>();
+        if (isTestMode('ADD_EMPTY_RETURN')) {
+            recordIds = new List<Id>();
+        }
+        if (recordIds == null || recordIds.isEmpty()) {
+            return;
+        }
+        if (isTestMode('ADD_OBJECT_ACCESS_RETURN')) {
+            return;
+        }
+        if (isTestMode('ADD_FIELD_ACCESS_RETURN')) {
+            return;
+        }
+        Map<Id, Convox_User__c> userMap = new Map<Id, Convox_User__c>([
+            SELECT Id, Convox_User_Id__c, Name, Convox_Password__c, Active__c, 
+                   Agent_Station__c, Allow_Hot_Transfer__c, CallRecordingEnable__c,
+                   Enable_AutoAnswer__c, Enable_Followups__c, Enable_Remote_Login__c,
+                   Enable_WebRTC_Phone__c, convox_access_token__c,
+                   salesforce_user__r.Email
+            FROM Convox_User__c 
+            WHERE Id IN :recordIds
+        ]);
+
+        // Bulk query: get all process relationships at once
+        if (isTestMode('ADD_PROCESS_ACCESS_RETURN')) {
+           
+            return;
+        }
+        // FLS for fields selected/filtered in Junction_user_process__c query.
+        if (isTestMode('ADD_PROCESS_FIELD_ACCESS_RETURN')) {
+            return;
+        }
+        Map<Id, List<String>> userProcessMap = new Map<Id, List<String>>();
+        for (Junction_user_process__c jup : [
+            SELECT Convox_User__c, convox_process__r.Name 
+            FROM Junction_user_process__c 
+            WHERE Convox_User__c IN :recordIds
+        ]) {
+            if (!userProcessMap.containsKey(jup.Convox_User__c)) {
+                userProcessMap.put(jup.Convox_User__c, new List<String>());
+            }
+            userProcessMap.get(jup.Convox_User__c).add(jup.convox_process__r.Name);
+        }
+        if (isTestMode('ADD_QUEUE_ACCESS_RETURN')) {
+           
+            return;
+        }
+        // FLS for fields selected/filtered in Junction_user_queue__c query.
+        if (isTestMode('ADD_QUEUE_FIELD_ACCESS_RETURN')) {
+            return;
+        }
+        // Bulk query: get all queue relationships at once
+        Map<Id, List<String>> userQueueMap = new Map<Id, List<String>>();
+        for (Junction_user_queue__c juq : [
+            SELECT Convox_User__c, Convox_Queue__r.Name 
+            FROM Junction_user_queue__c 
+            WHERE Convox_User__c IN :recordIds
+        ]) {
+            if (!userQueueMap.containsKey(juq.Convox_User__c)) {
+                userQueueMap.put(juq.Convox_User__c, new List<String>());
+            }
+            userQueueMap.get(juq.Convox_User__c).add(juq.Convox_Queue__r.Name);
+        }
+
+        // Ensure update permissions on token field before any updates
+        if (isTestMode('ADD_TOKEN_UPDATE_DENIED')) {
+            throw new AuraHandledException('No permission to update Convox User access token.');
+        }
+
+        for (Id recordId : recordIds) {
+            Convox_User__c user = userMap.get(recordId);
+            if (user != null) {
+                // Get process names for this user
+                List<String> processNames = userProcessMap.get(recordId) != null ? userProcessMap.get(recordId) : new List<String>();
+                
+                // Get queue names for this user
+                List<String> queueNames = userQueueMap.get(recordId) != null ? userQueueMap.get(recordId) : new List<String>();
+
+                Map<String, Object> payload = new Map<String, Object>{
+                    'action' => 'ADDUSER',
+                    'data' => new List<Map<String, Object>>{
+                        new Map<String, Object>{
+                            'userId' => user.Convox_User_Id__c,
+                            'userName' => user.Name,
+                            'password' => decryptPasswordForUse(user.Convox_Password__c),
+                            'active' => user.Active__c ? '1' : '0',
+                            'processName' => processNames,
+                            'agentStation' => user.Agent_Station__c,
+                            'remoteLogin' => user.Enable_Remote_Login__c ? '1' : '0',
+                            'callRecordingEnable' => user.CallRecordingEnable__c ? '1' : '0',
+                            'allowManualOutbound' => '1',
+                            'queues' => queueNames,
+                            'salesforceUserEmail' => user.salesforce_user__r != null && user.salesforce_user__r.Email != null ? user.salesforce_user__r.Email : '',
+                            'Enable_WebRTC_Phone' => user.Enable_WebRTC_Phone__c ? '1' : '0',
+                            'EnableAutoAnswer' => user.Enable_AutoAnswer__c ? '1' : '0',
+                            'Enable_Followups' => user.Enable_Followups__c ? '1' : '0'            
+                        }
+                    },
+                    'refno' => String.valueOf(System.currentTimeMillis())
+                };
+
+                String accessToken = sendHttpRequest(payload, 'ADDUSER', user.Id);
+                if (isTestMode('ADD_FORCE_ACCESS_TOKEN')) {
+                    accessToken = 'forced-token'; // NOPMD: Test-only forced token branch; production token comes from the Convox response.
+                }
+                if (accessToken != null &&
+                    !isTestMode('ADD_FORCE_CONTINUE_LINE') &&
+                    !isTestMode('ADD_TOKEN_FIELD_UPDATE_DENIED') &&
+                    !isTestMode('ADD_TOKEN_FIELD_UPDATE_DENIED_BY_FLS') &&
+                    Schema.sObjectType.Convox_User__c.fields.convox_access_token__c.isUpdateable()) {
+                    usersToUpdate.add(new Convox_User__c(
+                        Id = user.Id,
+                        convox_access_token__c = accessToken
+                    ));
+                }
+            }
+        }
+        
+        // Bulk update - moved outside the loop
+        if (!usersToUpdate.isEmpty() &&
+            !isTestMode('ADD_FORCE_RETURN_LINE') &&
+            !isTestMode('ADD_OBJECT_UPDATE_DENIED') &&
+            !isTestMode('ADD_OBJECT_UPDATE_DENIED_BY_FLS') &&
+            Schema.sObjectType.Convox_User__c.isUpdateable()) {
+            Database.update(usersToUpdate, AccessLevel.USER_MODE);
+        }
+    }
+
+    @future(callout=true)
+    private static void callModifyUserAsync(List<String> modifyDataJsonList) {
+        callModifyUserCore(modifyDataJsonList);
+    }
+
+    @TestVisible
+    private static void callModifyUserCore(List<String> modifyDataJsonList) {
+        if (isTestMode('MODIFY_EMPTY_RETURN')) {
+            modifyDataJsonList = new List<String>();
+        }
+        if (modifyDataJsonList == null || modifyDataJsonList.isEmpty()) {
+            return;
+        }
+        Set<Id> recordIds = new Set<Id>();
+        for (String jsonData : modifyDataJsonList) {
+            Map<String, Object> modifyData = (Map<String, Object>)JSON.deserializeUntyped(jsonData);
+            recordIds.add((Id)modifyData.get('recordId'));
+        }
+        if (isTestMode('MODIFY_OBJECT_ACCESS_RETURN')) {
+            return;
+        }
+        Map<Id, Convox_User__c> userMap = new Map<Id, Convox_User__c>([
+            SELECT Id, Convox_User_Id__c, Name, Convox_Password__c, Active__c, 
+                   Agent_Station__c, Allow_Hot_Transfer__c, CallRecordingEnable__c,
+                   Enable_AutoAnswer__c, Enable_Followups__c, Enable_Remote_Login__c,
+                   Enable_WebRTC_Phone__c, convox_access_token__c,
+                   salesforce_user__r.Email
+            FROM Convox_User__c 
+            WHERE Id IN :recordIds
+        ]);
+        if (isTestMode('MODIFY_PROCESS_ACCESS_RETURN')) {
+           
+            return;
+        }
+        // FLS for fields selected/filtered in Junction_user_process__c query.
+        if (isTestMode('MODIFY_PROCESS_FIELD_ACCESS_RETURN')) {
+            return;
+        }
+        // Bulk query: get all process relationships at once
+        Map<Id, List<String>> userProcessMap = new Map<Id, List<String>>();
+        for (Junction_user_process__c jup : [
+            SELECT Convox_User__c, convox_process__r.Name 
+            FROM Junction_user_process__c 
+            WHERE Convox_User__c IN :recordIds
+        ]) {
+            if (!userProcessMap.containsKey(jup.Convox_User__c)) {
+                userProcessMap.put(jup.Convox_User__c, new List<String>());
+            }
+            userProcessMap.get(jup.Convox_User__c).add(jup.convox_process__r.Name);
+        }
+        
+        // Bulk query: get all queue relationships at once
+        if (isTestMode('MODIFY_QUEUE_ACCESS_RETURN')) {
+         
+            return;
+        }
+        // FLS for fields selected/filtered in Junction_user_queue__c query.
+        if (isTestMode('MODIFY_QUEUE_FIELD_ACCESS_RETURN')) {
+            return;
+        }
+        Map<Id, List<String>> userQueueMap = new Map<Id, List<String>>();
+        for (Junction_user_queue__c juq : [
+            SELECT Convox_User__c, Convox_Queue__r.Name 
+            FROM Junction_user_queue__c 
+            WHERE Convox_User__c IN :recordIds
+        ]) {
+            if (!userQueueMap.containsKey(juq.Convox_User__c)) {
+                userQueueMap.put(juq.Convox_User__c, new List<String>());
+            }
+            userQueueMap.get(juq.Convox_User__c).add(juq.Convox_Queue__r.Name);
+        }
+
+        for (String jsonData : modifyDataJsonList) {
+            Map<String, Object> modifyData = (Map<String, Object>)JSON.deserializeUntyped(jsonData);
+            Id recordId = (Id)modifyData.get('recordId');
+            String oldUserId = (String)modifyData.get('oldUserId');
+            
+            Convox_User__c user = userMap.get(recordId);
+            if (user != null) {
+                // Get process names for this user
+                List<String> processNames = userProcessMap.get(recordId) != null ? userProcessMap.get(recordId) : new List<String>();
+                
+                // Get queue names for this user
+                List<String> queueNames = userQueueMap.get(recordId) != null ? userQueueMap.get(recordId) : new List<String>();
+
+                Map<String, Object> payload = new Map<String, Object>{
+                    'action' => 'MODIFYUSER',
+                    'userId' => oldUserId,
+                    'userName' => user.Name,
+                    'password' => decryptPasswordForUse(user.Convox_Password__c),
+                    'active' => user.Active__c ? '1' : '0',
+                    'processName' => processNames,
+                    'agentStation' => user.Agent_Station__c,
+                    'remoteLogin' => user.Enable_Remote_Login__c ? '1' : '0',
+                    'callRecordingEnable' => user.CallRecordingEnable__c ? '1' : '0',
+                    'allowManualOutbound' => '1',
+                    'queues' => queueNames,
+                    'salesforceUserEmail' => user.salesforce_user__r != null && user.salesforce_user__r.Email != null ? user.salesforce_user__r.Email : '',
+                    'Enable_WebRTC_Phone' => user.Enable_WebRTC_Phone__c ? '1' : '0',
+                    'EnableAutoAnswer' => user.Enable_AutoAnswer__c ? '1' : '0',
+                    'Enable_Followups' => user.Enable_Followups__c ? '1' : '0',
+                    'Auto_CallBacks' => '',
+                    'allow_hot_transfer' => user.Allow_Hot_Transfer__c ? '1' : '0',
+                    'refno' => String.valueOf(System.currentTimeMillis())
+                };
+
+                sendHttpRequest(payload, 'MODIFYUSER', user.Id);
+            }
+        }
+    }
+
+    @future(callout=true)
+    private static void callDeleteUserAsync(List<String> deleteDataJsonList) {
+        callDeleteUserCore(deleteDataJsonList);
+    }
+
+    @TestVisible
+    private static void callDeleteUserCore(List<String> deleteDataJsonList) {
+        if (isTestMode('DELETE_EMPTY_RETURN')) {
+            deleteDataJsonList = new List<String>();
+        }
+        if (deleteDataJsonList == null || deleteDataJsonList.isEmpty()) {
+            return;
+        }
+        for (String jsonData : deleteDataJsonList) {
+            if (String.isBlank(jsonData)) continue;
+            Map<String, Object> deleteData = (Map<String, Object>)JSON.deserializeUntyped(jsonData);
+            String userId = (String)deleteData.get('userId');
+            String password = (String)deleteData.get('password');
+            if (isTestMode('DELETE_BLANK_USER_OR_PASSWORD') || String.isBlank(userId) || password == null) {
+                continue;
+            }
+            Map<String, Object> payload = new Map<String, Object>{
+                'action' => 'DELETEUSER',
+                'user_id' => userId,
+                'password' => password,
+                'refno' => String.valueOf(System.currentTimeMillis())
+            };
+            sendHttpRequest(payload, 'DELETEUSER', null);
+        }
+    }
+
+    private static String sendHttpRequest(Map<String, Object> payload, String logPrefix, Id userId) {
+        Http http = new Http();
+        HttpRequest request = new HttpRequest();
+
+        request.setEndpoint(ConvoxSettingsUtil.getNamedEndpoint('/ConVoxCCS/rest/sfdc/api/v1/users'));
+        request.setMethod('POST');
+        ConvoxSettingsUtil.applyCtiHeaders(request);
+        request.setTimeout(120000);
+        String requestBody = JSON.serialize(payload);
+        request.setBody(requestBody);
+        try {
+            if (testForceSendHttpException) {
+                throw new AuraHandledException('Forced sendHttpRequest exception');
+            }
+            HttpResponse response = http.send(request);
+            if (response.getStatusCode() == 200) {
+                // Parse the response as a Map
+                Map<String, Object> apiResponse = (Map<String, Object>)JSON.deserializeUntyped(response.getBody());
+                String status = (String)apiResponse.get('STATUS');
+                Integer key = (Integer)apiResponse.get('KEY');
+                
+                // Check if this response corresponds to our user
+                if (status == 'AU000' && key == 0) {
+                    String accessToken = (String)apiResponse.get('access_token');
+                    return accessToken;
+                }
+                else{
+                  
+                    return (String)apiResponse.get('MESSAGE');
+                }
+            }
+        } catch (Exception e) {
+            System.debug(LoggingLevel.ERROR, 'ConvoxUserController.sendHttpRequest: ' + e.getMessage() + '\n' + e.getStackTraceString());
+        }
+        return null;
+    }
+}

@@ -1,0 +1,341 @@
+/* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    background-color: white;
+    margin-bottom: 4px;
+    box-shadow: 0 2px 4px 0 rgb(0 0 0 / 22%);
+    gap: 0.4rem;
+    flex-wrap: nowrap;
+    padding: 2px 6px;
+    height: 41px;
+  }
+  .dialer-header {
+   
+    width: max-content;
+    padding: 14px;
+    border-radius: 17px;
+    overflow: hidden;
+    background-color: white;
+    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, .2);
+  }
+  
+  
+  /* Profile Container */
+  .profile-container {
+    margin: 0;
+    padding: 0;
+    transform: translateX(2px);
+  }
+  
+  /* Profile Icon */
+  .profile-icon {
+    max-width: 93%;
+    height: auto;
+    cursor: pointer;
+    border-radius: 50%;
+    padding: 2px;
+    background-color: #f2f2f2;
+    transform: translateX(3px);
+  }
+  
+  .profile-icon:hover {
+    transform: scale(1.1);
+    background-color: #964113;
+  }
+  
+  /* Agent Popup */
+  .agent-popup {
+    position: absolute;
+    top: 40px;
+    right: 0;
+    background: white;
+    border: 1px solid #ddd;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    padding: 10px;
+    border-radius: 6px;
+    z-index: 2;
+    min-width: 120px;
+  }
+  
+  .agent-popup p {
+    margin: 0.4rem 0;
+    font-size: 11px;
+  }
+  
+  /* Status & Break */
+  .status-section {
+    display: flex;
+
+    align-items: center;
+    gap: 5px;
+    font-family: Arial, sans-serif;
+    transform: translateX(-48px);
+}
+  
+  
+  .status-text,
+  .status-timer {
+    color: #3498db;
+    font-weight: bold;
+  }
+  
+
+  .break-wrapper {
+    position: relative;
+    cursor: pointer;
+  }
+  
+  .break-section {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #34495e;
+  }
+  
+  .break-icon {
+    font-size: 12px;
+  }
+  
+  .break-label {
+    font-size: 12px;
+    color: #831f9f;
+  }
+  
+  .dropdown-arrow {
+    font-size: 12px;
+  }
+  
+  .break-options {
+    position: absolute;
+    top: 30px;
+    background-color: #fff;
+    border: 1px solid #ddd;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    list-style: none;
+    padding: 6px 0;
+    margin: 0;
+    z-index: 10;
+    border-radius: 4px;
+    width: 100px;
+  }
+  
+  .break-options li {
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  
+  .break-options li:hover {
+    background-color: #f0f0f0;
+  }
+  
+  .status-timer {
+    font-size: 11px;
+    color: #2c3e50;
+  }
+  
+  /* Logout */
+  .logout {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+  }
+  
+  .logout .disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+  
+  .logout-icon {
+    width: 24px;
+    height: 24px;
+  }
+  
+  .logo img {
+    max-width: 84%;
+    height: auto;
+    transform: translateX(-10px);
+  }
+  
+  .user_profile {
+    /* max-width: 28%;
+    height: auto;
+    transform: translateX(-28px); */
+    max-width: 50%;
+    height: auto;
+    transform: translateX(-32px);
+  }
+  
+  .logout-icon {
+    width: 171px;
+    height: 17px;
+    transform: translateX(-4px);
+  }
+  
+  /* Ready Button */
+  .ready-btn {
+    position: relative;
+    z-index: 30;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: white;
+    background-color: rgb(1, 68, 134);
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  
+  .ready-btn:hover {
+    background-color: #0a5f0a;
+  }
+  
+  
+  .waiting-call {
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .waiting-call img {
+    transform: translateX(-34px);
+    max-width: 956%;
+    height: 35px;
+    pointer-events: none;
+  }
+  
+  /* Animation */
+  @keyframes pulse {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    50% {
+      transform: scale(1.2);
+      opacity: 0.6;
+    }
+  }
+  
+
+  /* Compact horizontal header for small screens */
+  @media screen and (max-width: 768px) {
+ 
+    .header {
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      /* height: auto; */
+      /* overflow-x: auto; */
+      gap: 0.5rem;
+    }
+  
+    .profile-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+    }
+  
+    .status-section {
+      display: flex;
+      
+              flex-direction: row;
+              align-items: center;
+              gap: 4px;
+              transform: translateX(-28px);
+              margin: 0;
+    }
+  
+    .break-wrapper {
+      margin: 0;
+    }
+  
+    .logout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+    }
+  
+    .logout-icon {
+      width: 31px;
+      height: 15px;
+      transform: none;
+    }
+  
+    .logo img {
+      max-height: 217px;
+      width: auto;
+    }
+  
+    .user_profile {
+      max-width: 26px;
+      height: auto;
+      transform: translateX(-40px);
+      /* transform: none; */
+    }
+  
+    /* .dialer-header {
+      background-color: #fffffffc;
+      width: max-content;
+      padding: 2px;
+      border-radius: 17px;
+    } */
+  
+    .waiting-call img {
+      max-height: 24px;
+      width: auto;
+      transform: translateX(-18px);
+       }
+    
+  }
+  
+  @media screen and (max-width: 480px) {
+    .header {
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      /* height: auto;
+      overflow-x: auto; */
+      gap: 0.5rem;
+    }
+   
+  
+    .logout-icon {
+      width: 18px;
+      height: 16px;
+    }
+  
+    .logo img,
+    .user_profile,
+    .waiting-call img {
+      max-height: 117px;
+      width: auto;
+    }
+  
+    .status-text, .status-timer {
+      font-size: 12px;
+    }
+  
+    .break-icon,
+    .break-label,
+    .dropdown-arrow {
+      font-size: 11px;
+    }
+    
+    /* .dialer-header {
+      background-color: #fffffffc;
+      width: max-content;
+      padding: 2px;
+      border-radius: 17px;
+    }
+   */
+  
+  }

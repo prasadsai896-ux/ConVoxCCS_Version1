@@ -1,0 +1,232 @@
+<template>
+    <lightning-card title="Convox Setup" icon-name="standard:setup_assistant_guide">
+        <div class="slds-tabs_scoped">
+            <ul class="slds-tabs_scoped__nav" role="tablist">
+                <li class={processTabClass} title="Processes" role="presentation">
+                    <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-scoped-1" id="tab-scoped-1__item" data-tab="process" onclick={handleTabClick}>Processes</a>
+                </li>
+                <li class={queueTabClass} title="Queues" role="presentation">
+                    <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-scoped-2" id="tab-scoped-2__item" data-tab="queue" onclick={handleTabClick}>Queues</a>
+                </li>
+                <li class={dispositionTabClass} title="Dispositions" role="presentation">
+                    <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-scoped-3" id="tab-scoped-3__item" data-tab="disposition" onclick={handleTabClick}>Dispositions</a>
+                </li>
+                <li class={breaksTabClass} title="Breaks" role="presentation">
+                    <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-scoped-4" id="tab-scoped-4__item" data-tab="breaks" onclick={handleTabClick}>Breaks</a>
+                </li>
+                <li class={usersTabClass} title="Users" role="presentation">
+                    <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-scoped-5" id="tab-scoped-5__item" data-tab="users" onclick={handleTabClick}>Users</a>
+                </li>
+                <li class={settingsTabClass} title="Settings" role="presentation">
+                    <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-scoped-6" id="tab-scoped-6__item" data-tab="settings" onclick={handleTabClick}>Settings</a>
+                </li>
+            </ul>
+            <div id="tab-scoped-1" class="slds-tabs_scoped__content" role="tabpanel" aria-labelledby="tab-scoped-1__item" if:true={isProcessActive}>
+                <!-- Process Tab Content -->
+                <div class="slds-var-m-around_medium">
+                    <template if:true={showProcessList}>
+                        <div class="slds-grid slds-grid_align-spread slds-var-m-bottom_small">
+                            <div class="slds-col slds-grid slds-grid_align-start">
+                                <lightning-button variant="brand" label="Add New Process" title="Add New Process" onclick={handleNewProcess} icon-name="utility:add" icon-position="left" class="slds-var-m-right_small"></lightning-button>
+                            </div>
+                            <div class="slds-col slds-grid slds-grid_align-end">
+                                <div class="slds-input-has-icon slds-input-has-icon_left process-search-input-container">
+                                    <lightning-icon icon-name="utility:search" size="x-small" alternative-text="Search"></lightning-icon>
+                                    <input type="text" oninput={handleProcessSearch} value={processSearchTerm} class="slds-input process-search-input" placeholder="Search Processes"/>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template if:true={showProcessList}>
+                        <template if:true={processes}>
+                            <lightning-datatable
+                                key-field="Id"
+                                data={processes}
+                                columns={processColumns}
+                                onrowaction={handleProcessRowAction}>
+                            </lightning-datatable>
+                        </template>
+                         <template if:true={error}>
+                             <div class="slds-error-message">Error loading processes: {error.body.message}</div>
+                         </template>
+                    </template>
+                    <template if:false={showProcessList}>
+                        <c-process-form-component record-id={processRecordId} onsave={handleProcessSaved} onerror={handleProcessError} oncancel={handleProcessCancel}></c-process-form-component>
+                    </template>
+                </div>
+            </div>
+            <div id="tab-scoped-2" class="slds-tabs_scoped__content slds-is-active" role="tabpanel" aria-labelledby="tab-scoped-2__item" if:true={isQueueActive}>
+                <!-- Queue Tab Content -->
+                <div class="slds-var-m-around_medium">
+                    <template if:true={showQueueList}>
+                        <div class="slds-grid slds-grid_align-spread slds-var-m-bottom_small">
+                            <div class="slds-col slds-grid slds-grid_align-start">
+                                <lightning-button variant="brand" label="Add New Queue" title="Add New Queue" onclick={handleNewQueue} icon-name="utility:add" icon-position="left" class="slds-var-m-right_small"></lightning-button>
+                            </div>
+                            <div class="slds-col slds-grid slds-grid_align-end">
+                                <div class="slds-input-has-icon slds-input-has-icon_left queue-search-input-container">
+                                    <lightning-icon icon-name="utility:search" size="x-small" alternative-text="Search"></lightning-icon>
+                                    <input type="text" oninput={handleQueueSearch} value={queueSearchTerm} class="slds-input queue-search-input" placeholder="Search Queues"/>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <template if:true={showQueueList}>
+                        <template if:true={queues}>
+                            <lightning-datatable
+                                key-field="Id"
+                                data={queues}
+                                columns={queueColumns}
+                                onrowaction={handleQueueRowAction}>
+                            </lightning-datatable>
+                        </template>
+                         <template if:true={queueError}>
+                             <div class="slds-error-message">Error loading queues: {queueError.body.message}</div>
+                         </template>
+                    </template>
+                    <template if:false={showQueueList}>
+                        <c-queue-form-component record-id={queueRecordId} onsave={handleQueueSaved} onerror={handleQueueError} oncancel={handleQueueCancel}></c-queue-form-component>
+                    </template>
+                </div>
+            </div>
+            <div id="tab-scoped-3" class="slds-tabs_scoped__content" role="tabpanel" aria-labelledby="tab-scoped-3__item" if:true={isDispositionActive}>
+                <!-- Disposition Tab Content -->
+                <div class="slds-var-m-around_medium">
+                    <template if:true={showDispositionList}>
+                        <div class="slds-grid slds-grid_align-spread slds-var-m-bottom_small">
+                            <div class="slds-col slds-grid slds-grid_align-start">
+                                <lightning-button variant="brand" label="Add New Disposition" title="Add New Disposition" onclick={handleNewDisposition} icon-name="utility:add" icon-position="left" class="slds-var-m-right_small"></lightning-button>
+                            </div>
+                            <div class="slds-col slds-grid slds-grid_align-end">
+                                <div class="slds-input-has-icon slds-input-has-icon_left disposition-search-input-container">
+                                    <lightning-icon icon-name="utility:search" size="x-small" alternative-text="Search"></lightning-icon>
+                                    <input type="text" oninput={handleDispositionSearch} value={dispositionSearchTerm} class="slds-input disposition-search-input" placeholder="Search Dispositions"/>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <template if:true={showDispositionList}>
+                        <template if:true={dispositions}>
+                            <lightning-datatable
+                                key-field="Id"
+                                data={dispositions}
+                                columns={dispositionColumns}
+                                onrowaction={handleDispositionRowAction}>
+                            </lightning-datatable>
+                        </template>
+                         <template if:true={dispositionError}>
+                             <div class="slds-error-message">Error loading dispositions: {dispositionError.body.message}</div>
+                         </template>
+                    </template>
+                    <template if:false={showDispositionList}>
+                        <c-disposition-form-component record-id={dispositionRecordId} onsave={handleDispositionSaved} onerror={handleDispositionError} oncancel={handleDispositionCancel}></c-disposition-form-component>
+                    </template>
+                </div>
+            </div>
+             <div id="tab-scoped-4" class="slds-tabs_scoped__content" role="tabpanel" aria-labelledby="tab-scoped-4__item" if:true={isBreaksActive}>
+                <!-- Breaks Tab Content -->
+                <div class="slds-var-m-around_medium">
+                    <template if:true={showBreaksList}>
+                        <div class="slds-grid slds-grid_align-spread slds-var-m-bottom_small">
+                            <div class="slds-col slds-grid slds-grid_align-start">
+                                <lightning-button variant="brand" label="Add New Break" title="Add New Break" onclick={handleNewBreak} icon-name="utility:add" icon-position="left" class="slds-var-m-right_small"></lightning-button>
+                            </div>
+                            <div class="slds-col slds-grid slds-grid_align-end">
+                                <div class="slds-input-has-icon slds-input-has-icon_left breaks-search-input-container">
+                                    <lightning-icon icon-name="utility:search" size="x-small" alternative-text="Search"></lightning-icon>
+                                    <input type="text" oninput={handleBreaksSearch} value={breakSearchTerm} class="slds-input breaks-search-input" placeholder="Search Breaks"/>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <template if:true={showBreaksList}>
+                        <template if:true={breaks}>
+                            <lightning-datatable
+                                key-field="Id"
+                                data={breaks}
+                                columns={breaksColumns}
+                                onrowaction={handleBreakRowAction}>
+                            </lightning-datatable>
+                        </template>
+                         <template if:true={breakError}>
+                             <div class="slds-error-message">Error loading breaks: {breakError.body.message}</div>
+                         </template>
+                    </template>
+                    <template if:false={showBreaksList}>
+                        <c-breaks-form-component record-id={breakRecordId} onsave={handleBreakSaved} onerror={handleBreakError} oncancel={handleBreakCancel}></c-breaks-form-component>
+                    </template>
+                </div>
+            </div>
+            <div id="tab-scoped-5" class="slds-tabs_scoped__content" role="tabpanel" aria-labelledby="tab-scoped-5__item" if:true={isUsersActive}>
+                <!-- Users Tab Content -->
+                <div class="slds-var-m-around_medium">
+                    <template if:true={showUsersList}>
+                        <div class="slds-grid slds-grid_align-spread slds-var-m-bottom_small">
+                            <div class="slds-col slds-grid slds-grid_align-start">
+                                <lightning-button variant="brand" label="Add New User" title="Add New User" onclick={handleNewUser} icon-name="utility:add" icon-position="left" class="slds-var-m-right_small"></lightning-button>
+                            </div>
+                            <div class="slds-col slds-grid slds-grid_align-end">
+                                <div class="slds-input-has-icon slds-input-has-icon_left users-search-input-container">
+                                    <lightning-icon icon-name="utility:search" size="x-small" alternative-text="Search"></lightning-icon>
+                                    <input type="text" oninput={handleUsersSearch} value={userSearchTerm} class="slds-input users-search-input" placeholder="Search Users"/>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <template if:true={showUsersList}>
+                        <template if:true={users}>
+                            <lightning-datatable
+                                key-field="Id"
+                                data={users}
+                                columns={usersColumns}
+                                onrowaction={handleUserRowAction}>
+                            </lightning-datatable>
+                        </template>
+                         <template if:true={userError}>
+                             <div class="slds-error-message">Error loading users: {userError.body.message}</div>
+                         </template>
+                    </template>
+                    <template if:false={showUsersList}>
+                        <c-user-form-component record-id={userRecordId} onsave={handleUserSaved} onerror={handleUserError} oncancel={handleUserCancel}></c-user-form-component>
+                    </template>
+                </div>
+            </div>
+            <div id="tab-scoped-6" class="slds-tabs_scoped__content" role="tabpanel" aria-labelledby="tab-scoped-6__item" if:true={isSettingsActive}>
+                <!-- Settings Tab Content -->
+                <div class="slds-var-m-around_medium">
+                    <template if:true={showSettingsList}>
+                        <template if:true={hasSettings}>
+                            <!-- Show datatable and edit button if record exists -->
+                            <div class="slds-grid slds-grid_align-spread slds-var-m-bottom_small">
+                                <div class="slds-col slds-grid slds-grid_align-start">
+                                    <lightning-button variant="brand" label="Edit Settings" title="Edit Settings" onclick={handleEditSettings} icon-name="utility:edit" icon-position="left" class="slds-var-m-right_small"></lightning-button>
+                                </div>
+                            </div>
+                            <lightning-datatable
+                                key-field="Id"
+                                data={settings}
+                                columns={settingsColumns}
+                                hide-checkbox-column>
+                            </lightning-datatable>
+                        </template>
+                        <template if:false={hasSettings}>
+                            <!-- Show add button if no record exists -->
+                            <div class="slds-grid slds-grid_align-spread slds-var-m-bottom_small">
+                                <div class="slds-col slds-grid slds-grid_align-start">
+                                    <lightning-button variant="brand" label="Add Settings" title="Add Settings" onclick={handleAddSettings} icon-name="utility:add" icon-position="left" class="slds-var-m-right_small"></lightning-button>
+                                </div>
+                            </div>
+                        </template>
+                        <template if:true={settingsError}>
+                            <div class="slds-error-message">Error loading settings: {settingsError.body.message}</div>
+                        </template>
+                    </template>
+                    <template if:false={showSettingsList}>
+                        <c-settings-form-component record-id={settingsRecordId} onsave={handleSettingsSaved} onerror={handleSettingsError} oncancel={handleSettingsCancel}></c-settings-form-component>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </lightning-card>
+</template>

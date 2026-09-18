@@ -1,0 +1,13 @@
+# Salesforce / local
+.sfdx/
+.sf/
+.localdevserver/
+.vscode/
+.idea/
+
+# Secrets / org login handoff
+convox-new-scratch-login.html
+
+# OS
+Thumbs.db
+Desktop.ini

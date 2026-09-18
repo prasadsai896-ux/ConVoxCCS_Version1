@@ -1,0 +1,249 @@
+.custom-tabs-container {
+    width: 100%;
+    padding: 0;
+}
+
+/* Style the main tab container */
+.slds-tabs_scoped.custom-nav {
+    background-color: #f8f8f8; /* Light grey background */
+    border-bottom: 1px solid #ccc; /* Subtle bottom border */
+    margin-bottom: 1rem;
+}
+
+/* Style the tab list */
+.slds-tabs_scoped__nav.custom-nav-list {
+    display: flex;
+    justify-content: flex-start; /* Align tabs to the left */
+    padding: 0 10px; /* Adjust padding for reduced height */
+    margin: 0;
+}
+
+/* Style individual tab items */
+.slds-tabs_scoped__item {
+    margin: 0;
+    padding: 0px 25px; /* Adjust padding for reduced height and size */
+    transition: all 0.2s ease;
+    border: none; /* Remove borders */
+    background-color: transparent; /* Default background */
+    border-radius: 0; /* Remove border radius */
+}
+
+/* Hover state for tab items */
+.slds-tabs_scoped__item:hover {
+    background-color: #e0e0e0; /* Light grey hover background */
+    border:none;
+    border-color: #e0e0e0;
+}
+
+/* Active state for tab items */
+.slds-tabs_scoped__item.slds-is-active {
+    background-color: #ffffff; /* White background for active tab */
+    border-bottom: 3px solid #0070d2; /* Blue bottom border highlight */
+    font-weight: bold; /* Make text bold for active tab */
+}
+
+/* Style the tab links */
+.slds-tabs_scoped__link {
+    color: #333; /* Dark grey text color */
+    font-weight: normal;
+    font-size: 14px; /* Reduced font size */
+    text-transform: none; /* No uppercase */
+    /* padding: 0; */ /* Remove default link padding */
+    border: none;
+    border-left: none;
+    border-right: none;
+}
+
+/* Text color for active tab link */
+.slds-tabs_scoped__item.slds-is-active .slds-tabs_scoped__link {
+    color: #333; /* Keep text dark grey in active state */
+    border: none;
+}
+
+/* Remove specific button color styles */
+/* .process-btn { background-color: #007bff; } */
+/* .queues-btn { background-color: #28a745; } */
+/* .dispositions-btn { background-color: #ffc107; color: black; } */
+/* .breaks-btn { background-color: #dc3545; } */
+
+.custom-content-container {
+    padding: 1rem;
+    background-color: #ffffff;
+    border-radius: 4px;
+}
+
+/* Override lightning-card padding */
+:host .slds-card {
+    padding: 0;
+}
+
+:host .slds-card__body {
+    margin: 0;
+}
+
+/* Style for the active tab content */
+.slds-tabs_scoped__content {
+    background-color: #ffffff;
+    border-radius: 0 0 4px 4px;
+    padding: 0rem;
+}
+
+/* Button container styling (for the Add button) */
+.slds-grid.slds-grid_align-end {
+    margin-bottom: 0.5rem;
+    padding-right: 1rem;
+}
+
+/* Make the Add button more compact */
+:host lightning-button {
+    --slds-c-button-radius-border: 4px;
+    --slds-c-button-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.slds-tabs_scoped__link:focus {
+    outline: none;
+}
+
+.process-search-input-container {
+    border-radius: 25px; /* Adjust as needed for the desired roundness */
+    overflow: hidden; /* Ensure contents stay within the rounded border */
+    border: 1px solid #ccc; /* Add a subtle border */
+    background-color: #fff; /* Ensure white background */
+    display: flex; /* Use flexbox to align icon and input */
+    align-items: center; /* Vertically center items */
+    padding: 0 10px; /* Add some padding inside the container */
+}
+
+.process-search-input-container .slds-input {
+    border: none; /* Remove default input border */
+    padding: 0 10px; /* Adjust padding for text inside the input */
+    height: 30px; /* Set a fixed height for the input */
+}
+
+.process-search-input-container lightning-icon {
+    margin-right: 5px; /* Space between icon and text */
+    flex-shrink: 0; /* Prevent icon from shrinking */
+}
+
+.queue-search-input-container {
+    border-radius: 25px; /* Apply same roundness */
+    overflow: hidden;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+}
+
+.queue-search-input-container .slds-input {
+    border: none;
+    padding: 0 10px;
+    height: 30px;
+}
+
+.queue-search-input-container lightning-icon {
+    margin-right: 5px;
+    flex-shrink: 0;
+}
+
+.disposition-search-input-container,
+.breaks-search-input-container {
+    border-radius: 25px; /* Apply same roundness */
+    overflow: hidden;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+}
+
+.disposition-search-input-container .slds-input,
+.breaks-search-input-container .slds-input {
+    border: none;
+    padding: 0 10px;
+    height: 30px;
+}
+
+.disposition-search-input-container lightning-icon,
+.breaks-search-input-container lightning-icon {
+    margin-right: 5px;
+    flex-shrink: 0;
+}
+
+/* Adjust the container for proper alignment if needed */
+.slds-grid.slds-grid_align-end {
+    align-items: center; /* Align items in the grid */
+}
+
+/* Remove default focus outline and border from the input elements */
+.process-search-input-container .slds-input:focus,
+.queue-search-input-container .slds-input:focus,
+.disposition-search-input-container .slds-input:focus,
+.breaks-search-input-container .slds-input:focus {
+    outline: none;
+    border-color: transparent;
+    box-shadow: none; /* Also ensure no box-shadow on input focus */
+}
+
+/* Add custom blue outline to the search container when focused */
+.process-search-input-container:focus-within,
+.queue-search-input-container:focus-within,
+.disposition-search-input-container:focus-within,
+.breaks-search-input-container:focus-within {
+    box-shadow: 0 0 0 2px #0070d2; /* Blue outline using box-shadow */
+    border-color: #0070d2; /* Optional: change border color as well */
+}
+
+.slds-tabs_scoped__content .queue-search-input-container {
+    border-radius: 25px; /* Apply same roundness */
+    overflow: hidden;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+}
+
+.slds-tabs_scoped__content .queue-search-input-container .slds-input {
+    border: none;
+    padding: 0 10px;
+    height: 30px;
+}
+
+.slds-tabs_scoped__content .queue-search-input-container lightning-icon {
+    margin-right: 5px;
+    flex-shrink: 0;
+}
+
+.users-search-input-container {
+    border-radius: 25px;
+    overflow: hidden;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    margin-left: auto;
+}
+
+.users-search-input-container .slds-input {
+    border: none;
+    padding: 0 10px;
+    height: 30px;
+}
+
+.users-search-input-container lightning-icon {
+    margin-right: 5px;
+    flex-shrink: 0;
+}
+
+.users-search-input-container .slds-input:focus {
+    outline: none;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.users-search-input-container:focus-within {
+    box-shadow: 0 0 0 2px #0070d2;
+    border-color: #0070d2;
+}

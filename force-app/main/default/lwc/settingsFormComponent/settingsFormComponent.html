@@ -1,0 +1,62 @@
+<template>
+    <lightning-card title={formTitle}>
+        <div class="slds-var-p-around_medium">
+            <template if:true={isLoading}>
+                <lightning-spinner alternative-text="Loading" size="medium"></lightning-spinner>
+            </template>
+            <template if:true={error}>
+                <div class="slds-notify slds-notify_alert slds-theme_alert-texture slds-theme_error" role="alert">
+                    <span class="slds-assistive-text">error</span>
+                    <h2>{error.body.message}</h2>
+                </div>
+            </template>
+            <template if:true={settings}>
+                <form onsubmit={handleSubmit}>
+                    <lightning-messages></lightning-messages>
+                    <div class="slds-grid slds-grid_vertical">
+                        <div class="slds-col slds-var-p-vertical_small">
+                            <lightning-input
+                                type="url"
+                                label="Convox URL"
+                                name="ConVox_URL__c"
+                                value={settings.ConVox_URL__c}
+                                required
+                                onchange={handleInputChange}>
+                            </lightning-input>
+                        </div>
+                        <div class="slds-col slds-var-p-vertical_small">
+                            <lightning-input
+                                type="url"
+                                label="Salesforce Platform Event Reciever URL"
+                                name="Salesforce_Platform_Event_reciever_User__c"
+                                value={settings.Salesforce_Platform_Event_reciever_User__c}
+                                onchange={handleInputChange}>
+                            </lightning-input>
+                        </div>
+                        <div class="slds-col slds-var-p-vertical_small">
+                            <lightning-input
+                                type="text"
+                                label="Access Token"
+                                name="ConvoxCCS_Access_token__c"
+                                value={settings.ConvoxCCS_Access_token__c}
+                                onchange={handleInputChange}>
+                            </lightning-input>
+                        </div>
+                    </div>
+                    <div class="slds-var-m-top_medium slds-grid slds-grid_align-end">
+                        <lightning-button
+                            label="Cancel"
+                            onclick={handleCancel}
+                            class="slds-var-m-right_small">
+                        </lightning-button>
+                        <lightning-button
+                            label="Save"
+                            variant="brand"
+                            type="submit">
+                        </lightning-button>
+                    </div>
+                </form>
+            </template>
+        </div>
+    </lightning-card>
+</template>

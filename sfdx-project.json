@@ -1,0 +1,18 @@
+{
+  "packageDirectories": [
+    {
+      "versionName": "ver 0.1",
+      "versionNumber": "0.1.0.NEXT",
+      "path": "force-app",
+      "default": true,
+      "package": "ConVoxCCS_Dialer",
+      "versionDescription": ""
+    }
+  ],
+  "namespace": "ConVoxCCS",
+  "sfdcLoginUrl": "https://login.salesforce.com",
+  "sourceApiVersion": "63.0",
+  "packageAliases": {
+    "ConVoxCCS_Dialer": "0HogL0000004akrSAA"
+  }
+}

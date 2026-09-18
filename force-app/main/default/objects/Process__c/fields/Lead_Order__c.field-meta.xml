@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Lead_Order__c</fullName>
+    <label>Lead Order</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Lead By Ascending</fullName>
+                <default>true</default>
+                <label>Lead By Ascending</label>
+            </value>
+            <value>
+                <fullName>Lead By Decending</fullName>
+                <default>false</default>
+                <label>Lead By Decending</label>
+            </value>
+            <value>
+                <fullName>Random</fullName>
+                <default>false</default>
+                <label>Random</label>
+            </value>
+            <value>
+                <fullName>First Dial Least Called</fullName>
+                <default>false</default>
+                <label>First Dial Least Called</label>
+            </value>
+            <value>
+                <fullName>First Dial Max Called</fullName>
+                <default>false</default>
+                <label>First Dial Max Called</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

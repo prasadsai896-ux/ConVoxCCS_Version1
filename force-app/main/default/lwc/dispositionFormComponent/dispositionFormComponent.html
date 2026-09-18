@@ -1,0 +1,36 @@
+<template>
+    <lightning-card title={cardTitle}>
+        <div class="slds-p-around_medium">
+            <lightning-input 
+                label="Disposition Code" 
+                value={dispositionCode} 
+                onchange={handleInputChange} 
+                data-field="Disposition_Code__c" 
+                pattern="^[a-zA-Z0-9]{1,50}$"
+                message-when-pattern-mismatch="Disposition Code must be alphanumeric and cannot exceed 50 characters"
+                maxlength="50"
+                readonly={isEditMode}
+                required>
+            </lightning-input>
+            <lightning-input 
+                label="Disposition Name" 
+                value={dispositionName} 
+                onchange={handleInputChange} 
+                data-field="Name" 
+                pattern="^[a-zA-Z0-9 ]{1,50}$"
+                message-when-pattern-mismatch="Disposition Name must be alphanumeric with spaces and cannot exceed 50 characters"
+                maxlength="50"
+                class="slds-m-top_small" 
+                required>
+            </lightning-input>
+            <lightning-input type="checkbox" label="Active" checked={isActive} onchange={handleInputChange} data-field="Is_Active__c" class="slds-m-top_small"></lightning-input>
+            <lightning-input type="checkbox" label="Add to Process" checked={addToProcess} onchange={handleInputChange} data-field="Add_to_Process__c" class="slds-m-top_small"></lightning-input>
+            <lightning-combobox label="Process" value={process} options={processOptions} onchange={handleInputChange} data-field="Process__c" class="slds-m-top_small" required></lightning-combobox>
+        </div>
+
+        <div slot="footer" class="slds-align_absolute-center">
+            <lightning-button label="Cancel" onclick={handleCancel}></lightning-button>
+            <lightning-button label="Save" variant="brand" onclick={handleSave} class="slds-m-left_small"></lightning-button>
+        </div>
+    </lightning-card>
+</template>

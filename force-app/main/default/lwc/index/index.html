@@ -1,0 +1,14 @@
+<template>
+    <template if:true={isDataReady}>
+        <template if:true={isLoggedIn}>
+            <c-dialer-widget></c-dialer-widget>
+        </template>
+        <template if:false={isLoggedIn}>
+            <c-login-page onlogin_success={handleLoginSuccess}></c-login-page>
+        </template>
+    </template>
+
+    <template if:false={isDataReady}>
+        <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
+    </template>
+</template>

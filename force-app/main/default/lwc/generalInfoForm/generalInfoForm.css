@@ -1,0 +1,130 @@
+.bgdiv {
+    /* background: linear-gradient(to right, #f0f4f8, #e0e7ff); */
+    padding: 1rem;
+    border-radius: 1rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    margin: 1rem auto;
+    max-width: 600px;
+}
+.panel {
+    padding: 1rem;
+    /* background: #2e2b2b; */
+    border-radius: 1.75rem;
+    box-shadow: 3px -1px 10px 5px rgba(0, 0, 0, 0.2);
+    max-width: 500px;
+    margin: auto;
+}
+
+.controls {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.icon-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+    margin: 0 4px;
+}
+
+.icon-btn:hover:not(:disabled) {
+    background-color: #f3f3f3;
+}
+
+.icon-btn.active {
+    background-color: #e3e3e3;
+}
+
+.icon-btn.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.icon-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.icon-btn img {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 4px;
+}
+
+.icon-btn span {
+    font-size: 12px;
+    color: #444;
+}
+
+.footer-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 1rem;
+}
+
+lightning-button {
+    flex: 1;
+    margin: 0 0.25rem;
+}
+
+lightning-input,
+lightning-textarea,
+lightning-combobox {
+    margin-bottom: 1rem;
+}
+
+lightning-input, lightning-combobox, lightning-textarea {
+    --slds-c-input-radius-border: 0.25rem; /* reduce corner roundness */
+    --slds-c-input-spacing-block-start: 0.25rem;
+    --slds-c-input-spacing-block-end: 0.25rem;
+    --slds-c-input-font-size: 0.75rem; /* smaller font size */
+    --slds-c-input-line-height: 1.25rem;
+}
+
+lightning-input input,
+lightning-textarea textarea,
+lightning-combobox lightning-base-combobox {
+    border-radius: 4px !important; /* override with smaller radius */
+    padding: 4px 8px !important;
+    font-size: 0.75rem !important;
+    height: 1.75rem !important;
+}
+
+.footer-buttons {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem;
+}
+
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 38px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* Custom "On Break" color */
+.break-btn {
+    background-color: #660066; /* orange-like warning */
+    color: white;
+}
+
+/* Custom "End Call" destructive style */
+.end-call-btn {
+    background-color: #cc0000; /* red */
+    padding: 0px 0px;
+    height: 40px;
+    width: 80px;
+    color: white;
+    margin-top: 20px;
+
+}

@@ -1,0 +1,50 @@
+<template>
+    <lightning-card title={cardTitle}>
+        <div class="slds-p-around_medium">
+            <lightning-input 
+                label="Queue Name" 
+                value={queueName} 
+                onchange={handleInputChange} 
+                data-field="Name" 
+                pattern="^[a-zA-Z0-9_]{4,30}$"
+                message-when-pattern-mismatch="Queue Name must be 4-30 characters long and contain only letters, numbers, and underscores"
+                readonly={recordId}
+                required>
+            </lightning-input>
+            <lightning-combobox label="Queue Type" value={queueType} options={queueTypeOptions} onchange={handleInputChange} data-field="Queue_Type__c" class="slds-m-top_small" required></lightning-combobox>
+            <lightning-input type="number" label="Queue Length" value={queueLength} onchange={handleInputChange} data-field="Queue_Length__c" class="slds-m-top_small" required></lightning-input>
+            <lightning-input type="number" label="Queue Drop Time" value={queueDropTime} onchange={handleInputChange} data-field="Queue_Drop_Time__c" class="slds-m-top_small" required></lightning-input>
+            <lightning-combobox label="Queue Drop Action" value={queueDropAction} options={queueDropActionOptions} onchange={handleInputChange} data-field="Queue_Drop_Action__c" class="slds-m-top_small" required></lightning-combobox>
+            <lightning-combobox label="Queue Drop Value" value={queueDropValue} options={queueDropValueOptions} onchange={handleInputChange} data-field="Queue_Drop_Value__c" class="slds-m-top_small" required></lightning-combobox>
+            <lightning-input type="checkbox" label="Add to Process" checked={addToProcess} onchange={handleInputChange} data-field="Add_to_Process__c" class="slds-m-top_small"></lightning-input>
+            <lightning-combobox 
+                label="Process" 
+                value={process} 
+                options={processOptions} 
+                onchange={handleInputChange} 
+                data-field="Process__c" 
+                class="slds-m-top_small" 
+                required>
+            </lightning-combobox>
+            <lightning-combobox 
+                label="Queue Overflow" 
+                value={queueOverflow} 
+                options={queueOverflowOptions} 
+                onchange={handleInputChange} 
+                data-field="Queue_Overflow__c" 
+                class="slds-m-top_small"
+                disabled={isQueueOverflowDisabled}>
+            </lightning-combobox>
+            <lightning-combobox label="Waiting Message" value={waitingMessage} options={waitingMessageOptions} onchange={handleInputChange} data-field="Waiting_Message__c" class="slds-m-top_small" required></lightning-combobox>
+            <lightning-combobox label="Play Hold Duration" value={playHoldDuration} options={playHoldDurationOptions} onchange={handleInputChange} data-field="Play_Hold_Duration__c" class="slds-m-top_small" required></lightning-combobox>
+            <lightning-input type="number" label="PlayBack Frequency" value={playBackFrequency} onchange={handleInputChange} data-field="PlayBack_Frequency__c" class="slds-m-top_small"></lightning-input>
+            <lightning-combobox label="Play Queue No" value={playQueueNo} options={playQueueNoOptions} onchange={handleInputChange} data-field="Play_Queue_No__c" class="slds-m-top_small"></lightning-combobox>
+            <lightning-combobox label="Greeting File" value={greetingFile} options={greetingFileOptions} onchange={handleInputChange} data-field="Greeting_File__c" class="slds-m-top_small" required></lightning-combobox>
+        </div>
+
+        <div slot="footer" class="slds-align_absolute-center">
+            <lightning-button label="Cancel" onclick={handleCancel}></lightning-button>
+            <lightning-button label="Save" variant="brand" onclick={handleSave} class="slds-m-left_small"></lightning-button>
+        </div>
+    </lightning-card>
+</template>
