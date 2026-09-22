@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code Analyzer report — ConVoxCCS_Dialer 0.1.0-1</title>
+  <style>
+    body { font-family: Segoe UI, Arial, sans-serif; background:#f4f6f8; color:#181818; margin:0; }
+    main { max-width:980px; margin:0 auto; padding:28px 18px 48px; }
+    .card { background:#fff; border:1px solid #d8dde6; border-radius:12px; padding:22px; margin-bottom:16px; }
+    h1 { font-size:24px; margin:0 0 8px; color:#032d60; }
+    h2 { font-size:18px; margin:0 0 12px; color:#032d60; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { border:1px solid #d8dde6; padding:8px 10px; text-align:left; vertical-align:top; }
+    th { background:#f3f6fb; }
+    code { font-family:Consolas, monospace; font-size:12px; background:#eef2ff; padding:1px 5px; }
+    .note { color:#5c5c5c; }
+  </style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <h1>Salesforce Code Analyzer report</h1>
+    <p>Package <strong>ConVoxCCS_Dialer</strong> version <strong>0.1.0-1</strong> · namespace <strong>ConVoxCCS</strong> · package version <code>04tgL000000UuPlQAK</code></p>
+    <p>Scan date: 22 September 2026. Tool: <code>sf scanner</code> 4.12.0 (Code Analyzer v4). Engines: <code>pmd</code>, <code>pmd-appexchange</code>, <code>eslint</code>, <code>eslint-lwc</code>, <code>retire-js</code>. Target: <code>force-app</code>.</p>
+    <p>Original scanner output: <code>reports/CodeAnalyzer_Scan.html</code> and <code>reports/CodeAnalyzer_Scan.json</code>. This page is a summary of that output. A later PMD security rescan, after the CRUD fixes, found 0 <code>ApexCRUDViolation</code> findings. <code>ProtectSensitiveData</code> still reports the 7 fields below.</p>
+    <p class="note">Code Analyzer v5 is not installed. The CLI reported that v4 support ended on 1 May 2025. ESLint and eslint-lwc both scanned the same Lightning web components, so JavaScript style findings are counted twice.</p>
+  </section>
+
+  <section class="card">
+    <h2>Totals from the scanner</h2>
+    <table>
+      <thead>
+        <tr><th>Engine</th><th>Violations</th><th>What they are</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>pmd</td><td>821 across 42 files</td><td>22 normalized high (naming conventions) and 799 normalized low (documentation, tests, and 10 security CRUD findings)</td></tr>
+        <tr><td>pmd-appexchange</td><td>7 across 7 files</td><td>All <code>ProtectSensitiveData</code>, normalized low</td></tr>
+        <tr><td>eslint</td><td>1180 across 18 files</td><td>Mostly style and suggestion rules, duplicated by eslint-lwc</td></tr>
+        <tr><td>eslint-lwc</td><td>1301 across 18 files</td><td>Same components as eslint, plus LWC rules</td></tr>
+        <tr><td>retire-js</td><td>0</td><td>No vulnerable JavaScript libraries reported</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Security rules that fired</h2>
+    <table>
+      <thead>
+        <tr><th>Rule</th><th>Count</th><th>Normalized severity</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>pmd ApexCRUDViolation</td><td>10</td><td>3 (low)</td></tr>
+        <tr><td>pmd-appexchange ProtectSensitiveData</td><td>7</td><td>3 (low)</td></tr>
+      </tbody>
+    </table>
+    <p>No violations were reported for SOQL injection, XSS from URL parameters, insecure endpoints, open redirect, or bad crypto.</p>
+  </section>
+
+  <section class="card">
+    <h2>ApexCRUDViolation</h2>
+    <table>
+      <thead>
+        <tr><th>File</th><th>Line</th><th>Scanner message</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>AgentStatusUpdateResource.cls</td><td>141</td><td>Validate CRUD permission before SOQL/DML operation or enforce user mode</td></tr>
+        <tr><td>AgentStatusUpdateResource.cls</td><td>168</td><td>Validate CRUD permission before SOQL/DML operation or enforce user mode</td></tr>
+        <tr><td>ConvoxUserController.cls</td><td>191</td><td>Validate CRUD permission before SOQL/DML operation or enforce user mode</td></tr>
+        <tr><td>ConvoxUserController.cls</td><td>211</td><td>Validate CRUD permission before SOQL/DML operation or enforce user mode</td></tr>
+        <tr><td>ConvoxUserController.cls</td><td>326</td><td>Validate CRUD permission before SOQL/DML operation or enforce user mode</td></tr>
+        <tr><td>ConvoxUserController.cls</td><td>347</td><td>Validate CRUD permission before SOQL/DML operation or enforce user mode</td></tr>
+        <tr><td>DispositionController.cls</td><td>94</td><td>Validate CRUD permission before SOQL/DML operation or enforce user mode</td></tr>
+        <tr><td>DispositionController.cls</td><td>143</td><td>Validate CRUD permission before SOQL/DML operation or enforce user mode</td></tr>
+        <tr><td>DispositionController.cls</td><td>252</td><td>Validate CRUD permission before SOQL/DML operation or enforce user mode</td></tr>
+        <tr><td>FetchProcessDetails.cls</td><td>242</td><td>Validate CRUD permission before SOQL/DML operation or enforce user mode</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>ProtectSensitiveData</h2>
+    <table>
+      <thead>
+        <tr><th>Field</th><th>Object</th><th>Scanner message</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>ConvoxCCS_Access_token__c</td><td>ConvoxCustomConfig__c</td><td>Potential auth token in a custom object</td></tr>
+        <tr><td>Assign_to_process__c</td><td>Convox_Break__c</td><td>Potential auth token in a custom object</td></tr>
+        <tr><td>JWT_accesstoken__c</td><td>Convox_User_Session_History__c</td><td>Potential auth token in a custom object</td></tr>
+        <tr><td>Convox_Password__c</td><td>Convox_User__c</td><td>Potential auth token in a custom object</td></tr>
+        <tr><td>convox_access_token__c</td><td>Convox_User__c</td><td>Potential auth token in a custom object</td></tr>
+        <tr><td>single_sign_on__c</td><td>Convox_User__c</td><td>Potential auth token in a custom object</td></tr>
+        <tr><td>JWT_accesstoken__c</td><td>convox_user_session__c</td><td>Potential auth token in a custom object</td></tr>
+      </tbody>
+    </table>
+    <p>Which of these are false positives is in <code>reports/False_Positive_Report.html</code>.</p>
+  </section>
+</main>
+</body>
+</html>

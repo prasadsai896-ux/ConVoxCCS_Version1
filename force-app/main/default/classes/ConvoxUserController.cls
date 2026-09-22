@@ -188,11 +188,18 @@ public with sharing class ConvoxUserController {
             return;
         }
         Map<Id, List<String>> userProcessMap = new Map<Id, List<String>>();
-        for (Junction_user_process__c jup : [
-            SELECT Convox_User__c, convox_process__r.Name 
-            FROM Junction_user_process__c 
-            WHERE Convox_User__c IN :recordIds
-        ]) {
+        List<Junction_user_process__c> processLinks = new List<Junction_user_process__c>();
+        try {
+            processLinks = [
+                SELECT Convox_User__c, convox_process__r.Name
+                FROM Junction_user_process__c
+                WHERE Convox_User__c IN :recordIds
+                WITH USER_MODE
+            ];
+        } catch (QueryException e) {
+            return;
+        }
+        for (Junction_user_process__c jup : processLinks) {
             if (!userProcessMap.containsKey(jup.Convox_User__c)) {
                 userProcessMap.put(jup.Convox_User__c, new List<String>());
             }
@@ -208,11 +215,18 @@ public with sharing class ConvoxUserController {
         }
         // Bulk query: get all queue relationships at once
         Map<Id, List<String>> userQueueMap = new Map<Id, List<String>>();
-        for (Junction_user_queue__c juq : [
-            SELECT Convox_User__c, Convox_Queue__r.Name 
-            FROM Junction_user_queue__c 
-            WHERE Convox_User__c IN :recordIds
-        ]) {
+        List<Junction_user_queue__c> queueLinks = new List<Junction_user_queue__c>();
+        try {
+            queueLinks = [
+                SELECT Convox_User__c, Convox_Queue__r.Name
+                FROM Junction_user_queue__c
+                WHERE Convox_User__c IN :recordIds
+                WITH USER_MODE
+            ];
+        } catch (QueryException e) {
+            return;
+        }
+        for (Junction_user_queue__c juq : queueLinks) {
             if (!userQueueMap.containsKey(juq.Convox_User__c)) {
                 userQueueMap.put(juq.Convox_User__c, new List<String>());
             }
@@ -323,11 +337,18 @@ public with sharing class ConvoxUserController {
         }
         // Bulk query: get all process relationships at once
         Map<Id, List<String>> userProcessMap = new Map<Id, List<String>>();
-        for (Junction_user_process__c jup : [
-            SELECT Convox_User__c, convox_process__r.Name 
-            FROM Junction_user_process__c 
-            WHERE Convox_User__c IN :recordIds
-        ]) {
+        List<Junction_user_process__c> processLinks = new List<Junction_user_process__c>();
+        try {
+            processLinks = [
+                SELECT Convox_User__c, convox_process__r.Name
+                FROM Junction_user_process__c
+                WHERE Convox_User__c IN :recordIds
+                WITH USER_MODE
+            ];
+        } catch (QueryException e) {
+            return;
+        }
+        for (Junction_user_process__c jup : processLinks) {
             if (!userProcessMap.containsKey(jup.Convox_User__c)) {
                 userProcessMap.put(jup.Convox_User__c, new List<String>());
             }
@@ -344,11 +365,18 @@ public with sharing class ConvoxUserController {
             return;
         }
         Map<Id, List<String>> userQueueMap = new Map<Id, List<String>>();
-        for (Junction_user_queue__c juq : [
-            SELECT Convox_User__c, Convox_Queue__r.Name 
-            FROM Junction_user_queue__c 
-            WHERE Convox_User__c IN :recordIds
-        ]) {
+        List<Junction_user_queue__c> queueLinks = new List<Junction_user_queue__c>();
+        try {
+            queueLinks = [
+                SELECT Convox_User__c, Convox_Queue__r.Name
+                FROM Junction_user_queue__c
+                WHERE Convox_User__c IN :recordIds
+                WITH USER_MODE
+            ];
+        } catch (QueryException e) {
+            return;
+        }
+        for (Junction_user_queue__c juq : queueLinks) {
             if (!userQueueMap.containsKey(juq.Convox_User__c)) {
                 userQueueMap.put(juq.Convox_User__c, new List<String>());
             }

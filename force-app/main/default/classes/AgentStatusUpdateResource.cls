@@ -130,6 +130,22 @@ global with sharing class AgentStatusUpdateResource {
         if (testSimulateSessionFlsFailure == 'SESSION_UPDATE_FIELD' || testSimulateSessionFlsFailure == 'REAL_SESSION_UPDATE_FIELD') {
             throw new StatusUpdateException('No permission to update field Is_logged_in__c on session');
         }
+        if (!Schema.sObjectType.Convox_User_Session__c.isAccessible()) {
+            throw new StatusUpdateException('No permission to access Convox User Session records');
+        }
+        if (!Schema.sObjectType.Convox_User_Session__c.isUpdateable()) {
+            throw new StatusUpdateException('No permission to update Convox User Session records');
+        }
+        if (!Schema.sObjectType.Convox_User__c.isAccessible() || !Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible()) {
+            throw new StatusUpdateException('No permission to access Convox User or Convox_User_Id__c for session query');
+        }
+        if (!Schema.sObjectType.Convox_User_Session__c.fields.Convox_User_name__c.isAccessible()
+            || !Schema.sObjectType.Convox_User_Session__c.fields.Is_logged_in__c.isAccessible()) {
+            throw new StatusUpdateException('No permission to read session relationship or login flag for session query');
+        }
+        if (!Schema.sObjectType.Convox_User_Session__c.fields.Is_logged_in__c.isUpdateable()) {
+            throw new StatusUpdateException('No permission to update field Is_logged_in__c on session');
+        }
     }
 
     private static Boolean updateAgentSession(AgentStatusParams params) {
@@ -142,6 +158,7 @@ global with sharing class AgentStatusUpdateResource {
             SELECT Id FROM Convox_User_Session__c
             WHERE Convox_User_name__r.Convox_User_Id__c = :params.agentId
             AND Is_logged_in__c = true
+            WITH USER_MODE
             LIMIT 1
         ];
         if (sessions.isEmpty()) {
@@ -157,18 +174,19 @@ global with sharing class AgentStatusUpdateResource {
 
         if (testSimulateStripInaccessibleEmpty) cleanSessions = new List<SObject>();
         if (!cleanSessions.isEmpty()) {
-            Database.SaveResult[] updateResults = Database.update(cleanSessions, false);
+            Database.SaveResult[] updateResults = Database.update(cleanSessions, AccessLevel.USER_MODE);
             return updateResults[0].isSuccess();
         }
         return false;
     }
 
-    private without sharing class SessionStore {
+    private with sharing class SessionStore {
         Boolean apply(AgentStatusParams params) {
             List<Convox_User_Session__c> sessions = [
                 SELECT Id FROM Convox_User_Session__c
                 WHERE Convox_User_name__r.Convox_User_Id__c = :params.agentId
                 AND Is_logged_in__c = true
+                WITH USER_MODE
                 LIMIT 1
             ];
             if (sessions.isEmpty()) {
@@ -176,7 +194,14 @@ global with sharing class AgentStatusUpdateResource {
             }
             Convox_User_Session__c session = sessions[0];
             updateSessionFields(session, params);
-            Database.SaveResult[] updateResults = Database.update(new List<Convox_User_Session__c>{ session }, false);
+            List<SObject> cleanSessions = Security.stripInaccessible(
+                AccessType.UPDATABLE,
+                new List<SObject>{ session }
+            ).getRecords();
+            if (cleanSessions.isEmpty()) {
+                return false;
+            }
+            Database.SaveResult[] updateResults = Database.update(cleanSessions, AccessLevel.USER_MODE);
             return !updateResults.isEmpty() && updateResults[0].isSuccess();
         }
     }

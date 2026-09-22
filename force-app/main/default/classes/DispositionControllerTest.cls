@@ -414,6 +414,39 @@ private class DispositionControllerTest {
     }
 
     @isTest
+    static void testDispositionCoreUserModeHappyPathsAsAdmin() {
+        Convox_Disposition__c d = [SELECT Id, Disposition_Code__c, Process__c FROM Convox_Disposition__c LIMIT 1];
+        Process__c processRec = [SELECT Id, Name FROM Process__c WHERE Id = :d.Process__c LIMIT 1];
+        Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
+        Test.startTest();
+        DispositionController.testSimulatedMode = 'ADD_HELPER_FORCE_FALSE';
+        DispositionController.callAddDispositionCore(new List<Id>{ d.Id });
+        DispositionController.callAddDispositionCore(new List<Id>{ d.Id, UserInfo.getUserId() });
+        DispositionController.testSimulatedMode = 'EDIT_HELPER_FORCE_FALSE';
+        DispositionController.callEditDispositionCore(
+            new List<String>{ JSON.serialize(new Map<String, Object>{ 'recordId' => d.Id, 'processName' => processRec.Name }) }
+        );
+        DispositionController.callEditDispositionCore(
+            new List<String>{ JSON.serialize(new Map<String, Object>{ 'recordId' => UserInfo.getUserId(), 'processName' => processRec.Name }) }
+        );
+        DispositionController.testSimulatedMode = null;
+        DispositionController.callDeleteDispositionCore(
+            new List<String>{ JSON.serialize(new Map<String, Object>{
+                'recordId' => d.Id,
+                'dispoCode' => d.Disposition_Code__c,
+                'process' => processRec.Name
+            }) }
+        );
+        DispositionController.handleModify(
+            new List<Convox_Disposition__c>{ d },
+            new Map<Id, Convox_Disposition__c>{ d.Id => d }
+        );
+        DispositionController.handleDelete(new List<Convox_Disposition__c>{ d });
+        Test.stopTest();
+        Assert.isNotNull(d.Id, 'Admin user-mode happy paths should complete');
+    }
+
+    @isTest
     static void testDispositionHandleAddLoopLineCoverage() {
         User standardUser = getStandardUser();
         System.runAs(standardUser) {

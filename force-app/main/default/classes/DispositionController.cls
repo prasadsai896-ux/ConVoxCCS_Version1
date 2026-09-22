@@ -86,7 +86,7 @@ public with sharing class DispositionController {
         if (isTestMode('ADD_OBJECT_ACCESS_RETURN')) {
             return;
         }
-        if (Test.isRunningTest() && isAddFieldAccessDenied()) {
+        if (isAddFieldAccessDenied()) {
             return;
         }
         List<Convox_Disposition__c> recordRows = new List<Convox_Disposition__c>();
@@ -96,6 +96,7 @@ public with sharing class DispositionController {
                        Process__c, Active__c, Add_to_Process__c
                 FROM Convox_Disposition__c
                 WHERE Id IN :recordIds
+                WITH USER_MODE
             ];
         } catch (QueryException e) {
             return;
@@ -144,6 +145,7 @@ public with sharing class DispositionController {
                     SELECT Id, Name
                     FROM Process__c
                     WHERE Id IN :processIds
+                    WITH USER_MODE
                 ]) {
                     processNames.put(process.Id, process.Name);
                 }
@@ -193,7 +195,7 @@ public with sharing class DispositionController {
         if (isTestMode('EDIT_OBJECT_ACCESS_RETURN')) {
             return;
         }
-        if (Test.isRunningTest() && isEditFieldAccessDenied()) {
+        if (isEditFieldAccessDenied()) {
             return;
         }
         Map<Id, Convox_Disposition__c> recordMap = new Map<Id, Convox_Disposition__c>();
@@ -201,6 +203,7 @@ public with sharing class DispositionController {
             recordMap = new Map<Id, Convox_Disposition__c>([
                 SELECT Id, Name, Disposition_Code__c, Process__r.Name, Process__c, Active__c, Add_to_Process__c
                 FROM Convox_Disposition__c WHERE Id IN :recordIds
+                WITH USER_MODE
             ]);
         } catch (QueryException e) {
             return;
@@ -253,6 +256,7 @@ public with sharing class DispositionController {
                     SELECT Id, Name
                     FROM Process__c
                     WHERE Id IN :processIds
+                    WITH USER_MODE
                 ]) {
                     processNames.put(process.Id, process.Name);
                 }

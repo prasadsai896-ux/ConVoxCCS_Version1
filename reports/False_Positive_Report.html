@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>False positive report — ConVoxCCS_Dialer 0.1.0-1</title>
+  <style>
+    body { font-family: Segoe UI, Arial, sans-serif; background:#f4f6f8; color:#181818; margin:0; }
+    main { max-width:980px; margin:0 auto; padding:28px 18px 48px; }
+    .card { background:#fff; border:1px solid #d8dde6; border-radius:12px; padding:22px; margin-bottom:16px; }
+    h1 { font-size:24px; margin:0 0 8px; color:#032d60; }
+    h2 { font-size:18px; margin:0 0 12px; color:#032d60; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { border:1px solid #d8dde6; padding:8px 10px; text-align:left; vertical-align:top; }
+    th { background:#f3f6fb; }
+    code { font-family:Consolas, monospace; font-size:12px; background:#eef2ff; padding:1px 5px; }
+  </style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <h1>False positive report</h1>
+    <p>Package <strong>ConVoxCCS_Dialer 0.1.0-1</strong> · namespace <strong>ConVoxCCS</strong> · <code>04tgL000000UuPlQAK</code></p>
+    <p>Source scan: Salesforce Code Analyzer v4 on 22 September 2026 (<code>reports/CodeAnalyzer_Scan.json</code>). Each security finding was compared with the field type or the Apex around the reported line.</p>
+    <p>A rescan on 22 September 2026 found <strong>0 ApexCRUDViolation</strong> findings after the query fixes. <strong>2 of the remaining 7 ProtectSensitiveData findings are false positives.</strong> The other five are real secrets stored as masked encrypted text.</p>
+  </section>
+
+  <section class="card">
+    <h2>False positives</h2>
+    <table>
+      <thead>
+        <tr><th>Rule</th><th>Location</th><th>Why the scanner fired</th><th>Why it is a false positive</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>ProtectSensitiveData</td>
+          <td>Convox_Break__c.Assign_to_process__c</td>
+          <td>The rule treated the field as a possible auth token.</td>
+          <td>The field is a Checkbox with default false. It only marks whether a break is assigned to a process. It does not store a password, token, key, or session secret.</td>
+        </tr>
+        <tr>
+          <td>ProtectSensitiveData</td>
+          <td>Convox_User__c.single_sign_on__c</td>
+          <td>The field name matches a sign-on pattern.</td>
+          <td>The field is a Checkbox. It records whether SSO is enabled for that user. It does not store an SSO credential or token.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Not false positives — sensitive fields</h2>
+    <p>These <code>ProtectSensitiveData</code> hits name real secrets. Each field is <code>EncryptedText</code>, masked with asterisks, length 175, and classified Restricted. That is a control, not a reason to call the finding false.</p>
+    <table>
+      <thead>
+        <tr><th>Field</th><th>Object</th><th>What it stores</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Convox_Password__c</td><td>Convox_User__c</td><td>Integration password</td></tr>
+        <tr><td>convox_access_token__c</td><td>Convox_User__c</td><td>Integration access token</td></tr>
+        <tr><td>ConvoxCCS_Access_token__c</td><td>ConvoxCustomConfig__c</td><td>Integration access token</td></tr>
+        <tr><td>JWT_accesstoken__c</td><td>convox_user_session__c</td><td>Session JWT</td></tr>
+        <tr><td>JWT_accesstoken__c</td><td>Convox_User_Session_History__c</td><td>Session JWT copied into history</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>CRUD findings — fixed</h2>
+    <p>The 10 <code>ApexCRUDViolation</code> findings were code defects, not false positives. They are fixed. Session updates now run <code>with sharing</code>, and the flagged queries use <code>WITH USER_MODE</code>. The production session fallback in <code>FetchProcessDetails</code> no longer repeats the query outside user mode. A PMD security rescan of these classes reported 0 violations.</p>
+  </section>
+</main>
+</body>
+</html>

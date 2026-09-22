@@ -239,29 +239,7 @@ public static convox_user_session__c getSessionData(string userId) {
             sessions = new List<convox_user_session__c>();
         }
         if (sessions.isEmpty()) {
-            sessions = [
-                SELECT 
-                    Id,
-                    Convox_Call_Hit_Reference_No__c,
-                    Convox_Customer_Number__c,
-                    Convox_Hold_Flag__c,
-                    Convox_Mute_Flag__c,
-                    Convox_Call_Mode__c,
-                    Agent_Status__c,
-                    Agent_Status_Reason__c,
-                    Convox_Last_Updated_Time__c,
-                    Convox_Process_Name__c,
-                    Convox_Process_ID__c,
-                    Convox_Agent_Number__c,
-                    Is_logged_in__c
-                FROM convox_user_session__c 
-                WHERE Convox_User_name__r.Convox_User_Id__c = :userId 
-                AND Is_logged_in__c = true
-                LIMIT 1
-            ];
-            if (sessions.isEmpty()) {
-                throw new AuraHandledException('No active session found.');
-            }
+            throw new AuraHandledException('No active session found.');
         }
         return sessions[0];
     } catch (Exception e) {

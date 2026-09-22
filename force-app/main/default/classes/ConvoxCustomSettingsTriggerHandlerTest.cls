@@ -105,6 +105,40 @@ public class ConvoxCustomSettingsTriggerHandlerTest {
     }
 
     
+    @isTest
+    static void testSkipAndDirectCalloutBranches() {
+        ConvoxCustomConfig__c slashSettings = new ConvoxCustomConfig__c(
+            Name = 'SlashSettings',
+            ConVox_URL__c = 'https://test.convox.com/',
+            Salesforce_Platform_Event_reciever_User__c = 'https://test.salesforce.com',
+            ConvoxCCS_Access_token__c = 'token-slash',
+            Session_Cookie__c = 'sid=slash'
+        );
+        ConvoxCustomConfig__c blankUrl = new ConvoxCustomConfig__c(
+            Name = 'BlankUrlSettings',
+            ConVox_URL__c = null,
+            ConvoxCCS_Access_token__c = 'token-blank-url'
+        );
+        insert new List<ConvoxCustomConfig__c>{ slashSettings, blankUrl };
+        Test.setMock(HttpCalloutMock.class, new ErrorHttpResponseGenerator());
+        Test.startTest();
+        ConvoxCustomSettingsTriggerHandler.skipApiCall = true;
+        ConvoxCustomSettingsTriggerHandler.handleSettingsChange(new List<ConvoxCustomConfig__c>{ slashSettings }, null);
+        ConvoxCustomSettingsTriggerHandler.skipApiCall = false;
+        ConvoxCustomSettingsTriggerHandler.callSettingsAPI(new List<Id>{ slashSettings.Id, blankUrl.Id });
+        Test.stopTest();
+        Assert.areEqual(1, [SELECT COUNT() FROM ConvoxCustomConfig__c WHERE Id = :slashSettings.Id], 'Settings record should remain');
+    }
+
+    public class ErrorHttpResponseGenerator implements HttpCalloutMock {
+        public HTTPResponse respond(HTTPRequest req) {
+            HttpResponse res = new HttpResponse();
+            res.setStatusCode(500);
+            res.setBody('{"status":"error"}');
+            return res;
+        }
+    }
+
     // Mock HTTP response generator
     public class MockHttpResponseGenerator implements HttpCalloutMock {
         public HTTPResponse respond(HTTPRequest req) {

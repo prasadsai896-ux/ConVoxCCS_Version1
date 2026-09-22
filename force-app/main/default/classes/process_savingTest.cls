@@ -19,6 +19,17 @@ public class process_savingTest {
     }
 
     @isTest
+    static void testSaveProcessRecordNull() {
+        Boolean thrown = false;
+        try {
+            process_saving.saveProcessRecord(null);
+        } catch (AuraHandledException e) {
+            thrown = true;
+        }
+        Assert.isTrue(thrown, 'A null process should be rejected');
+    }
+
+    @isTest
     static void testSaveProcessRecordException() {
         // Try to insert an invalid record (missing required fields)
         Process__c process = new Process__c(
