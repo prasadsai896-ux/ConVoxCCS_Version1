@@ -1,4 +1,4 @@
-public without sharing class PhoneNumberSearchController {
+public with sharing class PhoneNumberSearchController {
     @TestVisible private static String testSimulatedMode;
     
     @AuraEnabled
@@ -72,7 +72,7 @@ public without sharing class PhoneNumberSearchController {
             newTask.ActivityDate = Date.valueOf(activityDateStr);
         }
 
-        insert newTask;
+        Database.insert(newTask, AccessLevel.USER_MODE);
     }
     
     private static List<SearchResult> searchInObject(String objectType, String phoneNumber) {
@@ -95,6 +95,7 @@ public without sharing class PhoneNumberSearchController {
                     FROM Lead
                     WHERE Phone != null
                     OR MobilePhone != null
+                    WITH USER_MODE
                     ORDER BY CreatedDate DESC
                     LIMIT 2000
                 ];
@@ -121,6 +122,7 @@ public without sharing class PhoneNumberSearchController {
                     SELECT Id, Name, Phone, CreatedDate 
                     FROM Account
                     WHERE Phone != null
+                    WITH USER_MODE
                     ORDER BY CreatedDate DESC
                     LIMIT 2000
                 ];
@@ -145,6 +147,7 @@ public without sharing class PhoneNumberSearchController {
                     SELECT Id, Name, Account.Phone, CreatedDate
                     FROM Opportunity
                     WHERE Account.Phone != null
+                    WITH USER_MODE
                     ORDER BY CreatedDate DESC
                     LIMIT 2000
                 ];

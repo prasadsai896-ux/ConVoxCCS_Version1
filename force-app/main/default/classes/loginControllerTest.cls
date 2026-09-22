@@ -104,6 +104,13 @@ private class loginControllerTest {
             ));
         }
         insert permissionAssignments;
+        System.runAs(testUser) {
+            List<Convox_User__c> convoxUsers = [SELECT Id FROM Convox_User__c];
+            for (Convox_User__c convoxUser : convoxUsers) {
+                convoxUser.salesforce_user__c = testUser.Id;
+            }
+            update convoxUsers;
+        }
         return testUser;
     }
 
@@ -116,8 +123,10 @@ private class loginControllerTest {
             // Should not throw error if userDetails is null
             if (userDetails != null) {
                 Assert.areEqual('TestConvoxUser', userDetails.Name, 'User name should match');
-                // Security fix: Verify password is NOT returned
-                Assert.areEqual(null, userDetails.Convox_Password__c, 'Password should not be returned to client');
+                Assert.isFalse(
+                    userDetails.getPopulatedFieldsAsMap().containsKey('Convox_Password__c'),
+                    'Password should not be returned to client'
+                );
             } else {
                
             }
@@ -129,6 +138,11 @@ private class loginControllerTest {
     static void testGetUserDetailsForMappedUser() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
+            List<Convox_User__c> existingUsers = [SELECT Id FROM Convox_User__c WHERE salesforce_user__c = :testUser.Id];
+            for (Convox_User__c existingUser : existingUsers) {
+                existingUser.salesforce_user__c = null;
+            }
+            update existingUsers;
             Convox_User__c mappedUser = new Convox_User__c(
                 Name = 'MappedUser',
                 Convox_User_Id__c = 'MappedUser',
@@ -537,7 +551,7 @@ private class loginControllerTest {
             Test.setMock(HttpCalloutMock.class, new AssertingLoginRequestMock(false));
             String response = loginController.loginUser('TestConvoxUser', 'Test@123', 'false', '1001');
             Test.stopTest();
-            Assert.isTrue(!response.startsWith('Error:'), 'Login should succeed for explicit webrtc=false');
+            Assert.isTrue(!response.startsWith('Error:'), 'Login should succeed for explicit webrtc=false: ' + response);
         }
     }
 
@@ -549,7 +563,7 @@ private class loginControllerTest {
             Test.setMock(HttpCalloutMock.class, new ErrorHttpResponseGenerator(500, '{"STATUS":"H5000","MESSAGE":"Downstream error"}'));
             String response = loginController.loginUser('TestConvoxUser', 'Test@123', 'true', '1001');
             Test.stopTest();
-            Assert.isTrue(response.contains('"STATUS":"H5000"'), 'Should return downstream response body when login callout fails');
+            Assert.isTrue(response.startsWith('Error:'), 'Login failure should return a generic error');
         }
     }
 
@@ -561,7 +575,7 @@ private class loginControllerTest {
             Test.setMock(HttpCalloutMock.class, new ErrorHttpResponseGenerator(500, '{"STATUS":"H5001","MESSAGE":"Logout failed"}'));
             String response = loginController.logoutUser('TestConvoxUser');
             Test.stopTest();
-            Assert.isTrue(response.contains('"STATUS":"H5001"'), 'Should return downstream response body when logout callout fails');
+            Assert.isTrue(response.startsWith('Error:'), 'Logout failure should return a generic error');
         }
     }
 

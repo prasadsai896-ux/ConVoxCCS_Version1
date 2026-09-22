@@ -89,6 +89,11 @@ Convox_User__c convoxUser = new Convox_User__c(
             ));
         }
         insert permissionAssignments;
+        System.runAs(testUser) {
+            Convox_User__c convoxUser = [SELECT Id FROM Convox_User__c LIMIT 1];
+            convoxUser.salesforce_user__c = testUser.Id;
+            update convoxUser;
+        }
         return testUser;
     }
 

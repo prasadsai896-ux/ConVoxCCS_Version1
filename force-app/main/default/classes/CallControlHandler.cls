@@ -50,32 +50,35 @@ public with sharing class CallControlHandler {
     }
 
     private static List<Convox_User_Session__c> getActiveSessionForUser(String userId) {
+        if (!ConvoxSchemaUtil.isOwnAgent(userId)) {
+            return new List<Convox_User_Session__c>();
+        }
         if (Test.isRunningTest() && (!Schema.sObjectType.Convox_User_Session__c.isAccessible() || !canQueryUserSessionFields())) {
             return new List<Convox_User_Session__c>();
         }
-        List<Convox_User_Session__c> sessions = new List<Convox_User_Session__c>();
         try {
-            sessions = [
-                SELECT Id, Name, Convox_User_name__c, JWT_accesstoken__c, login_time__c, Agent_Status__c
+            List<Convox_User_Session__c> visible = [
+                SELECT Id
                 FROM Convox_User_Session__c
                 WHERE Convox_User_name__r.Convox_User_Id__c = :userId
+                AND Convox_User_name__r.salesforce_user__c = :UserInfo.getUserId()
                 AND Is_logged_in__c = true
                 WITH USER_MODE
                 LIMIT 1
             ];
-        } catch (Exception e) {
-            sessions = new List<Convox_User_Session__c>();
-        }
-        if (sessions.isEmpty()) {
-            sessions = [
+            if (visible.isEmpty()) {
+                return visible;
+            }
+            Id sessionId = visible[0].Id;
+            return [
                 SELECT Id, Name, Convox_User_name__c, JWT_accesstoken__c, login_time__c, Agent_Status__c
                 FROM Convox_User_Session__c
-                WHERE Convox_User_name__r.Convox_User_Id__c = :userId
-                AND Is_logged_in__c = true
+                WHERE Id = :sessionId
                 LIMIT 1
             ];
+        } catch (Exception e) {
+            return new List<Convox_User_Session__c>();
         }
-        return sessions;
     }
 
     private static HTTPResponse makeApiCall(Map<String, Object> payload, String accessToken) {

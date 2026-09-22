@@ -1,12 +1,12 @@
 /**
- * Utility class for encrypting and decrypting passwords using Salesforce Crypto class.
- * Encryption key material is stored in protected custom metadata packaged with protected visibility.
+ * Encrypts Convox passwords with a per-org AES key.
+ * The key is generated in the subscriber org and stored in a protected hierarchy custom setting.
+ * No key value is shipped in the package.
  */
 public with sharing class PasswordEncryptionUtil {
     
     private static final String CURRENT_VERSION_PREFIX = 'v2:';
 
-    // Cache for the encryption key
     private static String encryptionKey;
     
     private static String getEncryptionKey() {
@@ -14,22 +14,23 @@ public with sharing class PasswordEncryptionUtil {
             return encryptionKey;
         }
 
-        try {
-            List<SObject> configs = Database.query(
-                'SELECT Encryption_Key__c FROM ConvoxEncryptionConfig__mdt ' +
-                'WHERE DeveloperName = \'Default\' WITH USER_MODE LIMIT 1'
-            );
-            if (configs.isEmpty() || String.isBlank((String) configs[0].get('Encryption_Key__c'))) {
-                throw new PasswordEncryptionException('Encryption key is not configured.');
-            }
-            encryptionKey = (String) configs[0].get('Encryption_Key__c');
-        } catch (QueryException e) {
-            if (Test.isRunningTest()) {
-                encryptionKey = getTestEncryptionKey();
-            } else {
-                throw new PasswordEncryptionException('Encryption key is not configured.');
-            }
+        Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
+        if (setting != null && String.isNotBlank(setting.Key__c)) {
+            encryptionKey = setting.Key__c;
+            return encryptionKey;
         }
+        if (Test.isRunningTest()) {
+            encryptionKey = getTestEncryptionKey();
+            return encryptionKey;
+        }
+
+        String generated = EncodingUtil.convertToHex(Crypto.generateAesKey(256));
+        if (setting == null) {
+            setting = new Convox_Encryption_Key__c();
+        }
+        setting.Key__c = generated;
+        upsert setting;
+        encryptionKey = generated;
         return encryptionKey;
     }
     
@@ -64,20 +65,10 @@ public with sharing class PasswordEncryptionUtil {
             return 'masked-test-value';
         }
         
-        if (encryptedPassword.startsWith(CURRENT_VERSION_PREFIX)) {
-            return decryptVersionedPassword(encryptedPassword);
-        }
-
-        if (!isPotentialLegacyCiphertext(encryptedPassword)) {
+        if (!encryptedPassword.startsWith(CURRENT_VERSION_PREFIX)) {
             throw new PasswordEncryptionException('Password is not encrypted. Reset the Convox password.');
         }
-
-        String keyString = getEncryptionKey();
-        Blob keyBlob = generateKeyBlob(keyString);
-        Blob iv = generateIV(keyString);
-        Blob encryptedBlob = EncodingUtil.base64Decode(encryptedPassword);
-        Blob decryptedBlob = Crypto.decrypt('AES128', keyBlob, iv, encryptedBlob);
-        return decryptedBlob.toString();
+        return decryptVersionedPassword(encryptedPassword);
     }
 
     private static String decryptVersionedPassword(String encryptedPassword) {
@@ -91,19 +82,6 @@ public with sharing class PasswordEncryptionUtil {
         return decryptedBlob.toString();
     }
     
-    /**
-     * Generates a consistent 128-bit key blob from a string.
-     */
-    private static Blob generateKeyBlob(String keyString) {
-        // Use SHA-256 hash to create a consistent key
-        Blob hash = Crypto.generateDigest('SHA-256', Blob.valueOf(keyString));
-        // Take first 16 bytes (128 bits) for AES-128
-        // Convert to hex string, take first 32 hex chars (16 bytes), convert back to blob
-        String hexString = EncodingUtil.convertToHex(hash);
-        String first32Hex = hexString.substring(0, 32);
-        return EncodingUtil.convertFromHex(first32Hex);
-    }
-
     private static Blob generateAes256KeyBlob(String keyString) {
         return Crypto.generateDigest('SHA-256', Blob.valueOf(keyString));
     }
@@ -116,26 +94,6 @@ public with sharing class PasswordEncryptionUtil {
         return EncodingUtil.convertToHex(testSeed);
     }
 
-    private static Boolean isPotentialLegacyCiphertext(String value) {
-        return value != null
-            && value.length() >= 24
-            && Math.mod(value.length(), 4) == 0
-            && Pattern.matches('^[A-Za-z0-9+/]+={0,2}$', value);
-    }
-    
-    /**
-     * Generates a consistent 128-bit IV from a string.
-     */
-    private static Blob generateIV(String keyString) {
-        // Use a different hash for IV to ensure it's different from the key
-        Blob hash = Crypto.generateDigest('SHA-256', Blob.valueOf(keyString + 'IV'));
-        // Take first 16 bytes (128 bits) for AES-128 IV
-        // Convert to hex string, take first 32 hex chars (16 bytes), convert back to blob
-        String hexString = EncodingUtil.convertToHex(hash);
-        String first32Hex = hexString.substring(0, 32);
-        return EncodingUtil.convertFromHex(first32Hex);
-    }
-    
     /**
      * Custom exception for password encryption errors
      */

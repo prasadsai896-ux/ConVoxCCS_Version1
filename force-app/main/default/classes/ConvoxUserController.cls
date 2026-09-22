@@ -168,15 +168,21 @@ public with sharing class ConvoxUserController {
         if (isTestMode('ADD_FIELD_ACCESS_RETURN')) {
             return;
         }
-        Map<Id, Convox_User__c> userMap = new Map<Id, Convox_User__c>([
-            SELECT Id, Convox_User_Id__c, Name, Convox_Password__c, Active__c, 
-                   Agent_Station__c, Allow_Hot_Transfer__c, CallRecordingEnable__c,
-                   Enable_AutoAnswer__c, Enable_Followups__c, Enable_Remote_Login__c,
-                   Enable_WebRTC_Phone__c, convox_access_token__c,
-                   salesforce_user__r.Email
-            FROM Convox_User__c 
-            WHERE Id IN :recordIds
-        ]);
+        Map<Id, Convox_User__c> userMap;
+        try {
+            userMap = new Map<Id, Convox_User__c>([
+                SELECT Id, Convox_User_Id__c, Name, Convox_Password__c, Active__c,
+                       Agent_Station__c, Allow_Hot_Transfer__c, CallRecordingEnable__c,
+                       Enable_AutoAnswer__c, Enable_Followups__c, Enable_Remote_Login__c,
+                       Enable_WebRTC_Phone__c, convox_access_token__c,
+                       salesforce_user__r.Email
+                FROM Convox_User__c
+                WHERE Id IN :recordIds
+                WITH USER_MODE
+            ]);
+        } catch (QueryException e) {
+            return;
+        }
 
         // Bulk query: get all process relationships at once
         if (isTestMode('ADD_PROCESS_ACCESS_RETURN')) {
@@ -318,15 +324,21 @@ public with sharing class ConvoxUserController {
         if (isTestMode('MODIFY_OBJECT_ACCESS_RETURN')) {
             return;
         }
-        Map<Id, Convox_User__c> userMap = new Map<Id, Convox_User__c>([
-            SELECT Id, Convox_User_Id__c, Name, Convox_Password__c, Active__c, 
-                   Agent_Station__c, Allow_Hot_Transfer__c, CallRecordingEnable__c,
-                   Enable_AutoAnswer__c, Enable_Followups__c, Enable_Remote_Login__c,
-                   Enable_WebRTC_Phone__c, convox_access_token__c,
-                   salesforce_user__r.Email
-            FROM Convox_User__c 
-            WHERE Id IN :recordIds
-        ]);
+        Map<Id, Convox_User__c> userMap;
+        try {
+            userMap = new Map<Id, Convox_User__c>([
+                SELECT Id, Convox_User_Id__c, Name, Convox_Password__c, Active__c,
+                       Agent_Station__c, Allow_Hot_Transfer__c, CallRecordingEnable__c,
+                       Enable_AutoAnswer__c, Enable_Followups__c, Enable_Remote_Login__c,
+                       Enable_WebRTC_Phone__c, convox_access_token__c,
+                       salesforce_user__r.Email
+                FROM Convox_User__c
+                WHERE Id IN :recordIds
+                WITH USER_MODE
+            ]);
+        } catch (QueryException e) {
+            return;
+        }
         if (isTestMode('MODIFY_PROCESS_ACCESS_RETURN')) {
            
             return;

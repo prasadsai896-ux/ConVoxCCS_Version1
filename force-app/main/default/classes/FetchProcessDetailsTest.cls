@@ -49,7 +49,8 @@ private class FetchProcessDetailsTest {
             Enable_Followups__c = true,
             Convox_Access_Token__c = 'token',
             Active__c = true  ,
-            Convox_Password__c = 'password@123'
+            Convox_Password__c = 'password@123',
+            salesforce_user__c = UserInfo.getUserId()
         );
         insert user;
 
@@ -96,10 +97,7 @@ private class FetchProcessDetailsTest {
         Convox_User__c user = FetchProcessDetails.getUserSettings('U123');
         Test.stopTest();
         Assert.areNotEqual(null, user, 'Should find the user');
-        Assert.isTrue(
-            user.Convox_Access_Token__c == 'token' || (String.isNotBlank(user.Convox_Access_Token__c) && user.Convox_Access_Token__c.replace('*', '') == ''),
-            'Access token should be available or masked by the installed package context'
-        );
+        Assert.areEqual(true, user.Allow_Hot_Transfer__c, 'Hot transfer setting should be returned without the access token');
     }
 
     @isTest

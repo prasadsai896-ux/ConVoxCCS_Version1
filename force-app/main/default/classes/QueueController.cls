@@ -63,7 +63,7 @@ private static void callAddQueueAsync(List<Id> recordIds) {
         return;
     }
     try {
-        if (Test.isRunningTest() && !canQueryQueueFieldsForSync()) {
+        if (!canQueryQueueFieldsForSync()) {
             return;
         }
         Map<Id, Convox_Queue__c> queueById = new Map<Id, Convox_Queue__c>();
@@ -75,6 +75,7 @@ private static void callAddQueueAsync(List<Id> recordIds) {
                        Queue_Overflow__c, Play_Queue_No__c, Play_Hold_Duration__c, Add_to_Process__c
                 FROM Convox_Queue__c
                 WHERE Id IN :recordIds
+                WITH USER_MODE
             ]);
         } catch (QueryException e) {
             return;
@@ -183,7 +184,7 @@ private static void callAddQueueAsync(List<Id> recordIds) {
             recordIds.add((Id)editData.get('recordId'));
         }
         
-        if (Test.isRunningTest() && !canQueryQueueFieldsForSync()) {
+        if (!canQueryQueueFieldsForSync()) {
             return;
         }
         Map<Id, Convox_Queue__c> recordMap = new Map<Id, Convox_Queue__c>();
@@ -193,7 +194,7 @@ private static void callAddQueueAsync(List<Id> recordIds) {
                        Queue_Drop_Time__c, Queue_Drop_Action__c, 
                        Queue_Drop_Value__c, Queue_Length__c, PlayBack_Frequency__c, 
                        Queue_Overflow__c, Play_Queue_No__c, Play_Hold_Duration__c,Add_to_Process__c
-                FROM Convox_Queue__c WHERE Id IN :recordIds
+                FROM Convox_Queue__c WHERE Id IN :recordIds WITH USER_MODE
             ]);
         } catch (QueryException e) {
             return;

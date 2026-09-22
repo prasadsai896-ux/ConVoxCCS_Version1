@@ -77,7 +77,6 @@ public with sharing class loginController {
         if (isTestFailureMode('LOGIN_SESSION_FIELD_ACCESS_DENIED') ||
             !Schema.sObjectType.Convox_User_Session__c.fields.Name.isAccessible() ||
             !Schema.sObjectType.Convox_User_Session__c.fields.Convox_User_name__c.isAccessible() ||
-            !Schema.sObjectType.Convox_User_Session__c.fields.JWT_accesstoken__c.isAccessible() ||
             !Schema.sObjectType.Convox_User_Session__c.fields.login_time__c.isAccessible() ||
             !Schema.sObjectType.Convox_User_Session__c.fields.Agent_Status__c.isAccessible() ||
             !Schema.sObjectType.Convox_User_Session__c.fields.Agent_Status_Reason__c.isAccessible() ||
@@ -107,7 +106,6 @@ public with sharing class loginController {
             historyRecords.add(new Convox_User_Session_History__c(
                 Name = existingSession.Name,
                 Convox_User_name__c = existingSession.Convox_User_name__c,
-                JWT_accesstoken__c = existingSession.JWT_accesstoken__c,
                 login_time__c = existingSession.login_time__c,
                 logout_time__c = System.now(),
                 Is_logged_in__c = false
@@ -129,9 +127,6 @@ public with sharing class loginController {
         }
         if (!Schema.sObjectType.Convox_User_Session_History__c.fields.Convox_User_name__c.isCreateable()) {
             missingFieldsHist.add('Convox_User_name__c');
-        }
-        if (!Schema.sObjectType.Convox_User_Session_History__c.fields.JWT_accesstoken__c.isCreateable()) {
-            missingFieldsHist.add('JWT_accesstoken__c');
         }
         if (!Schema.sObjectType.Convox_User_Session_History__c.fields.login_time__c.isCreateable()) {
             missingFieldsHist.add('login_time__c');
@@ -185,9 +180,6 @@ public with sharing class loginController {
         if (!Schema.sObjectType.Convox_User_Session__c.fields.Is_logged_in__c.isCreateable()) {
             missingFields.add('Is_logged_in__c');
         }
-        if (!Schema.sObjectType.Convox_User_Session__c.fields.JWT_accesstoken__c.isCreateable()) {
-            missingFields.add('JWT_accesstoken__c');
-        }
         if (!Schema.sObjectType.Convox_User_Session__c.fields.Agent_Status__c.isCreateable()) {
             missingFields.add('Agent_Status__c');
         }
@@ -204,7 +196,7 @@ public with sharing class loginController {
         if (isTestFailureMode('LOGIN_SESSION_CREATEABLE_FALSE_BRANCH') || !Schema.sObjectType.Convox_User_Session__c.isCreateable()) {
             throw new AuraHandledException('No permission to create Convox_User_Session__c');
         }
-        Database.insert(sessionRecord, AccessLevel.USER_MODE);
+        Database.insert(sessionRecord, AccessLevel.SYSTEM_MODE);
         if (isTestFailureMode('LOGIN_FORCE_SESSION_INSERT_EXCEPTION')) {
             throw new AuraHandledException('Forced session insert exception');
         }
@@ -219,7 +211,7 @@ public with sharing class loginController {
         assertConvoxSessionCreatableForLogin();
         assertConvoxSessionReadableForLogin();
         List<Convox_User_Session__c> existingSessions = [
-            SELECT Id, Name, Convox_User_name__c, JWT_accesstoken__c, login_time__c, Agent_Status__c, Agent_Status_Reason__c
+            SELECT Id, Name, Convox_User_name__c, login_time__c, Agent_Status__c, Agent_Status_Reason__c
             FROM Convox_User_Session__c
             WHERE Convox_User_name__c = :userRecord.Id
             AND Is_logged_in__c = true
@@ -280,25 +272,32 @@ public with sharing class loginController {
                 Schema.sObjectType.Convox_User__c.fields.Name,
                 Schema.sObjectType.Convox_User__c.fields.Agent_Station__c,
                 Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c,
-                Schema.sObjectType.Convox_User__c.fields.Convox_Password__c,
                 Schema.sObjectType.Convox_User__c.fields.single_sign_on__c,
                 Schema.sObjectType.Convox_User__c.fields.Enable_WebRTC_Phone__c,
-                Schema.sObjectType.Convox_User__c.fields.Convox_Access_Token__c,
                 Schema.sObjectType.Convox_User__c.fields.salesforce_user__c,
                 Schema.sObjectType.User.fields.Email
             })) {
                 throw new AuraHandledException('Insufficient field-level security for Convox User');
             }
             
-            // Query password server-side only - never exposed to client
-            Convox_User__c userRecord = [
-               SELECT Id, Name, Agent_Station__c, Convox_User_Id__c, 
-                      Convox_Password__c, single_sign_on__c, 
-                      Enable_WebRTC_Phone__c, Convox_Access_Token__c,
-                      salesforce_user__r.Email
-               FROM Convox_User__c 
+            List<Convox_User__c> visibleUsers = [
+               SELECT Id
+               FROM Convox_User__c
                WHERE salesforce_user__c = :currentUser.Id
                WITH USER_MODE
+               LIMIT 1
+            ];
+            if (visibleUsers.isEmpty()) {
+                throw new AuraHandledException('Convox User record not found');
+            }
+            // Password and token stay server-side. They are not granted on the agent permission set.
+            Convox_User__c userRecord = [
+               SELECT Id, Name, Agent_Station__c, Convox_User_Id__c,
+                      Convox_Password__c, single_sign_on__c,
+                      Enable_WebRTC_Phone__c, Convox_Access_Token__c,
+                      salesforce_user__r.Email
+               FROM Convox_User__c
+               WHERE Id = :visibleUsers[0].Id
                LIMIT 1
             ];
             
@@ -337,25 +336,29 @@ public with sharing class loginController {
                 Schema.sObjectType.Convox_User__c.fields.Name,
                 Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c,
                 Schema.sObjectType.Convox_User__c.fields.Agent_Station__c,
-                Schema.sObjectType.Convox_User__c.fields.Convox_Password__c,
                 Schema.sObjectType.Convox_User__c.fields.single_sign_on__c,
                 Schema.sObjectType.Convox_User__c.fields.Enable_WebRTC_Phone__c,
-                Schema.sObjectType.Convox_User__c.fields.Convox_Access_Token__c,
-                Schema.sObjectType.Convox_User__c.fields.salesforce_user__c,
-                Schema.sObjectType.User.fields.Email
+                Schema.sObjectType.Convox_User__c.fields.salesforce_user__c
             })) {
                 throw new AuraHandledException('Insufficient field-level security for Convox User');
             }
-            List<Convox_User__c> userList = [
-               SELECT Id,Name, Convox_User_Id__c, Agent_Station__c, Convox_Password__c, single_sign_on__c, Enable_WebRTC_Phone__c, Convox_Access_Token__c, salesforce_user__r.Email
-               FROM Convox_User__c 
+            List<Convox_User__c> visibleUsers = [
+               SELECT Id
+               FROM Convox_User__c
                WHERE Name = :username
+               AND salesforce_user__c = :currentUser.Id
                WITH USER_MODE
                LIMIT 1
             ];
-            if (userList.isEmpty()) {
+            if (visibleUsers.isEmpty()) {
                 throw new AuraHandledException('Invalid username or password');
             }
+            List<Convox_User__c> userList = [
+               SELECT Id, Name, Convox_User_Id__c, Agent_Station__c, Convox_Password__c, single_sign_on__c, Enable_WebRTC_Phone__c, Convox_Access_Token__c, salesforce_user__r.Email
+               FROM Convox_User__c
+               WHERE Id = :visibleUsers[0].Id
+               LIMIT 1
+            ];
             Convox_User__c userRecord = userList[0];
             if (isTestFailureMode('LOGIN_JUNCTION_FIELD_FAIL') ||
                 !Schema.sObjectType.junction_user_process__c.isAccessible() ||
@@ -395,7 +398,7 @@ public with sharing class loginController {
                 return handleSuccessfulLogin(responseBody, userRecord, processName, authToken);
             }
 
-            return res.getBody();
+            return 'Error: Login failed. Contact your administrator.';
         } catch (Exception e) {
             return 'Error: Login failed. Contact your administrator.';
         }
@@ -404,6 +407,9 @@ public with sharing class loginController {
     @AuraEnabled
     public static String logoutUser(String userId) {
         try {
+            if (!ConvoxSchemaUtil.isOwnAgent(userId)) {
+                return 'Error: Logout failed. Contact your administrator.';
+            }
             // Check FLS before any DML operations
            
             
@@ -447,7 +453,6 @@ public with sharing class loginController {
                 // Field-level checks for the fields selected in activeSessions query.
                 if (isTestFailureMode('LOGOUT_USER_NO_FIELD_ACCESS') || !Schema.sObjectType.Convox_User_Session__c.fields.Name.isAccessible() ||
                     !Schema.sObjectType.Convox_User_Session__c.fields.Convox_User_name__c.isAccessible() ||
-                    !Schema.sObjectType.Convox_User_Session__c.fields.JWT_accesstoken__c.isAccessible() ||
                     !Schema.sObjectType.Convox_User_Session__c.fields.login_time__c.isAccessible() ||
                     !Schema.sObjectType.Convox_User_Session__c.fields.Agent_Status__c.isAccessible() ||
                     !Schema.sObjectType.Convox_User_Session__c.fields.Agent_Status_Reason__c.isAccessible() ||
@@ -456,7 +461,7 @@ public with sharing class loginController {
                 }
                 // Query the active session record
                 List<Convox_User_Session__c> activeSessions = [
-                    SELECT Id, Name, Convox_User_name__c, JWT_accesstoken__c, login_time__c,Agent_Status__c ,Agent_Status_Reason__c
+                    SELECT Id, Name, Convox_User_name__c, login_time__c, Agent_Status__c, Agent_Status_Reason__c
                     FROM Convox_User_Session__c 
                     WHERE Convox_User_name__r.Convox_User_Id__c = :userId 
                     AND Is_logged_in__c = true
@@ -469,7 +474,6 @@ public with sharing class loginController {
                     Convox_User_Session_History__c historyRecord = new Convox_User_Session_History__c(
                         Name = activeSessions[0].Name,
                         Convox_User_name__c = activeSessions[0].Convox_User_name__c,
-                        JWT_accesstoken__c = activeSessions[0].JWT_accesstoken__c,
                         login_time__c = activeSessions[0].login_time__c,
                         logout_time__c = System.now(),
                         Is_logged_in__c = false,
@@ -487,9 +491,6 @@ public with sharing class loginController {
                     }
                     if (!Schema.sObjectType.Convox_User_Session_History__c.fields.Convox_User_name__c.isCreateable()) {
                         missingFieldsHist.add('Convox_User_name__c');
-                    }
-                    if (!Schema.sObjectType.Convox_User_Session_History__c.fields.JWT_accesstoken__c.isCreateable()) {
-                        missingFieldsHist.add('JWT_accesstoken__c');
                     }
                     if (!Schema.sObjectType.Convox_User_Session_History__c.fields.login_time__c.isCreateable()) {
                         missingFieldsHist.add('login_time__c');
@@ -525,6 +526,9 @@ public with sharing class loginController {
                 }
             }
             
+            if (res.getStatusCode() != 200) {
+                return 'Error: Logout failed. Contact your administrator.';
+            }
             return res.getBody();
         } catch (Exception e) {
             return 'Error: Logout failed. Contact your administrator.';
@@ -566,14 +570,13 @@ public with sharing class loginController {
         }
         if (isTestFailureMode('LOGOUT_USERS_FIELD_ACCESS_FALSE') || !Schema.sObjectType.Convox_User_Session__c.fields.Name.isAccessible() ||
             !Schema.sObjectType.Convox_User_Session__c.fields.Convox_User_name__c.isAccessible() ||
-            !Schema.sObjectType.Convox_User_Session__c.fields.JWT_accesstoken__c.isAccessible() ||
             !Schema.sObjectType.Convox_User_Session__c.fields.login_time__c.isAccessible() ||
             !Schema.sObjectType.Convox_User_Session__c.fields.Is_logged_in__c.isAccessible()) {
             throw new AuraHandledException('Insufficient field-level security for Convox User Session');
         }
         // Bulk query: get all active sessions for all userIds at once
         List<Convox_User_Session__c> allActiveSessions = [
-            SELECT Id, Name, Convox_User_name__c, JWT_accesstoken__c, login_time__c
+            SELECT Id, Name, Convox_User_name__c, login_time__c
             FROM Convox_User_Session__c
             WHERE Convox_User_name__r.Convox_User_Id__c IN :userIds
             AND Is_logged_in__c = true
@@ -590,7 +593,6 @@ public with sharing class loginController {
             Convox_User_Session_History__c historyRecord = new Convox_User_Session_History__c(
                 Name = session.Name,
                 Convox_User_name__c = session.Convox_User_name__c,
-                JWT_accesstoken__c = session.JWT_accesstoken__c,
                 login_time__c = session.login_time__c,
                 logout_time__c = System.now(),
                 Is_logged_in__c = false
@@ -612,9 +614,6 @@ public with sharing class loginController {
                     }
                     if (!Schema.sObjectType.Convox_User_Session_History__c.fields.Convox_User_name__c.isCreateable()) {
                         missingFieldsHist.add('Convox_User_name__c');
-                    }
-                    if (!Schema.sObjectType.Convox_User_Session_History__c.fields.JWT_accesstoken__c.isCreateable()) {
-                        missingFieldsHist.add('JWT_accesstoken__c');
                     }
                     if (!Schema.sObjectType.Convox_User_Session_History__c.fields.login_time__c.isCreateable()) {
                         missingFieldsHist.add('login_time__c');
@@ -652,6 +651,11 @@ public with sharing class loginController {
         try {
             if (isTestFailureMode('CHECK_ACTIVE_FORCE_EXCEPTION')) {
                 throw new AuraHandledException('Forced checkActiveSession exception');
+            }
+            if (!ConvoxSchemaUtil.isOwnAgent(userId)) {
+                Map<String, Object> denied = new Map<String, Object>();
+                denied.put('hasActiveSession', false);
+                return denied;
             }
             if (isTestFailureMode('CHECK_ACTIVE_NO_SESSION_ACCESS') || !Schema.sObjectType.Convox_User_Session__c.isAccessible()) {
                 Map<String, Object> err = new Map<String, Object>();

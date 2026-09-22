@@ -26,24 +26,12 @@ public with sharing class ConvoxSettingsUtil {
                 if (Test.isRunningTest() && testSimulateNoUrlFieldAccess) {
                     throw new AuraHandledException('No permission to access ConVox_URL__c field');
                 }
-                ConvoxCustomConfig__c cfg = latestConfig();
-                if (cfg != null && cfg.ConVox_URL__c != null) {
-                    baseUrl = cfg.ConVox_URL__c.endsWith('/')
-                        ? cfg.ConVox_URL__c.substring(0, cfg.ConVox_URL__c.length() - 1)
-                        : cfg.ConVox_URL__c;
-                }
+                baseUrl = requireHttpsBase(latestConfig());
             } catch (ConvoxSettingsException e) {
                 throw e;
             } catch (Exception e) {
-                if (Test.isRunningTest() && (testForceBaseUrlException || testSimulateNoConfigAccess || testSimulateNoUrlFieldAccess)) {
-                    // Keep simulated permission/exception tests from falling through to a system query.
-                } else {
-                    ConvoxCustomConfig__c cfg = queryConfig(false);
-                    if (cfg != null && cfg.ConVox_URL__c != null) {
-                        baseUrl = cfg.ConVox_URL__c.endsWith('/')
-                            ? cfg.ConVox_URL__c.substring(0, cfg.ConVox_URL__c.length() - 1)
-                            : cfg.ConVox_URL__c;
-                    }
+                if (!(Test.isRunningTest() && (testForceBaseUrlException || testSimulateNoConfigAccess || testSimulateNoUrlFieldAccess))) {
+                    throw new ConvoxSettingsException('Convox URL is not configured. Please set up the URL in Convox Settings.');
                 }
             }
             if (baseUrl == null) {
@@ -91,13 +79,8 @@ public with sharing class ConvoxSettingsUtil {
             } catch (ConvoxSettingsException e) {
                 throw e;
             } catch (Exception e) {
-                if (Test.isRunningTest() && (testForceAccessTokenException || testSimulateNoConfigAccess || testSimulateNoTokenFieldAccess)) {
-                    // Keep simulated permission/exception tests from falling through to a system query.
-                } else {
-                    ConvoxCustomConfig__c cfg = queryConfig(false);
-                    if (cfg != null && cfg.ConvoxCCS_Access_token__c != null) {
-                        accessToken = cfg.ConvoxCCS_Access_token__c;
-                    }
+                if (!(Test.isRunningTest() && (testForceAccessTokenException || testSimulateNoConfigAccess || testSimulateNoTokenFieldAccess))) {
+                    throw new ConvoxSettingsException('Access Token is not configured. Please set it in Convox Settings.');
                 }
             }
             if (accessToken == null) {
@@ -125,13 +108,7 @@ public with sharing class ConvoxSettingsUtil {
                 return cfg.Session_Cookie__c;
             }
         } catch (Exception e) {
-            if (Test.isRunningTest() && (testForceSessionCookieException || testSimulateNoConfigAccess || testSimulateNoCookieFieldAccess)) {
-                return '';
-            }
-            ConvoxCustomConfig__c cfg = queryConfig(false);
-            if (cfg != null && String.isNotBlank(cfg.Session_Cookie__c)) {
-                return cfg.Session_Cookie__c;
-            }
+            return '';
         }
         return '';
     }
@@ -145,33 +122,34 @@ public with sharing class ConvoxSettingsUtil {
         }
     }
 
-    private static ConvoxCustomConfig__c latestConfig() {
-        ConvoxCustomConfig__c cfg = queryConfig(true);
-        if (cfg == null || (cfg.ConVox_URL__c == null && cfg.ConvoxCCS_Access_token__c == null && cfg.Session_Cookie__c == null)) {
-            cfg = queryConfig(false);
+    private static String requireHttpsBase(ConvoxCustomConfig__c cfg) {
+        if (cfg == null || String.isBlank(cfg.ConVox_URL__c)) {
+            return null;
         }
-        return cfg;
+        String trimmed = cfg.ConVox_URL__c.trim();
+        if (trimmed.endsWith('/')) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        String lower = trimmed.toLowerCase();
+        if (!lower.startsWith('https://') || trimmed.contains('@') || lower.contains('localhost') || trimmed.contains('127.0.0.1')) {
+            throw new ConvoxSettingsException('Convox URL must be an https URL without embedded credentials.');
+        }
+        return trimmed;
     }
 
-    private static ConvoxCustomConfig__c queryConfig(Boolean userMode) {
-        try {
-            List<ConvoxCustomConfig__c> rows = userMode
-                ? [
-                    SELECT ConVox_URL__c, ConvoxCCS_Access_token__c, Session_Cookie__c
-                    FROM ConvoxCustomConfig__c
-                    WITH USER_MODE
-                    ORDER BY LastModifiedDate DESC
-                    LIMIT 1
-                ]
-                : [
-                    SELECT ConVox_URL__c, ConvoxCCS_Access_token__c, Session_Cookie__c
-                    FROM ConvoxCustomConfig__c
-                    ORDER BY LastModifiedDate DESC
-                    LIMIT 1
-                ];
+    private static ConvoxCustomConfig__c latestConfig() {
+        return new IntegrationConfig().load();
+    }
+
+    private without sharing class IntegrationConfig {
+        ConvoxCustomConfig__c load() {
+            List<ConvoxCustomConfig__c> rows = [
+                SELECT ConVox_URL__c, ConvoxCCS_Access_token__c, Session_Cookie__c
+                FROM ConvoxCustomConfig__c
+                ORDER BY LastModifiedDate DESC
+                LIMIT 1
+            ];
             return rows.isEmpty() ? null : rows[0];
-        } catch (Exception e) {
-            return null;
         }
     }
 

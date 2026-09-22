@@ -20,7 +20,7 @@ public with sharing class FetchProcessDetails {
     }
 
     private static Boolean canReadUserSettings() {
-        return bypassFlsInTests() || (Schema.sObjectType.Convox_User__c.isAccessible() && Schema.sObjectType.Convox_User__c.fields.Allow_Hot_Transfer__c.isAccessible() && Schema.sObjectType.Convox_User__c.fields.Enable_AutoAnswer__c.isAccessible() && Schema.sObjectType.Convox_User__c.fields.Enable_Followups__c.isAccessible() && Schema.sObjectType.Convox_User__c.fields.Convox_Access_Token__c.isAccessible() && Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible());
+        return bypassFlsInTests() || (Schema.sObjectType.Convox_User__c.isAccessible() && Schema.sObjectType.Convox_User__c.fields.Allow_Hot_Transfer__c.isAccessible() && Schema.sObjectType.Convox_User__c.fields.Enable_AutoAnswer__c.isAccessible() && Schema.sObjectType.Convox_User__c.fields.Enable_Followups__c.isAccessible() && Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible());
     }
 
     private static Boolean canReadSessionData() {
@@ -170,35 +170,19 @@ public static Convox_User__c getUserSettings(String userId) {
         if (Test.isRunningTest() && testForceException) {
             throw new AuraHandledException('Forced test exception');
         }
-        if (testSimulateReadAccessDenied || !canReadUserSettings()) {
+        if (testSimulateReadAccessDenied || !canReadUserSettings() || !ConvoxSchemaUtil.isOwnAgent(userId)) {
             return null;
         }
         List<Convox_User__c> users = [
-            SELECT Allow_Hot_Transfer__c, Enable_AutoAnswer__c, Enable_Followups__c, Convox_Access_Token__c
+            SELECT Allow_Hot_Transfer__c, Enable_AutoAnswer__c, Enable_Followups__c
             FROM Convox_User__c
             WHERE Convox_User_Id__c = :userId
+            AND salesforce_user__c = :UserInfo.getUserId()
             WITH USER_MODE
             LIMIT 1
         ];
-        if (users.isEmpty() && Test.isRunningTest() && !testForceRealFlsChecks) {
-            users = [ // NOPMD: Test-only package fallback after runtime USER_MODE query and CRUD/FLS guard.
-                SELECT Allow_Hot_Transfer__c, Enable_AutoAnswer__c, Enable_Followups__c, Convox_Access_Token__c
-                FROM Convox_User__c
-                WHERE Convox_User_Id__c = :userId
-                LIMIT 1
-            ];
-        }
         return users.isEmpty() ? null : users[0];
     } catch (Exception e) {
-        if (Test.isRunningTest() && !testForceException && !testForceRealFlsChecks && !testSimulateReadAccessDenied) {
-            List<Convox_User__c> users = [ // NOPMD: Test-only package fallback after runtime USER_MODE query and CRUD/FLS guard.
-                SELECT Allow_Hot_Transfer__c, Enable_AutoAnswer__c, Enable_Followups__c, Convox_Access_Token__c
-                FROM Convox_User__c
-                WHERE Convox_User_Id__c = :userId
-                LIMIT 1
-            ];
-            return users.isEmpty() ? null : users[0];
-        }
         return null;
     }
 }
@@ -211,6 +195,9 @@ public static convox_user_session__c getSessionData(string userId) {
         }
         if (testSimulateReadAccessDenied || (Test.isRunningTest() && testForceRealFlsChecks && !canReadSessionData())) {
             throw new AuraHandledException('Insufficient field-level security for session data.');
+        }
+        if (!ConvoxSchemaUtil.isOwnAgent(userId)) {
+            throw new AuraHandledException('No active session found.');
         }
         List<convox_user_session__c> sessions = new List<convox_user_session__c>();
         try {
@@ -230,7 +217,8 @@ public static convox_user_session__c getSessionData(string userId) {
                     Convox_Agent_Number__c,
                     Is_logged_in__c
                 FROM convox_user_session__c 
-                WHERE Convox_User_name__r.Convox_User_Id__c = :userId 
+                WHERE Convox_User_name__r.Convox_User_Id__c = :userId
+                AND Convox_User_name__r.salesforce_user__c = :UserInfo.getUserId()
                 AND Is_logged_in__c = true
                 WITH USER_MODE
                 LIMIT 1
@@ -260,7 +248,8 @@ public static convox_user_session__c getSessionData(string userId) {
                     Convox_Agent_Number__c,
                     Is_logged_in__c
                 FROM convox_user_session__c 
-                WHERE Convox_User_name__r.Convox_User_Id__c = :userId 
+                WHERE Convox_User_name__r.Convox_User_Id__c = :userId
+                AND Convox_User_name__r.salesforce_user__c = :UserInfo.getUserId()
                 AND Is_logged_in__c = true
                 LIMIT 1
             ];

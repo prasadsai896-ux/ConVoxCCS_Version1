@@ -314,7 +314,12 @@ static void testHandleStatusUpdateNoSessionFoundAcceptErrorResponse() {
             if (status == 'SUCCESS') {
                 Assert.isTrue(message.contains('no active session found'));
             } else {
-                Assert.isTrue(message.contains('Failed to publish agent status update') || message.contains('Agent status update failed'));
+                Assert.isTrue(
+                    message.contains('Failed to publish agent status update')
+                        || message.contains('Agent status update failed')
+                        || message.contains('No permission'),
+                    'Unexpected error: ' + message
+                );
             }
         } finally {
             AgentStatusUpdateResource.testSimulateStripInaccessibleEmpty = false;

@@ -116,7 +116,7 @@ public with sharing class ProcessController {
         if (Test.isRunningTest() && testSimulatedMode == 'ADD_NO_OBJECT_ACCESS') {
             return;
         }
-        if (Test.isRunningTest() && !canQueryProcessFieldsForSync()) {
+        if (!canQueryProcessFieldsForSync()) {
             return;
         }
         List<Process__c> processRows = new List<Process__c>();
@@ -138,6 +138,7 @@ public with sharing class ProcessController {
                        Allow_Caller_to_Enter_into_Queue_when_n__c, Drop_Play_File__c, Time_Out__c
                 FROM Process__c
                 WHERE Id IN :recordIds
+                WITH USER_MODE
             ];
         } catch (QueryException e) {
             return;
@@ -251,7 +252,7 @@ public with sharing class ProcessController {
             Map<String, Object> editData = (Map<String, Object>)JSON.deserializeUntyped(jsonData);
             recordIds.add((Id)editData.get('recordId'));
         }
-        if (Test.isRunningTest() && !canQueryProcessFieldsForSync()) {
+        if (!canQueryProcessFieldsForSync()) {
             return;
         }
         // Query all records at once
@@ -274,6 +275,7 @@ public with sharing class ProcessController {
                        Allow_Caller_to_Enter_into_Queue_when_n__c, Drop_Play_File__c, Time_Out__c
                 FROM Process__c 
                 WHERE Id IN :recordIds
+                WITH USER_MODE
             ]);
         } catch (QueryException e) {
             return;

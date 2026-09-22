@@ -55,7 +55,29 @@ public with sharing class ConvoxSchemaUtil {
             }
             putIfPossible(toSave, token(fields, key), populated.get(key));
         }
-        return toSave;
+        return stripForSave(toSave);
+    }
+
+    public static Boolean isOwnAgent(String convoxUserId) {
+        if (String.isBlank(convoxUserId)) {
+            return false;
+        }
+        return [
+            SELECT COUNT()
+            FROM Convox_User__c
+            WHERE salesforce_user__c = :UserInfo.getUserId()
+            AND Convox_User_Id__c = :convoxUserId
+            WITH USER_MODE
+        ] > 0;
+    }
+
+    private static SObject stripForSave(SObject toSave) {
+        if (toSave == null) {
+            return null;
+        }
+        AccessType accessType = toSave.Id == null ? AccessType.CREATABLE : AccessType.UPDATABLE;
+        List<SObject> records = Security.stripInaccessible(accessType, new List<SObject>{ toSave }).getRecords();
+        return records.isEmpty() ? null : records[0];
     }
 
     private static void putIfPossible(SObject toSave, Schema.SObjectField fieldToken, Object value) {

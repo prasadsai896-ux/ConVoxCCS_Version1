@@ -35,7 +35,7 @@ export default class SettingsFormComponent extends LightningElement {
                         Id: rec.Id,
                         ConVox_URL__c: rec.ConVox_URL__c || '',
                         Salesforce_Platform_Event_reciever_User__c: rec.Salesforce_Platform_Event_reciever_User__c || '',
-                        ConvoxCCS_Access_token__c: rec.ConvoxCCS_Access_token__c || ''
+                        ConvoxCCS_Access_token__c: ''
                     };
                     this.error = undefined;
                 } else {

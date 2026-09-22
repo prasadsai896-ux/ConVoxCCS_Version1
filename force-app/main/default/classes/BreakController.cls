@@ -43,7 +43,7 @@ public with sharing class BreakController {
         if (isTestMode('ADD_OBJECT_ACCESS_RETURN') || (Test.isRunningTest() && testForceRealFieldChecks && !Schema.sObjectType.Convox_Break__c.isAccessible())) {
             return;
         }
-        if (isTestMode('ADD_FIELD_ACCESS_RETURN') || (Test.isRunningTest() && !canQueryBreakFields()) || (Test.isRunningTest() && testForceRealFieldChecks && !Schema.sObjectType.Process__c.fields.Name.isAccessible())) {
+        if (isTestMode('ADD_FIELD_ACCESS_RETURN') || !canQueryBreakFields() || (testForceRealFieldChecks && !Schema.sObjectType.Process__c.fields.Name.isAccessible())) {
             return;
         }
 
@@ -53,6 +53,7 @@ public with sharing class BreakController {
             records = [
                 SELECT Id, Name, Break_Description__c, Break_Time__c, Process__r.Name, Process__c, Assign_to_process__c
                 FROM Convox_Break__c WHERE Id IN :recordIds
+                WITH USER_MODE
             ];
         } catch (QueryException e) {
             return;
@@ -154,7 +155,7 @@ public with sharing class BreakController {
             Map<String, Object> editData = (Map<String, Object>)JSON.deserializeUntyped(jsonData);
             newIds.add((Id)editData.get('newId'));
         }
-        if (isTestMode('EDIT_ACCESS_RETURN') || (Test.isRunningTest() && !canQueryBreakFields()) || (Test.isRunningTest() && testForceRealFieldChecks && (!Schema.sObjectType.Convox_Break__c.isAccessible() || !Schema.sObjectType.Process__c.fields.Name.isAccessible()))) {
+        if (isTestMode('EDIT_ACCESS_RETURN') || !canQueryBreakFields() || (testForceRealFieldChecks && (!Schema.sObjectType.Convox_Break__c.isAccessible() || !Schema.sObjectType.Process__c.fields.Name.isAccessible()))) {
             return;
         }
         // Query all records at once
@@ -162,7 +163,7 @@ public with sharing class BreakController {
         try {
             recordMap = new Map<Id, Convox_Break__c>([
                 SELECT Id, Name, Break_Description__c, Break_Time__c, Process__r.Name, Process__c, Assign_to_process__c
-                FROM Convox_Break__c WHERE Id IN :newIds
+                FROM Convox_Break__c WHERE Id IN :newIds WITH USER_MODE
             ]);
         } catch (QueryException e) {
             return;

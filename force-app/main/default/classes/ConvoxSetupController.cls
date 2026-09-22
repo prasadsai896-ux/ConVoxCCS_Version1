@@ -244,7 +244,7 @@ public with sharing class ConvoxSetupController {
                 !Schema.sObjectType.Process__c.isAccessible() || !Schema.sObjectType.Process__c.fields.Name.isAccessible()) {
                 throw setupException('Insufficient permissions to check process name');
             }
-            if ([SELECT COUNT() FROM Process__c WHERE Name = :toSave.Name AND Id != :toSave.Id] > 0) {
+            if ([SELECT COUNT() FROM Process__c WHERE Name = :toSave.Name AND Id != :toSave.Id WITH USER_MODE] > 0) {
                 throw setupException('A process with this name already exists.');
             }
             if (String.isBlank(toSave.convox_Process_Name__c) && String.isNotBlank(asString(safeGet(processRecord, 'Name')))) {
@@ -261,6 +261,7 @@ public with sharing class ConvoxSetupController {
                     SELECT convox_Process_Name__c, Process_Description__c, Process_Type__c, Active__c
                     FROM Process__c
                     WHERE Id = :toSave.Id
+                    WITH USER_MODE
                     LIMIT 1
                 ];
                 if (!currentRows.isEmpty()) {
@@ -286,7 +287,7 @@ public with sharing class ConvoxSetupController {
             if (isTestReadFailureMode('SAVE_PROCESS_FORCE_EXCEPTION')) {
                 forceGenericExceptionForTest();
             }
-            upsert toSave;
+            Database.upsert(toSave, AccessLevel.USER_MODE);
             return toSave.Id;
         } catch (AuraHandledException ahe) {
         throw ahe;
@@ -309,11 +310,11 @@ public with sharing class ConvoxSetupController {
             if (isTestReadFailureMode('DELETE_PROCESS_FORCE_EXCEPTION')) {
                 forceGenericExceptionForTest();
             }
-            List<Process__c> listToDelete = [SELECT Id FROM Process__c WHERE Id = :processId LIMIT 1];
+            List<Process__c> listToDelete = [SELECT Id FROM Process__c WHERE Id = :processId WITH USER_MODE LIMIT 1];
             if (listToDelete.isEmpty()) {
                 throw new AuraHandledException('Process record not found or not accessible');
             }
-            delete listToDelete[0];
+            Database.delete(listToDelete[0], AccessLevel.USER_MODE);
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -349,14 +350,14 @@ public with sharing class ConvoxSetupController {
                 !Schema.sObjectType.Convox_Queue__c.isAccessible() || !Schema.sObjectType.Convox_Queue__c.fields.Name.isAccessible()) {
                 throw new AuraHandledException('Insufficient permissions to check queue name');
             }
-            if ([SELECT COUNT() FROM Convox_Queue__c WHERE Name = :toSave.Name AND Id != :toSave.Id] > 0) {
+            if ([SELECT COUNT() FROM Convox_Queue__c WHERE Name = :toSave.Name AND Id != :toSave.Id WITH USER_MODE] > 0) {
                 throw new AuraHandledException('A queue with this name already exists.');
             }
             
             // Check FLS before DML
             checkQueueFLS(toSave.Id == null ? 'create' : 'update');
             
-            upsert toSave;
+            Database.upsert(toSave, AccessLevel.USER_MODE);
             return toSave.Id;
         } catch (AuraHandledException ahe) {
             throw ahe;
@@ -377,11 +378,11 @@ public with sharing class ConvoxSetupController {
             if (isTestReadFailureMode('DELETE_QUEUE_FORCE_EXCEPTION')) {
                 forceGenericExceptionForTest();
             }
-            List<Convox_Queue__c> listToDelete = [SELECT Id FROM Convox_Queue__c WHERE Id = :queueId LIMIT 1];
+            List<Convox_Queue__c> listToDelete = [SELECT Id FROM Convox_Queue__c WHERE Id = :queueId WITH USER_MODE LIMIT 1];
             if (listToDelete.isEmpty()) {
                 throw new AuraHandledException('Queue record not found or not accessible');
             }
-            delete listToDelete[0];
+            Database.delete(listToDelete[0], AccessLevel.USER_MODE);
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -423,14 +424,14 @@ public with sharing class ConvoxSetupController {
                 !Schema.sObjectType.Convox_Disposition__c.isAccessible() || !Schema.sObjectType.Convox_Disposition__c.fields.Name.isAccessible()) {
                 throw new AuraHandledException('Insufficient permissions to check disposition name');
             }
-            if ([SELECT COUNT() FROM Convox_Disposition__c WHERE Name = :toSave.Name AND Id != :toSave.Id] > 0) {
+            if ([SELECT COUNT() FROM Convox_Disposition__c WHERE Name = :toSave.Name AND Id != :toSave.Id WITH USER_MODE] > 0) {
                 throw new AuraHandledException('A disposition with this name already exists.');
             }
             
             // Check FLS before DML
             checkDispositionFLS(toSave.Id == null ? 'create' : 'update');
             
-            upsert toSave;
+            Database.upsert(toSave, AccessLevel.USER_MODE);
             return toSave.Id;
         } catch (AuraHandledException ahe) {
             throw ahe;
@@ -451,11 +452,11 @@ public with sharing class ConvoxSetupController {
             if (isTestReadFailureMode('DELETE_DISPOSITION_FORCE_EXCEPTION')) {
                 forceGenericExceptionForTest();
             }
-            List<Convox_Disposition__c> listToDelete = [SELECT Id FROM Convox_Disposition__c WHERE Id = :dispositionId LIMIT 1];
+            List<Convox_Disposition__c> listToDelete = [SELECT Id FROM Convox_Disposition__c WHERE Id = :dispositionId WITH USER_MODE LIMIT 1];
             if (listToDelete.isEmpty()) {
                 throw new AuraHandledException('Disposition record not found or not accessible');
             }
-            delete listToDelete[0];
+            Database.delete(listToDelete[0], AccessLevel.USER_MODE);
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -497,14 +498,14 @@ public with sharing class ConvoxSetupController {
                 !Schema.sObjectType.Convox_Break__c.isAccessible() || !Schema.sObjectType.Convox_Break__c.fields.Name.isAccessible()) {
                 throw new AuraHandledException('Insufficient permissions to check break name');
             }
-            if ([SELECT COUNT() FROM Convox_Break__c WHERE Name = :toSave.Name AND Id != :toSave.Id] > 0) {
+            if ([SELECT COUNT() FROM Convox_Break__c WHERE Name = :toSave.Name AND Id != :toSave.Id WITH USER_MODE] > 0) {
                 throw new AuraHandledException('A break with this name already exists.');
             }
             
             // Check FLS before DML
             checkBreakFLS(toSave.Id == null ? 'create' : 'update');
             
-            upsert toSave;
+            Database.upsert(toSave, AccessLevel.USER_MODE);
             return toSave.Id;
         } catch (AuraHandledException ahe) {
             throw ahe;
@@ -525,11 +526,11 @@ public with sharing class ConvoxSetupController {
             if (isTestReadFailureMode('DELETE_BREAK_FORCE_EXCEPTION')) {
                 forceGenericExceptionForTest();
             }
-            List<Convox_Break__c> listToDelete = [SELECT Id FROM Convox_Break__c WHERE Id = :breakId LIMIT 1];
+            List<Convox_Break__c> listToDelete = [SELECT Id FROM Convox_Break__c WHERE Id = :breakId WITH USER_MODE LIMIT 1];
             if (listToDelete.isEmpty()) {
                 throw new AuraHandledException('Break record not found or not accessible');
             }
-            delete listToDelete[0];
+            Database.delete(listToDelete[0], AccessLevel.USER_MODE);
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -601,7 +602,7 @@ public with sharing class ConvoxSetupController {
                 toSave.Convox_Password__c = PasswordEncryptionUtil.encryptPassword(toSave.Convox_Password__c);
             }
             
-            upsert toSave;
+            Database.upsert(toSave, AccessLevel.USER_MODE);
             return toSave.Id;
         } catch (AuraHandledException ahe) {
             throw ahe;
@@ -625,11 +626,11 @@ public with sharing class ConvoxSetupController {
             if (isTestReadFailureMode('DELETE_USER_FORCE_EXCEPTION')) {
                 forceGenericExceptionForTest();
             }
-            List<Convox_User__c> listToDelete = [SELECT Id FROM Convox_User__c WHERE Id = :userId LIMIT 1];
+            List<Convox_User__c> listToDelete = [SELECT Id FROM Convox_User__c WHERE Id = :userId WITH USER_MODE LIMIT 1];
             if (listToDelete.isEmpty()) {
                 throw new AuraHandledException('User record not found or not accessible');
             }
-            delete listToDelete[0];
+            Database.delete(listToDelete[0], AccessLevel.USER_MODE);
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -894,8 +895,9 @@ public with sharing class ConvoxSetupController {
             !Schema.sObjectType.User.fields.Name.isAccessible()) {
             throw new AuraHandledException('Insufficient field-level security for Settings fields');
         }
-        return [SELECT Id, ConVox_URL__c, Salesforce_Platform_Event_reciever_User__c, ConvoxCCS_Access_token__c, LastModifiedDate, LastModifiedBy.Name
+        return [SELECT Id, ConVox_URL__c, Salesforce_Platform_Event_reciever_User__c, LastModifiedDate, LastModifiedBy.Name
                 FROM ConvoxCustomConfig__c
+                WITH USER_MODE
                 ORDER BY LastModifiedDate DESC
                 LIMIT 1];
     }
@@ -917,9 +919,10 @@ public with sharing class ConvoxSetupController {
             !Schema.sObjectType.ConvoxCustomConfig__c.fields.Salesforce_Platform_Event_reciever_User__c.isAccessible()) {
             throw new AuraHandledException('Insufficient field-level security for Settings fields');
         }
-        return [SELECT Id, ConVox_URL__c, Salesforce_Platform_Event_reciever_User__c, ConvoxCCS_Access_token__c
+        return [SELECT Id, ConVox_URL__c, Salesforce_Platform_Event_reciever_User__c
                 FROM ConvoxCustomConfig__c
                 WHERE Id = :recordId
+                WITH USER_MODE
                 LIMIT 1];
     }
 
@@ -976,6 +979,19 @@ public with sharing class ConvoxSetupController {
             } else if (String.isNotBlank(incomingName)) {
                 toSave.Name = incomingName;
             }
+            if (String.isBlank(incomingToken)) {
+                if (toSave.Id == null) {
+                    throw setupException('Access Token is required.');
+                }
+                List<ConvoxCustomConfig__c> currentTokens = [
+                    SELECT ConvoxCCS_Access_token__c
+                    FROM ConvoxCustomConfig__c
+                    WHERE Id = :toSave.Id
+                    WITH USER_MODE
+                    LIMIT 1
+                ];
+                incomingToken = currentTokens.isEmpty() ? null : currentTokens[0].ConvoxCCS_Access_token__c;
+            }
             if (String.isNotBlank(incomingToken) && incomingToken.length() > 175) {
                 throw setupException('Access Token is too long. Encrypted token fields allow a maximum of 175 characters.');
             }
@@ -985,7 +1001,7 @@ public with sharing class ConvoxSetupController {
 
             checkSettingsFLS(toSave.Id == null ? 'create' : 'update');
             ConvoxCustomSettingsTriggerHandler.skipApiCall = true;
-            upsert toSave;
+            Database.upsert(toSave, AccessLevel.USER_MODE);
             callSettingsAPI(toSave.Id);
             return toSave.Id;
         } catch (AuraHandledException ahe) {

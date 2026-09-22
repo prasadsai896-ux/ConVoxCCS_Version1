@@ -35,10 +35,11 @@
                         </div>
                         <div class="slds-col slds-var-p-vertical_small">
                             <lightning-input
-                                type="text"
+                                type="password"
                                 label="Access Token"
                                 name="ConvoxCCS_Access_token__c"
                                 value={settings.ConvoxCCS_Access_token__c}
+                                field-level-help="Leave blank to keep the current token. The saved token is not shown again."
                                 onchange={handleInputChange}>
                             </lightning-input>
                         </div>
