@@ -13,6 +13,7 @@
   "sfdcLoginUrl": "https://login.salesforce.com",
   "sourceApiVersion": "63.0",
   "packageAliases": {
-    "ConVoxCCS_Dialer": "0HogL0000004akrSAA"
+    "ConVoxCCS_Dialer": "0HogL0000004akrSAA",
+    "ConVoxCCS_Dialer@0.1.0-1": "04tgL000000UuPlQAK"
   }
 }
