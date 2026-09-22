@@ -699,6 +699,7 @@ public with sharing class ConvoxSetupController {
                 SELECT Id, Name, Process__c
                 FROM Convox_Queue__c
                 WHERE Process__c = :processId
+                WITH USER_MODE
                 ORDER BY Name
             ];
         } catch (AuraHandledException ahe) {
@@ -1087,20 +1088,13 @@ public with sharing class ConvoxSetupController {
                 return;
             }
             ConvoxCustomConfig__c settingsRecord = [
-                SELECT ConVox_URL__c, Salesforce_Platform_Event_reciever_User__c, ConvoxCCS_Access_token__c
+                SELECT Salesforce_Platform_Event_reciever_User__c
                 FROM ConvoxCustomConfig__c
                 WHERE Id = :settingsId
+                WITH USER_MODE
                 LIMIT 1
             ];
-            
-            String convoxUrl = settingsRecord.ConVox_URL__c;
-            if (String.isBlank(convoxUrl)) {
-                return;
-            }
-            if (convoxUrl.endsWith('/')) {
-                convoxUrl = convoxUrl.substring(0, convoxUrl.length() - 1);
-            }
-            String fullEndpoint = convoxUrl + '/ConVoxCCS/rest/sfdc/api/v1/CTIConfig';
+            String fullEndpoint = ConvoxSettingsUtil.getNamedEndpoint('/ConVoxCCS/rest/sfdc/api/v1/CTIConfig');
 
             Map<String, Object> requestBody = new Map<String, Object>();
             requestBody.put('action', 'SALESFORCESETTINGS');
@@ -1109,10 +1103,7 @@ public with sharing class ConvoxSetupController {
             requestBody.put('refno', String.valueOf(System.currentTimeMillis()));
             
             String jsonBody = JSON.serialize(requestBody);
-            String accessToken = settingsRecord.ConvoxCCS_Access_token__c;
-            if (String.isBlank(accessToken)) {
-                accessToken = ConvoxSettingsUtil.getAccessToken();
-            }
+            String accessToken = ConvoxSettingsUtil.getAccessToken();
             
             HttpRequest req = new HttpRequest();
             req.setEndpoint(fullEndpoint);

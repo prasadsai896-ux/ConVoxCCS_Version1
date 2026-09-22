@@ -106,6 +106,7 @@ public with sharing class BreakController {
                     SELECT Id, Name
                     FROM Process__c
                     WHERE Id IN :processIds
+                    WITH USER_MODE
                 ]) {
                     processNames.put(process.Id, process.Name);
                 }
@@ -225,6 +226,7 @@ public with sharing class BreakController {
                     SELECT Id, Name
                     FROM Process__c
                     WHERE Id IN :processIds
+                    WITH USER_MODE
                 ]) {
                     processNames.put(process.Id, process.Name);
                 }

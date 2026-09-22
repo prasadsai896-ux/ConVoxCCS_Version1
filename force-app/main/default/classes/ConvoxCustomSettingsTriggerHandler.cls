@@ -36,11 +36,11 @@ public with sharing class ConvoxCustomSettingsTriggerHandler {
             if (!Schema.sObjectType.ConvoxCustomConfig__c.isAccessible()) throw new AuraHandledException('No permission to access Convox Custom Settings records');
             if (!Schema.sObjectType.ConvoxCustomConfig__c.fields.Salesforce_Platform_Event_reciever_User__c.isAccessible()) throw new AuraHandledException('No permission to access Salesforce_Platform_Event_reciever_User__c field');
             if (!Schema.sObjectType.ConvoxCustomConfig__c.fields.ConVox_URL__c.isAccessible()) throw new AuraHandledException('No permission to access ConVox_URL__c field');
-            if (!Schema.sObjectType.ConvoxCustomConfig__c.fields.ConvoxCCS_Access_token__c.isAccessible()) throw new AuraHandledException('No permission to access ConvoxCCS_Access_token__c field');
             List<ConvoxCustomConfig__c> settingsRecords = [
-                SELECT ConVox_URL__c, Salesforce_Platform_Event_reciever_User__c, ConvoxCCS_Access_token__c
+                SELECT Salesforce_Platform_Event_reciever_User__c
                 FROM ConvoxCustomConfig__c
                 WHERE Id IN :settingsIds
+                WITH USER_MODE
             ];
             
             for (ConvoxCustomConfig__c settingsRecord : settingsRecords) {
@@ -51,18 +51,8 @@ public with sharing class ConvoxCustomSettingsTriggerHandler {
                 requestBody.put('refno', String.valueOf(System.currentTimeMillis()));
                 
                 String jsonBody = JSON.serialize(requestBody);
-                String convoxUrl = settingsRecord.ConVox_URL__c;
-                if (String.isBlank(convoxUrl)) {
-                    continue;
-                }
-                if (convoxUrl.endsWith('/')) {
-                    convoxUrl = convoxUrl.substring(0, convoxUrl.length() - 1);
-                }
-                String endpoint = convoxUrl + '/ConVoxCCS/rest/sfdc/api/v1/CTIConfig';
-                String accessToken = settingsRecord.ConvoxCCS_Access_token__c;
-                if (String.isBlank(accessToken)) {
-                    accessToken = ConvoxSettingsUtil.getAccessToken();
-                }
+                String endpoint = ConvoxSettingsUtil.getNamedEndpoint('/ConVoxCCS/rest/sfdc/api/v1/CTIConfig');
+                String accessToken = ConvoxSettingsUtil.getAccessToken();
                 HttpRequest req = new HttpRequest();
                 req.setEndpoint(endpoint);
                 req.setMethod('POST');

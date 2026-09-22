@@ -146,6 +146,7 @@ private static void callAddQueueAsync(List<Id> recordIds) {
                     SELECT Id, Name
                     FROM Process__c
                     WHERE Id IN :processIds
+                    WITH USER_MODE
                 ]) {
                     processNames.put(process.Id, process.Name);
                 }
@@ -265,6 +266,7 @@ private static void callAddQueueAsync(List<Id> recordIds) {
                     SELECT Id, Name
                     FROM Process__c
                     WHERE Id IN :processIds
+                    WITH USER_MODE
                 ]) {
                     processNames.put(process.Id, process.Name);
                 }
