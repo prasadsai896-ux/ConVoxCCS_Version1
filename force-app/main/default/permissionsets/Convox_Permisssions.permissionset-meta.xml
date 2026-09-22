@@ -195,11 +195,6 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Convox_User__c.Name</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
         <field>Convox_User__c.salesforce_user__c</field>
         <readable>true</readable>
     </fieldPermissions>

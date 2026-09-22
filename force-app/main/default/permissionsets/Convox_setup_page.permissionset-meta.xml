@@ -34,12 +34,12 @@
     </objectPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>Convox_User__c.Name</field>
+        <field>Convox_User__c.salesforce_user__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>Convox_User__c.salesforce_user__c</field>
+        <field>Convox_User__c.convox_access_token__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
