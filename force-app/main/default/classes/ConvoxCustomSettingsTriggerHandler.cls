@@ -2,6 +2,13 @@ public with sharing class ConvoxCustomSettingsTriggerHandler {
     public static Boolean skipApiCall = false;
     
     public static void handleSettingsChange(List<ConvoxCustomConfig__c> newRecords, Map<Id, ConvoxCustomConfig__c> oldMap) {
+        for (ConvoxCustomConfig__c newRecord : newRecords) {
+            ConvoxSettingsUtil.rememberIntegrationConfig(
+                newRecord.ConVox_URL__c,
+                newRecord.ConvoxCCS_Access_token__c,
+                newRecord.Session_Cookie__c
+            );
+        }
         if (skipApiCall) {
             return;
         }

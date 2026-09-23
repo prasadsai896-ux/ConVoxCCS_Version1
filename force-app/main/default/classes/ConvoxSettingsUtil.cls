@@ -137,20 +137,68 @@ public with sharing class ConvoxSettingsUtil {
         return trimmed;
     }
 
-    private static ConvoxCustomConfig__c latestConfig() {
-        return new IntegrationConfig().load();
+    /**
+     * Copies the callout host, token, and cookie into the protected hierarchy setting
+     * so agents can place calls without read access to ConvoxCustomConfig__c.
+     */
+    public static void rememberIntegrationConfig(String url, String token, String cookie) {
+        if (!Schema.sObjectType.Convox_Encryption_Key__c.isCreateable()
+            || !Schema.sObjectType.Convox_Encryption_Key__c.isUpdateable()) {
+            return;
+        }
+        Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
+        if (setting == null) {
+            setting = new Convox_Encryption_Key__c();
+        }
+        if (String.isNotBlank(url)) {
+            String trimmed = url.trim();
+            setting.Integration_Url__c = trimmed.length() > 255 ? trimmed.substring(0, 255) : trimmed;
+        }
+        if (isStorableSecret(token)) {
+            setting.Access_Token__c = token.length() > 255 ? token.substring(0, 255) : token;
+        }
+        if (isStorableSecret(cookie)) {
+            setting.Session_Cookie__c = cookie.length() > 255 ? cookie.substring(0, 255) : cookie;
+        }
+        if (String.isBlank(setting.Integration_Url__c)
+            && String.isBlank(setting.Access_Token__c)
+            && String.isBlank(setting.Session_Cookie__c)) {
+            return;
+        }
+        upsert setting;
     }
 
-    private without sharing class IntegrationConfig {
-        ConvoxCustomConfig__c load() {
+    private static Boolean isStorableSecret(String value) {
+        return String.isNotBlank(value) && value.replace('*', '').length() > 0;
+    }
+
+    private static ConvoxCustomConfig__c latestConfig() {
+        if (Schema.sObjectType.ConvoxCustomConfig__c.isAccessible()
+            && Schema.sObjectType.ConvoxCustomConfig__c.fields.ConVox_URL__c.isAccessible()
+            && Schema.sObjectType.ConvoxCustomConfig__c.fields.ConvoxCCS_Access_token__c.isAccessible()
+            && Schema.sObjectType.ConvoxCustomConfig__c.fields.Session_Cookie__c.isAccessible()) {
             List<ConvoxCustomConfig__c> rows = [
                 SELECT ConVox_URL__c, ConvoxCCS_Access_token__c, Session_Cookie__c
                 FROM ConvoxCustomConfig__c
+                WITH USER_MODE
                 ORDER BY LastModifiedDate DESC
                 LIMIT 1
             ];
             return rows.isEmpty() ? null : rows[0];
         }
+        return configFromProtectedSetting();
+    }
+
+    private static ConvoxCustomConfig__c configFromProtectedSetting() {
+        Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
+        if (setting == null || String.isBlank(setting.Integration_Url__c)) {
+            return null;
+        }
+        ConvoxCustomConfig__c cfg = new ConvoxCustomConfig__c();
+        cfg.ConVox_URL__c = setting.Integration_Url__c;
+        cfg.ConvoxCCS_Access_token__c = setting.Access_Token__c;
+        cfg.Session_Cookie__c = setting.Session_Cookie__c;
+        return cfg;
     }
 
     public class ConvoxSettingsException extends Exception {}

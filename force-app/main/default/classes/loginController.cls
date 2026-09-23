@@ -290,6 +290,9 @@ public with sharing class loginController {
             if (visibleUsers.isEmpty()) {
                 throw new AuraHandledException('Convox User record not found');
             }
+            if (!Schema.sObjectType.Convox_User__c.isAccessible()) {
+                throw new AuraHandledException('Insufficient permissions to access Convox User records');
+            }
             // Password and token stay server-side. They are not granted on the agent permission set.
             Convox_User__c userRecord = [
                SELECT Id, Name, Agent_Station__c, Convox_User_Id__c,
@@ -352,6 +355,9 @@ public with sharing class loginController {
             ];
             if (visibleUsers.isEmpty()) {
                 throw new AuraHandledException('Invalid username or password');
+            }
+            if (!Schema.sObjectType.Convox_User__c.isAccessible()) {
+                throw new AuraHandledException('Insufficient permissions to access Convox User records');
             }
             List<Convox_User__c> userList = [
                SELECT Id, Name, Convox_User_Id__c, Agent_Station__c, Convox_Password__c, single_sign_on__c, Enable_WebRTC_Phone__c, Convox_Access_Token__c, salesforce_user__r.Email
