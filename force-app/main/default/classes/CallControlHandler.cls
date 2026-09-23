@@ -53,27 +53,18 @@ public with sharing class CallControlHandler {
         if (!ConvoxSchemaUtil.isOwnAgent(userId)) {
             return new List<Convox_User_Session__c>();
         }
-        if (Test.isRunningTest() && (!Schema.sObjectType.Convox_User_Session__c.isAccessible() || !canQueryUserSessionFields())) {
-            return new List<Convox_User_Session__c>();
-        }
         try {
-            List<Convox_User_Session__c> visible = [
-                SELECT Id
+            if (!Schema.sObjectType.Convox_User_Session__c.isAccessible()
+                || !canQueryUserSessionFields()) {
+                return new List<Convox_User_Session__c>();
+            }
+            return [
+                SELECT Id, Name, Convox_User_name__c, JWT_accesstoken__c, login_time__c, Agent_Status__c
                 FROM Convox_User_Session__c
                 WHERE Convox_User_name__r.Convox_User_Id__c = :userId
                 AND Convox_User_name__r.salesforce_user__c = :UserInfo.getUserId()
                 AND Is_logged_in__c = true
                 WITH USER_MODE
-                LIMIT 1
-            ];
-            if (visible.isEmpty()) {
-                return visible;
-            }
-            Id sessionId = visible[0].Id;
-            return [
-                SELECT Id, Name, Convox_User_name__c, JWT_accesstoken__c, login_time__c, Agent_Status__c
-                FROM Convox_User_Session__c
-                WHERE Id = :sessionId
                 LIMIT 1
             ];
         } catch (Exception e) {
@@ -218,7 +209,7 @@ public with sharing class CallControlHandler {
                     if (Schema.sObjectType.Convox_User_Session__c.isUpdateable() &&
                         Schema.SObjectType.Convox_User_Session__c.fields.Convox_Hold_Flag__c.isUpdateable()) {
                         userSession.Convox_Hold_Flag__c = true;
-                        update userSession;
+                        Database.update(userSession, AccessLevel.USER_MODE);
                     } 
                 }
             }
@@ -260,7 +251,7 @@ public with sharing class CallControlHandler {
                     if (Schema.sObjectType.Convox_User_Session__c.isUpdateable() &&
                         Schema.SObjectType.Convox_User_Session__c.fields.Convox_Hold_Flag__c.isUpdateable()) {
                         userSession.Convox_Hold_Flag__c = false;
-                        update userSession;
+                        Database.update(userSession, AccessLevel.USER_MODE);
                     } 
                 }
             }
@@ -307,7 +298,7 @@ public with sharing class CallControlHandler {
                     Boolean canUpdateMute = isTestFailureMode('FORCE_UPDATEABLE_TRUE') || schemaAllowsMuteUpdate;
                     if (!canUpdateMute) return 'Error: Insufficient permissions to update mute flag.';
                     userSession.Convox_Mute_Flag__c = true;
-                    update userSession;
+                    Database.update(userSession, AccessLevel.USER_MODE);
                 }
             }
             
@@ -353,7 +344,7 @@ public with sharing class CallControlHandler {
                     Boolean canUpdateMute = isTestFailureMode('FORCE_UPDATEABLE_TRUE') || schemaAllowsMuteUpdate;
                     if (!canUpdateMute) return 'Error: Insufficient permissions to update mute flag.';
                     userSession.Convox_Mute_Flag__c = false;
-                    update userSession;
+                    Database.update(userSession, AccessLevel.USER_MODE);
                 }
             }
             
@@ -395,7 +386,7 @@ public with sharing class CallControlHandler {
                     Boolean canUpdateStatus = isTestFailureMode('FORCE_UPDATEABLE_TRUE') || schemaAllowsStatusUpdate;
                     if (!canUpdateStatus) return 'Error: Insufficient permissions to update agent status.';
                     userSession.Agent_Status__c = 'IDLE';
-                    update userSession;
+                    Database.update(userSession, AccessLevel.USER_MODE);
                 }
             }
             String responseBody = res.getBody();
@@ -441,7 +432,7 @@ public with sharing class CallControlHandler {
                     Boolean canUpdateStatus = isTestFailureMode('FORCE_UPDATEABLE_TRUE') || schemaAllowsStatusUpdate;
                     if (!canUpdateStatus) return 'Error: Insufficient permissions to update agent status.';
                     userSession.Agent_Status__c = breakType;
-                    update userSession;
+                    Database.update(userSession, AccessLevel.USER_MODE);
                 }
             }
             String responseBody = res.getBody();

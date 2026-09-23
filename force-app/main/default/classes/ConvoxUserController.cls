@@ -15,7 +15,22 @@ public with sharing class ConvoxUserController {
             Schema.SObjectField fieldToken = ConvoxSchemaUtil.token(m, fn);
             if (fieldToken == null || !fieldToken.getDescribe().isAccessible()) return false;
         }
-        return Schema.sObjectType.User.fields.Email.isAccessible();
+        return Schema.sObjectType.Convox_User__c.isAccessible()
+            && Schema.sObjectType.User.fields.Email.isAccessible();
+    }
+
+    private static Boolean canQueryProcessLinks() {
+        return Schema.sObjectType.Junction_user_process__c.isAccessible()
+            && Schema.sObjectType.Junction_user_process__c.fields.Convox_User__c.isAccessible()
+            && Schema.sObjectType.Junction_user_process__c.fields.convox_process__c.isAccessible()
+            && Schema.sObjectType.Process__c.fields.Name.isAccessible();
+    }
+
+    private static Boolean canQueryQueueLinks() {
+        return Schema.sObjectType.Junction_user_queue__c.isAccessible()
+            && Schema.sObjectType.Junction_user_queue__c.fields.Convox_User__c.isAccessible()
+            && Schema.sObjectType.Junction_user_queue__c.fields.Convox_Queue__c.isAccessible()
+            && Schema.sObjectType.Convox_Queue__c.fields.Name.isAccessible();
     }
 
     /**
@@ -155,6 +170,7 @@ public with sharing class ConvoxUserController {
 
     @TestVisible
     private static void callAddUserCore(List<Id> recordIds) {
+        ConvoxSettingsUtil.beginBulkCallout();
         List<Convox_User__c> usersToUpdate = new List<Convox_User__c>();
         if (isTestMode('ADD_EMPTY_RETURN')) {
             recordIds = new List<Id>();
@@ -165,7 +181,7 @@ public with sharing class ConvoxUserController {
         if (isTestMode('ADD_OBJECT_ACCESS_RETURN')) {
             return;
         }
-        if (isTestMode('ADD_FIELD_ACCESS_RETURN')) {
+        if (isTestMode('ADD_FIELD_ACCESS_RETURN') || !canQueryConvoxUserFieldsForSync()) {
             return;
         }
         Map<Id, Convox_User__c> userMap;
@@ -190,7 +206,7 @@ public with sharing class ConvoxUserController {
             return;
         }
         // FLS for fields selected/filtered in Junction_user_process__c query.
-        if (isTestMode('ADD_PROCESS_FIELD_ACCESS_RETURN')) {
+        if (isTestMode('ADD_PROCESS_FIELD_ACCESS_RETURN') || !canQueryProcessLinks()) {
             return;
         }
         Map<Id, List<String>> userProcessMap = new Map<Id, List<String>>();
@@ -216,7 +232,7 @@ public with sharing class ConvoxUserController {
             return;
         }
         // FLS for fields selected/filtered in Junction_user_queue__c query.
-        if (isTestMode('ADD_QUEUE_FIELD_ACCESS_RETURN')) {
+        if (isTestMode('ADD_QUEUE_FIELD_ACCESS_RETURN') || !canQueryQueueLinks()) {
             return;
         }
         // Bulk query: get all queue relationships at once
@@ -310,6 +326,7 @@ public with sharing class ConvoxUserController {
 
     @TestVisible
     private static void callModifyUserCore(List<String> modifyDataJsonList) {
+        ConvoxSettingsUtil.beginBulkCallout();
         if (isTestMode('MODIFY_EMPTY_RETURN')) {
             modifyDataJsonList = new List<String>();
         }
@@ -321,7 +338,7 @@ public with sharing class ConvoxUserController {
             Map<String, Object> modifyData = (Map<String, Object>)JSON.deserializeUntyped(jsonData);
             recordIds.add((Id)modifyData.get('recordId'));
         }
-        if (isTestMode('MODIFY_OBJECT_ACCESS_RETURN')) {
+        if (isTestMode('MODIFY_OBJECT_ACCESS_RETURN') || !canQueryConvoxUserFieldsForSync()) {
             return;
         }
         Map<Id, Convox_User__c> userMap;
@@ -344,7 +361,7 @@ public with sharing class ConvoxUserController {
             return;
         }
         // FLS for fields selected/filtered in Junction_user_process__c query.
-        if (isTestMode('MODIFY_PROCESS_FIELD_ACCESS_RETURN')) {
+        if (isTestMode('MODIFY_PROCESS_FIELD_ACCESS_RETURN') || !canQueryProcessLinks()) {
             return;
         }
         // Bulk query: get all process relationships at once
@@ -373,7 +390,7 @@ public with sharing class ConvoxUserController {
             return;
         }
         // FLS for fields selected/filtered in Junction_user_queue__c query.
-        if (isTestMode('MODIFY_QUEUE_FIELD_ACCESS_RETURN')) {
+        if (isTestMode('MODIFY_QUEUE_FIELD_ACCESS_RETURN') || !canQueryQueueLinks()) {
             return;
         }
         Map<Id, List<String>> userQueueMap = new Map<Id, List<String>>();
@@ -441,6 +458,7 @@ public with sharing class ConvoxUserController {
 
     @TestVisible
     private static void callDeleteUserCore(List<String> deleteDataJsonList) {
+        ConvoxSettingsUtil.beginBulkCallout();
         if (isTestMode('DELETE_EMPTY_RETURN')) {
             deleteDataJsonList = new List<String>();
         }

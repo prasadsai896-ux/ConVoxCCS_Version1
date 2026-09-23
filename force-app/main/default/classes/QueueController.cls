@@ -59,6 +59,7 @@ public with sharing class QueueController {
 
    @future(callout=true)
 private static void callAddQueueAsync(List<Id> recordIds) {
+    ConvoxSettingsUtil.beginBulkCallout();
     if (recordIds == null || recordIds.isEmpty()) {
         return;
     }
@@ -178,6 +179,7 @@ private static void callAddQueueAsync(List<Id> recordIds) {
 
     @future(callout=true)
     private static void callEditQueueAsync(List<String> editDataJsonList) {
+        ConvoxSettingsUtil.beginBulkCallout();
         // Get all the record IDs
         Set<Id> recordIds = new Set<Id>();
         for (String jsonData : editDataJsonList) {
@@ -296,6 +298,7 @@ private static void callAddQueueAsync(List<Id> recordIds) {
 
     @future(callout=true)
     private static void callDeleteQueueAsync(List<String> deleteDataJsonList) {
+        ConvoxSettingsUtil.beginBulkCallout();
         for (String jsonData : deleteDataJsonList) {
             Map<String, Object> deleteData = (Map<String, Object>)JSON.deserializeUntyped(jsonData);
             Id recordId = (Id)deleteData.get('recordId');

@@ -38,6 +38,7 @@ public with sharing class ConvoxCustomSettingsTriggerHandler {
     @future(callout=true)
     @testVisible
     private static void callSettingsAPI(List<Id> settingsIds) {
+        ConvoxSettingsUtil.beginBulkCallout();
         try {
             // Query all records at once
             if (!Schema.sObjectType.ConvoxCustomConfig__c.isAccessible()) throw new AuraHandledException('No permission to access Convox Custom Settings records');

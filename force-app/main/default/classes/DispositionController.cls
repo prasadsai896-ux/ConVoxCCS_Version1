@@ -77,6 +77,7 @@ public with sharing class DispositionController {
 
     @TestVisible
     private static void callAddDispositionCore(List<Id> recordIds) {
+        ConvoxSettingsUtil.beginBulkCallout();
         if (isTestMode('ADD_EMPTY_RETURN')) {
             recordIds = new List<Id>();
         }
@@ -181,6 +182,7 @@ public with sharing class DispositionController {
 
     @TestVisible
     private static void callEditDispositionCore(List<String> editDataJsonList) {
+        ConvoxSettingsUtil.beginBulkCallout();
         if (isTestMode('EDIT_EMPTY_RETURN')) {
             editDataJsonList = new List<String>();
         }
@@ -289,6 +291,7 @@ public with sharing class DispositionController {
 
     @TestVisible
     private static void callDeleteDispositionCore(List<String> deleteDataJsonList) {
+        ConvoxSettingsUtil.beginBulkCallout();
         if (isTestMode('DELETE_EMPTY_RETURN')) {
             deleteDataJsonList = new List<String>();
         }

@@ -189,6 +189,9 @@ public with sharing class loginController {
         if (!Schema.sObjectType.Convox_User_Session__c.fields.login_time__c.isCreateable()) {
             missingFields.add('login_time__c');
         }
+        if (!Schema.sObjectType.Convox_User_Session__c.fields.JWT_accesstoken__c.isCreateable()) {
+            missingFields.add('JWT_accesstoken__c');
+        }
         if (isTestFailureMode('LOGIN_SESSION_FIELD_CREATE_DENIED')) {
             missingFields.add('Name');
         }
@@ -196,7 +199,7 @@ public with sharing class loginController {
         if (isTestFailureMode('LOGIN_SESSION_CREATEABLE_FALSE_BRANCH') || !Schema.sObjectType.Convox_User_Session__c.isCreateable()) {
             throw new AuraHandledException('No permission to create Convox_User_Session__c');
         }
-        Database.insert(sessionRecord, AccessLevel.SYSTEM_MODE);
+        Database.insert(sessionRecord, AccessLevel.USER_MODE);
         if (isTestFailureMode('LOGIN_FORCE_SESSION_INSERT_EXCEPTION')) {
             throw new AuraHandledException('Forced session insert exception');
         }
@@ -290,10 +293,11 @@ public with sharing class loginController {
             if (visibleUsers.isEmpty()) {
                 throw new AuraHandledException('Convox User record not found');
             }
-            if (!Schema.sObjectType.Convox_User__c.isAccessible()) {
-                throw new AuraHandledException('Insufficient permissions to access Convox User records');
+            if (!Schema.sObjectType.Convox_User__c.isAccessible()
+                || !Schema.sObjectType.Convox_User__c.fields.Convox_Password__c.isAccessible()
+                || !Schema.sObjectType.Convox_User__c.fields.Convox_Access_Token__c.isAccessible()) {
+                throw new AuraHandledException('Insufficient field-level security for Convox User');
             }
-            // Password and token stay server-side. They are not granted on the agent permission set.
             Convox_User__c userRecord = [
                SELECT Id, Name, Agent_Station__c, Convox_User_Id__c,
                       Convox_Password__c, single_sign_on__c,
@@ -301,6 +305,7 @@ public with sharing class loginController {
                       salesforce_user__r.Email
                FROM Convox_User__c
                WHERE Id = :visibleUsers[0].Id
+               WITH USER_MODE
                LIMIT 1
             ];
             
@@ -356,13 +361,16 @@ public with sharing class loginController {
             if (visibleUsers.isEmpty()) {
                 throw new AuraHandledException('Invalid username or password');
             }
-            if (!Schema.sObjectType.Convox_User__c.isAccessible()) {
-                throw new AuraHandledException('Insufficient permissions to access Convox User records');
+            if (!Schema.sObjectType.Convox_User__c.isAccessible()
+                || !Schema.sObjectType.Convox_User__c.fields.Convox_Password__c.isAccessible()
+                || !Schema.sObjectType.Convox_User__c.fields.Convox_Access_Token__c.isAccessible()) {
+                throw new AuraHandledException('Insufficient field-level security for Convox User');
             }
             List<Convox_User__c> userList = [
                SELECT Id, Name, Convox_User_Id__c, Agent_Station__c, Convox_Password__c, single_sign_on__c, Enable_WebRTC_Phone__c, Convox_Access_Token__c, salesforce_user__r.Email
                FROM Convox_User__c
                WHERE Id = :visibleUsers[0].Id
+               WITH USER_MODE
                LIMIT 1
             ];
             Convox_User__c userRecord = userList[0];

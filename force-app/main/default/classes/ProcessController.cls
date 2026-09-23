@@ -107,6 +107,7 @@ public with sharing class ProcessController {
 
     @TestVisible
     private static void callAddProcessCore(List<Id> recordIds) {
+        ConvoxSettingsUtil.beginBulkCallout();
         if (Test.isRunningTest() && testSimulatedMode == 'ADD_EMPTY_IDS') {
             recordIds = new List<Id>();
         }
@@ -243,6 +244,7 @@ public with sharing class ProcessController {
 
     @TestVisible
     private static void callEditProcessCore(List<String> editDataJsonList) {
+        ConvoxSettingsUtil.beginBulkCallout();
         if (Test.isRunningTest() && testSimulatedMode == 'EDIT_EMPTY') {
             editDataJsonList = new List<String>();
         }
@@ -373,6 +375,7 @@ public with sharing class ProcessController {
 
     @TestVisible
     private static void callDeleteProcessCore(List<String> deleteDataJsonList) {
+        ConvoxSettingsUtil.beginBulkCallout();
         if (Test.isRunningTest() && testSimulatedMode == 'DELETE_ASYNC_EMPTY') {
             deleteDataJsonList = new List<String>();
         }

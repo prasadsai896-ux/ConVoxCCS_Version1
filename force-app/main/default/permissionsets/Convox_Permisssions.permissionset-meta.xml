@@ -199,6 +199,11 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
+        <editable>false</editable>
+        <field>Convox_User__c.convox_access_token__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
         <editable>true</editable>
         <field>Convox_User__c.single_sign_on__c</field>
         <readable>true</readable>
@@ -486,6 +491,11 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>convox_user_session__c.Is_logged_in__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>convox_user_session__c.JWT_accesstoken__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

@@ -1,8 +1,8 @@
 public with sharing class ConvoxSetupController {
     
-    public static Boolean testSimulateFLSFailure = false;
-    @TestVisible public static Boolean testSimulateCrudFailure = false;
-    @TestVisible public static String testSimulateReadFailureMode = null;
+    @TestVisible private static Boolean testSimulateFLSFailure = false;
+    @TestVisible private static Boolean testSimulateCrudFailure = false;
+    @TestVisible private static String testSimulateReadFailureMode = null;
 
     private static Boolean isTestReadFailureMode(String mode) {
         return Test.isRunningTest() && testSimulateReadFailureMode == mode;
@@ -227,7 +227,7 @@ public with sharing class ConvoxSetupController {
                 !Schema.sObjectType.Process__c.fields.Active__c.isAccessible()) {
                 throw new AuraHandledException('Insufficient field-level security for Process');
             }
-            return [SELECT Id, Name, Process_Type__c, Active__c FROM Process__c ORDER BY Name LIMIT 2000];
+            return [SELECT Id, Name, Process_Type__c, Active__c FROM Process__c WITH USER_MODE ORDER BY Name LIMIT 2000];
         } catch (Exception e) {
             throw new AuraHandledException('Unable to complete setup request. Contact your administrator.');
         }
@@ -257,6 +257,12 @@ public with sharing class ConvoxSetupController {
                 toSave.Process_Type__c = asString(safeGet(processRecord, 'Process_Type__c'));
             }
             if (toSave.Id != null) {
+                if (!Schema.sObjectType.Process__c.fields.convox_Process_Name__c.isAccessible()
+                    || !Schema.sObjectType.Process__c.fields.Process_Description__c.isAccessible()
+                    || !Schema.sObjectType.Process__c.fields.Process_Type__c.isAccessible()
+                    || !Schema.sObjectType.Process__c.fields.Active__c.isAccessible()) {
+                    throw setupException('Insufficient field-level security for Process');
+                }
                 List<Process__c> currentRows = [
                     SELECT convox_Process_Name__c, Process_Description__c, Process_Type__c, Active__c
                     FROM Process__c
@@ -331,7 +337,7 @@ public with sharing class ConvoxSetupController {
             if (isTestReadFailureMode('GET_QUEUES_FIELDS') || !canQueryQueueFieldsForGet()) {
                 throw new AuraHandledException('Insufficient field-level security for Queue fields');
             }
-            return [SELECT Id, Name, Queue_Type__c, Queue_Length__c, Queue_Drop_Time__c, Queue_Drop_Action__c, Queue_Drop_Value__c, Queue_Overflow__c, Waiting_Message__c, Play_Hold_Duration__c, PlayBack_Frequency__c, Play_Queue_No__c, Greeting_File__c, Add_to_Process__c, Process__c, Process__r.Name FROM Convox_Queue__c ORDER BY Name LIMIT 2000];
+            return [SELECT Id, Name, Queue_Type__c, Queue_Length__c, Queue_Drop_Time__c, Queue_Drop_Action__c, Queue_Drop_Value__c, Queue_Overflow__c, Waiting_Message__c, Play_Hold_Duration__c, PlayBack_Frequency__c, Play_Queue_No__c, Greeting_File__c, Add_to_Process__c, Process__c, Process__r.Name FROM Convox_Queue__c WITH USER_MODE ORDER BY Name LIMIT 2000];
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -407,7 +413,7 @@ public with sharing class ConvoxSetupController {
             if (isTestReadFailureMode('GET_DISPOSITIONS_PROCESS_NAME') || !Schema.sObjectType.Process__c.fields.Name.isAccessible()) {
                 throw new AuraHandledException('Insufficient field-level security for Process name');
             }
-            return [SELECT Id, Name, Disposition_Code__c, Active__c, Add_to_Process__c, Process__c, Process__r.Name FROM Convox_Disposition__c ORDER BY Name LIMIT 2000];
+            return [SELECT Id, Name, Disposition_Code__c, Active__c, Add_to_Process__c, Process__c, Process__r.Name FROM Convox_Disposition__c WITH USER_MODE ORDER BY Name LIMIT 2000];
         } catch (Exception e) {
             throw new AuraHandledException('Unable to complete setup request. Contact your administrator.');
         }
@@ -481,7 +487,7 @@ public with sharing class ConvoxSetupController {
             if (isTestReadFailureMode('GET_BREAKS_PROCESS_NAME') || !Schema.sObjectType.Process__c.fields.Name.isAccessible()) {
                 throw new AuraHandledException('Insufficient field-level security for Process name');
             }
-            return [SELECT Id, Name, Break_Description__c, Break_Time__c, Assign_to_Process__c, Process__c, Process__r.Name FROM Convox_Break__c ORDER BY Name LIMIT 2000];
+            return [SELECT Id, Name, Break_Description__c, Break_Time__c, Assign_to_Process__c, Process__c, Process__r.Name FROM Convox_Break__c WITH USER_MODE ORDER BY Name LIMIT 2000];
         } catch (Exception e) {
             throw new AuraHandledException('Unable to complete setup request. Contact your administrator.');
         }
@@ -553,7 +559,7 @@ public with sharing class ConvoxSetupController {
             if (isTestReadFailureMode('GET_USERS_PROCESS_NAME') || !Schema.sObjectType.Process__c.fields.Name.isAccessible()) {
                 throw new AuraHandledException('Insufficient field-level security for Process name');
             }
-            return [SELECT Id, Name, Active__c, Process__c, Process__r.Name FROM Convox_User__c ORDER BY Name LIMIT 2000];
+            return [SELECT Id, Name, Active__c, Process__c, Process__r.Name FROM Convox_User__c WITH USER_MODE ORDER BY Name LIMIT 2000];
         } catch (Exception e) {
             throw new AuraHandledException('Unable to complete setup request. Contact your administrator.');
         }
@@ -571,7 +577,7 @@ public with sharing class ConvoxSetupController {
                 throw new AuraHandledException('Insufficient permissions to check user name');
             }
             if (isTestReadFailureMode('SAVE_USER_DUPLICATE') ||
-                [SELECT COUNT() FROM Convox_User__c WHERE Name = :toSave.Name AND Id != :toSave.Id] > 0) {
+                [SELECT COUNT() FROM Convox_User__c WHERE Name = :toSave.Name AND Id != :toSave.Id WITH USER_MODE] > 0) {
                 throw new AuraHandledException('A user with this name already exists.');
             }
             if (isTestReadFailureMode('SAVE_USER_CREATE_UPDATE_ACCESS') ||
@@ -731,7 +737,7 @@ public with sharing class ConvoxSetupController {
                 if (!missingFields.isEmpty()) {
                     throw new AuraHandledException('No create access to fields: ' + String.join(missingFields, ', '));
                 }
-                insert processJunction;
+                Database.insert(processJunction, AccessLevel.USER_MODE);
             }
 
             // Create new queue junction records if queueIds are provided
@@ -754,7 +760,7 @@ public with sharing class ConvoxSetupController {
                     if (!missingFieldsQ.isEmpty()) {
                         throw new AuraHandledException('No create access to fields: ' + String.join(missingFieldsQ, ', '));
                     }
-                    insert queueJunctions;
+                    Database.insert(queueJunctions, AccessLevel.USER_MODE);
                 }
             }
         } catch (Exception e) {
@@ -793,9 +799,10 @@ public with sharing class ConvoxSetupController {
                 SELECT Id 
                 FROM Junction_user_process__c 
                 WHERE Convox_User__c = :userId
+                WITH USER_MODE
             ];
             if (!processJunctions.isEmpty()) {
-                delete processJunctions;
+                Database.delete(processJunctions, AccessLevel.USER_MODE);
             }
 
             if (isTestReadFailureMode('DELETE_JUNCTION_QUEUE_OBJECT')) {
@@ -826,9 +833,10 @@ public with sharing class ConvoxSetupController {
                 SELECT Id 
                 FROM Junction_user_queue__c 
                 WHERE Convox_User__c = :userId
+                WITH USER_MODE
             ];
             if (!queueJunctions.isEmpty()) {
-                delete queueJunctions;
+                Database.delete(queueJunctions, AccessLevel.USER_MODE);
             }
          
     }
@@ -852,13 +860,13 @@ public with sharing class ConvoxSetupController {
             }
             // Get all users that are already assigned to Convox users
             Set<Id> assignedUserIds = new Set<Id>();
-            for(Convox_User__c convoxUser : [SELECT salesforce_user__c FROM Convox_User__c WHERE salesforce_user__c != null]) {
+            for(Convox_User__c convoxUser : [SELECT salesforce_user__c FROM Convox_User__c WHERE salesforce_user__c != null WITH USER_MODE]) {
                 assignedUserIds.add(convoxUser.salesforce_user__c);
             }
             
             // If we're editing an existing user, remove their current assignment from the excluded list
             if(currentUserId != null) {
-                Convox_User__c currentUser = [SELECT salesforce_user__c FROM Convox_User__c WHERE Id = :currentUserId LIMIT 1];
+                Convox_User__c currentUser = [SELECT salesforce_user__c FROM Convox_User__c WHERE Id = :currentUserId WITH USER_MODE LIMIT 1];
                 if(currentUser.salesforce_user__c != null) {
                     assignedUserIds.remove(currentUser.salesforce_user__c);
                 }
@@ -870,6 +878,7 @@ public with sharing class ConvoxSetupController {
                    WHERE Id NOT IN :assignedUserIds 
                    AND IsActive = true
                    AND Profile.Name !=''
+                   WITH USER_MODE
                    ORDER BY Name];
         } catch (Exception e) {
             throw new AuraHandledException('Unable to fetch available Salesforce users. Contact your administrator.');
@@ -971,6 +980,7 @@ public with sharing class ConvoxSetupController {
                 List<ConvoxCustomConfig__c> existingRecords = [
                     SELECT Id
                     FROM ConvoxCustomConfig__c
+                    WITH USER_MODE
                     LIMIT 1
                 ];
                 if (!existingRecords.isEmpty()) {
@@ -1138,9 +1148,9 @@ public with sharing class ConvoxSetupController {
             !Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible()) {
             throw new AuraHandledException('Insufficient permissions to check user uniqueness');
         }
-        Integer nameCount = [SELECT COUNT() FROM Convox_User__c WHERE Name = :name AND Id != :currentId];
+        Integer nameCount = [SELECT COUNT() FROM Convox_User__c WHERE Name = :name AND Id != :currentId WITH USER_MODE];
         if (nameCount > 0) return 'User Name already exists';
-        Integer userIdCount = [SELECT COUNT() FROM Convox_User__c WHERE Convox_User_Id__c = :userId AND Id != :currentId];
+        Integer userIdCount = [SELECT COUNT() FROM Convox_User__c WHERE Convox_User_Id__c = :userId AND Id != :currentId WITH USER_MODE];
         if (userIdCount > 0) return 'User Id already exists';
         return '';
     }
@@ -1151,7 +1161,7 @@ public with sharing class ConvoxSetupController {
             !Schema.sObjectType.Process__c.isAccessible() || !Schema.sObjectType.Process__c.fields.Name.isAccessible()) {
             throw new AuraHandledException('Insufficient permissions to check process name');
         }
-        Integer count = [SELECT COUNT() FROM Process__c WHERE Name = :name AND Id != :currentId];
+        Integer count = [SELECT COUNT() FROM Process__c WHERE Name = :name AND Id != :currentId WITH USER_MODE];
         return count > 0;
     }
 
@@ -1161,7 +1171,7 @@ public with sharing class ConvoxSetupController {
             !Schema.sObjectType.Convox_Queue__c.isAccessible() || !Schema.sObjectType.Convox_Queue__c.fields.Name.isAccessible()) {
             throw new AuraHandledException('Insufficient permissions to check queue name');
         }
-        Integer count = [SELECT COUNT() FROM Convox_Queue__c WHERE Name = :name AND Id != :currentId];
+        Integer count = [SELECT COUNT() FROM Convox_Queue__c WHERE Name = :name AND Id != :currentId WITH USER_MODE];
         return count > 0;
     }
 
@@ -1173,9 +1183,9 @@ public with sharing class ConvoxSetupController {
             !Schema.sObjectType.Convox_Disposition__c.fields.Disposition_Code__c.isAccessible()) {
             throw new AuraHandledException('Insufficient permissions to check disposition uniqueness');
         }
-        Integer nameCount = [SELECT COUNT() FROM Convox_Disposition__c WHERE Name = :name AND Id != :currentId];
+        Integer nameCount = [SELECT COUNT() FROM Convox_Disposition__c WHERE Name = :name AND Id != :currentId WITH USER_MODE];
         if (nameCount > 0) return 'Disposition Name already exists';
-        Integer codeCount = [SELECT COUNT() FROM Convox_Disposition__c WHERE Disposition_Code__c = :code AND Id != :currentId];
+        Integer codeCount = [SELECT COUNT() FROM Convox_Disposition__c WHERE Disposition_Code__c = :code AND Id != :currentId WITH USER_MODE];
         if (codeCount > 0) return 'Disposition Code already exists';
         return '';
     }
@@ -1186,7 +1196,7 @@ public with sharing class ConvoxSetupController {
             !Schema.sObjectType.Convox_Break__c.isAccessible() || !Schema.sObjectType.Convox_Break__c.fields.Name.isAccessible()) {
             throw new AuraHandledException('Insufficient permissions to check break name');
         }
-        Integer count = [SELECT COUNT() FROM Convox_Break__c WHERE Name = :name AND Id != :currentId];
+        Integer count = [SELECT COUNT() FROM Convox_Break__c WHERE Name = :name AND Id != :currentId WITH USER_MODE];
         return count > 0;
     }
 }

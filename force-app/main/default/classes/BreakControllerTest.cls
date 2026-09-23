@@ -164,12 +164,11 @@ private class BreakControllerTest {
 
     @isTest
     static void testCookieHeaderAndHttpErrorPath() {
+        ConvoxCustomConfig__c cfg = [SELECT Id, Session_Cookie__c FROM ConvoxCustomConfig__c LIMIT 1];
+        cfg.Session_Cookie__c = 'SESSIONID=break-cookie';
+        update cfg;
         User standardUser = getStandardUser();
         System.runAs(standardUser) {
-            ConvoxCustomConfig__c cfg = [SELECT Id, Session_Cookie__c FROM ConvoxCustomConfig__c LIMIT 1];
-            cfg.Session_Cookie__c = 'SESSIONID=break-cookie';
-            update cfg;
-
             Convox_Break__c breakRecord = [SELECT Id FROM Convox_Break__c LIMIT 1];
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new CookieErrorHttpResponseGenerator());

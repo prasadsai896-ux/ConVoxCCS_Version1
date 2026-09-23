@@ -15,7 +15,7 @@ public with sharing class process_saving {
                 records
             ).getRecords();
 
-            insert records[0];
+            Database.insert(records[0], AccessLevel.USER_MODE);
             processRecord.Id = records[0].Id;
             return records[0].Id;
         } catch (AuraHandledException ahe) {

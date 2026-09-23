@@ -25,7 +25,9 @@ public with sharing class PasswordEncryptionUtil {
         }
 
         if (!Schema.sObjectType.Convox_Encryption_Key__c.isCreateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.isUpdateable()) {
+            || !Schema.sObjectType.Convox_Encryption_Key__c.isUpdateable()
+            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Key__c.isCreateable()
+            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Key__c.isUpdateable()) {
             throw new PasswordEncryptionException('Convox encryption key cannot be stored for this user.');
         }
         String generated = EncodingUtil.convertToHex(Crypto.generateAesKey(256));

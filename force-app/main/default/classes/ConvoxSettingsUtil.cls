@@ -6,6 +6,13 @@
 public with sharing class ConvoxSettingsUtil {
     private static String baseUrl;
     private static String accessToken;
+    private static ConvoxCustomConfig__c cachedConfig;
+    private static Boolean configLoaded = false;
+    private static Boolean bulkCallout = false;
+
+    public static void beginBulkCallout() {
+        bulkCallout = true;
+    }
     @TestVisible private static Boolean testSimulateNoConfigAccess = false;
     @TestVisible private static Boolean testSimulateNoUrlFieldAccess = false;
     @TestVisible private static Boolean testSimulateNoTokenFieldAccess = false;
@@ -143,7 +150,10 @@ public with sharing class ConvoxSettingsUtil {
      */
     public static void rememberIntegrationConfig(String url, String token, String cookie) {
         if (!Schema.sObjectType.Convox_Encryption_Key__c.isCreateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.isUpdateable()) {
+            || !Schema.sObjectType.Convox_Encryption_Key__c.isUpdateable()
+            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Integration_Url__c.isUpdateable()
+            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Access_Token__c.isUpdateable()
+            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Session_Cookie__c.isUpdateable()) {
             return;
         }
         Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
@@ -166,6 +176,10 @@ public with sharing class ConvoxSettingsUtil {
             return;
         }
         upsert setting;
+        configLoaded = false;
+        cachedConfig = null;
+        baseUrl = null;
+        accessToken = null;
     }
 
     private static Boolean isStorableSecret(String value) {
@@ -173,6 +187,10 @@ public with sharing class ConvoxSettingsUtil {
     }
 
     private static ConvoxCustomConfig__c latestConfig() {
+        if (bulkCallout && configLoaded) {
+            return cachedConfig;
+        }
+        ConvoxCustomConfig__c loaded;
         if (Schema.sObjectType.ConvoxCustomConfig__c.isAccessible()
             && Schema.sObjectType.ConvoxCustomConfig__c.fields.ConVox_URL__c.isAccessible()
             && Schema.sObjectType.ConvoxCustomConfig__c.fields.ConvoxCCS_Access_token__c.isAccessible()
@@ -184,9 +202,15 @@ public with sharing class ConvoxSettingsUtil {
                 ORDER BY LastModifiedDate DESC
                 LIMIT 1
             ];
-            return rows.isEmpty() ? null : rows[0];
+            loaded = rows.isEmpty() ? null : rows[0];
+        } else {
+            loaded = configFromProtectedSetting();
         }
-        return configFromProtectedSetting();
+        if (bulkCallout) {
+            cachedConfig = loaded;
+            configLoaded = true;
+        }
+        return loaded;
     }
 
     private static ConvoxCustomConfig__c configFromProtectedSetting() {

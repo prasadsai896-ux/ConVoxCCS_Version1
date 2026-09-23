@@ -33,6 +33,7 @@ public with sharing class BreakController {
 
     @TestVisible
     private static void callAddBreakCore(List<Id> recordIds) {
+        ConvoxSettingsUtil.beginBulkCallout();
         if (isTestMode('ADD_EMPTY_RETURN')) {
             recordIds = new List<Id>();
         }
@@ -40,10 +41,10 @@ public with sharing class BreakController {
             return;
         }
         // Check CRUD and FLS before querying
-        if (isTestMode('ADD_OBJECT_ACCESS_RETURN') || (Test.isRunningTest() && testForceRealFieldChecks && !Schema.sObjectType.Convox_Break__c.isAccessible())) {
+        if (isTestMode('ADD_OBJECT_ACCESS_RETURN') || !Schema.sObjectType.Convox_Break__c.isAccessible()) {
             return;
         }
-        if (isTestMode('ADD_FIELD_ACCESS_RETURN') || !canQueryBreakFields() || (testForceRealFieldChecks && !Schema.sObjectType.Process__c.fields.Name.isAccessible())) {
+        if (isTestMode('ADD_FIELD_ACCESS_RETURN') || !canQueryBreakFields() || !Schema.sObjectType.Process__c.fields.Name.isAccessible()) {
             return;
         }
 
@@ -98,7 +99,9 @@ public with sharing class BreakController {
             if (isTestMode('MODIFY_PROCESS_ACCESS_RETURN')) {
                 return;
             }
-            if (isTestMode('MODIFY_PROCESS_NAME_ACCESS_RETURN')) {
+            if (isTestMode('MODIFY_PROCESS_NAME_ACCESS_RETURN')
+                || !Schema.sObjectType.Process__c.isAccessible()
+                || !Schema.sObjectType.Process__c.fields.Name.isAccessible()) {
                 return;
             }
             try {
@@ -144,6 +147,7 @@ public with sharing class BreakController {
 
     @TestVisible
     private static void callEditBreakCore(List<String> editDataJsonList) {
+        ConvoxSettingsUtil.beginBulkCallout();
         if (isTestMode('EDIT_EMPTY_RETURN')) {
             editDataJsonList = new List<String>();
         }
@@ -156,7 +160,7 @@ public with sharing class BreakController {
             Map<String, Object> editData = (Map<String, Object>)JSON.deserializeUntyped(jsonData);
             newIds.add((Id)editData.get('newId'));
         }
-        if (isTestMode('EDIT_ACCESS_RETURN') || !canQueryBreakFields() || (testForceRealFieldChecks && (!Schema.sObjectType.Convox_Break__c.isAccessible() || !Schema.sObjectType.Process__c.fields.Name.isAccessible()))) {
+        if (isTestMode('EDIT_ACCESS_RETURN') || !canQueryBreakFields() || !Schema.sObjectType.Convox_Break__c.isAccessible() || !Schema.sObjectType.Process__c.fields.Name.isAccessible()) {
             return;
         }
         // Query all records at once
@@ -218,7 +222,9 @@ public with sharing class BreakController {
         // Query the Process names
         Map<Id, String> processNames = new Map<Id, String>();
         if (!processIds.isEmpty()) {
-            if (isTestMode('DELETE_PROCESS_ACCESS_RETURN')) {
+            if (isTestMode('DELETE_PROCESS_ACCESS_RETURN')
+                || !Schema.sObjectType.Process__c.isAccessible()
+                || !Schema.sObjectType.Process__c.fields.Name.isAccessible()) {
                 return;
             }
             try {
@@ -261,6 +267,7 @@ public with sharing class BreakController {
 
     @TestVisible
     private static void callDeleteBreakCore(List<String> deleteDataJsonList) {
+        ConvoxSettingsUtil.beginBulkCallout();
         if (isTestMode('DELETE_ASYNC_EMPTY_RETURN')) {
             deleteDataJsonList = new List<String>();
         }
@@ -336,7 +343,7 @@ public with sharing class BreakController {
         }
         Map<String, Schema.SObjectField> m = Schema.sObjectType.Convox_Break__c.fields.getMap();
         String[] fieldsToCheck = new String[]{
-            'Break_Description__c', 'Break_Time__c', 'Process__c', 'Assign_to_process__c'
+            'Name', 'Break_Description__c', 'Break_Time__c', 'Process__c', 'Assign_to_process__c'
         };
         for (String f : fieldsToCheck) {
             if (isTestMode('CAN_QUERY_FORCE_TRUE')) {
