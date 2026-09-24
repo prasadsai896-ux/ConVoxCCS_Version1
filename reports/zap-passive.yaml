@@ -1,0 +1,20 @@
+env:
+  contexts:
+    - name: scratch
+      urls:
+        - https://dream-flow-285-dev-ed.scratch.my.salesforce.com
+jobs:
+  - type: spider
+    parameters:
+      url: https://dream-flow-285-dev-ed.scratch.my.salesforce.com
+      maxDuration: 1
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: "C:/Users/Sai Prasasd/Videos/AnyDesk/Package1.0.6 3/Package1.0.6 3/Package1.0.6/convoxccs-dialer/convoxccs-dialer/convoxccs-dialer/reports"
+      reportFile: ZAP_Rescan.html
+      reportTitle: ConVoxCCS Dialer OWASP ZAP passive rescan
+      reportDescription: Passive spider of the scratch org front page. No active attack scan.
