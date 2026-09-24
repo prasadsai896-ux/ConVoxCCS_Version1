@@ -17,6 +17,9 @@ global with sharing class AgentStatusUpdateResource {
     @HttpPost
     global static String handleStatusUpdate() {
         try {
+            if (!FeatureManagement.checkPermission('Convox_Status_Webhook')) {
+                return errorResponse('Not authorized to update agent status');
+            }
             RestRequest req = RestContext.request;
             String requestBody = req.requestBody.toString();
             Map<String, Object> requestMap = parseRequestBody(requestBody);

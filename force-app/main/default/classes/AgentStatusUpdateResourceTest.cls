@@ -2,21 +2,58 @@
 public class AgentStatusUpdateResourceTest {
     @testSetup
     static void setupData() {
-        Convox_User__c user = new Convox_User__c(
-            Name = 'TestUser',
-            Convox_User_Id__c = 'A123',
-            Convox_Password__c = 'pass',
-            Active__c = true
+        Profile adminProfile = [SELECT Id FROM Profile WHERE Name = 'System Administrator' LIMIT 1];
+        User webhookUser = new User(
+            Alias = 'cwhook',
+            Email = 'cwhook@example.com',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'Webhook',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            ProfileId = adminProfile.Id,
+            TimeZoneSidKey = 'America/Los_Angeles',
+            UserName = 'cwhook' + System.currentTimeMillis() + '@example.com'
         );
-        insert user;
+        insert webhookUser;
+        PermissionSet webhook = [
+            SELECT Id FROM PermissionSet WHERE Name = 'Convox_Status_Webhook' LIMIT 1
+        ];
+        insert new PermissionSetAssignment(
+            PermissionSetId = webhook.Id,
+            AssigneeId = webhookUser.Id
+        );
+        System.runAs(webhookUser) {
+            Convox_User__c user = new Convox_User__c(
+                Name = 'TestUser',
+                Convox_User_Id__c = 'A123',
+                Convox_Password__c = 'pass',
+                Active__c = true
+            );
+            insert user;
 
-        Convox_User_Session__c session = new Convox_User_Session__c(
-            Convox_User_name__c = user.Id,
-            Is_logged_in__c = true,
-            Agent_Status__c = 'Available',
-            Agent_Status_Reason__c = 'Initial'
-        );
-        insert session;
+            Convox_User_Session__c session = new Convox_User_Session__c(
+                Convox_User_name__c = user.Id,
+                Is_logged_in__c = true,
+                Agent_Status__c = 'Available',
+                Agent_Status_Reason__c = 'Initial'
+            );
+            insert session;
+        }
+    }
+
+    private static String postAsWebhook(String body) {
+        User webhookUser = [SELECT Id FROM User WHERE Alias = 'cwhook' LIMIT 1];
+        String result;
+        System.runAs(webhookUser) {
+            RestRequest req = new RestRequest();
+            req.requestUri = '/services/apexrest/agent-status-update/';
+            req.httpMethod = 'POST';
+            req.requestBody = Blob.valueOf(body);
+            RestContext.request = req;
+            RestContext.response = new RestResponse();
+            result = AgentStatusUpdateResource.handleStatusUpdate();
+        }
+        return result;
     }
 
     @isTest
@@ -37,7 +74,7 @@ static void testHandleStatusUpdateSuccess() {
 
     List<PermissionSet> customPerms = [
         SELECT Id, Name FROM PermissionSet 
-        WHERE Name IN ('Convox_Permisssions', 'Convox_User', 'Convox_setup_page')
+        WHERE Name IN ('Convox_Permisssions', 'Convox_User', 'Convox_setup_page', 'Convox_Status_Webhook')
     ];
 
     List<PermissionSetAssignment> permissionAssignments = new List<PermissionSetAssignment>();
@@ -109,14 +146,7 @@ static void testHandleStatusUpdateSuccess() {
 
     @isTest
     static void testHandleStatusUpdateInvalidJson() {
-        RestRequest req = new RestRequest();
-        req.requestUri = '/services/apexrest/agent-status-update/';
-        req.httpMethod = 'POST';
-        req.requestBody = Blob.valueOf('not a json');
-        RestContext.request = req;
-        RestContext.response = new RestResponse();
-
-        String result = AgentStatusUpdateResource.handleStatusUpdate();
+        String result = postAsWebhook('not a json');
         Assert.isTrue(result.contains('ERROR'), 'Should return error');
         Assert.isTrue(result.contains('Invalid JSON'), 'Should indicate invalid JSON');
     }
@@ -127,14 +157,7 @@ static void testHandleStatusUpdateSuccess() {
             'callMode' => 'INBOUND'
         });
 
-        RestRequest req = new RestRequest();
-        req.requestUri = '/services/apexrest/agent-status-update/';
-        req.httpMethod = 'POST';
-        req.requestBody = Blob.valueOf(body);
-        RestContext.request = req;
-        RestContext.response = new RestResponse();
-
-        String result = AgentStatusUpdateResource.handleStatusUpdate();
+        String result = postAsWebhook(body);
         Assert.isTrue(result.contains('ERROR'), 'Should return error');
         Assert.isTrue(result.contains('Missing required fields'), 'Should indicate missing fields');
     }
@@ -146,14 +169,7 @@ static void testHandleStatusUpdateNoSessionFoundAcceptErrorResponse() {
         'agentStatus' => 'Busy'
     });
 
-    RestRequest req = new RestRequest();
-    req.requestUri = '/services/apexrest/agent-status-update/';
-    req.httpMethod = 'POST';
-    req.requestBody = Blob.valueOf(body);
-    RestContext.request = req;
-    RestContext.response = new RestResponse();
-
-    String result = AgentStatusUpdateResource.handleStatusUpdate();
+    String result = postAsWebhook(body);
   
 
     Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
@@ -179,14 +195,7 @@ static void testHandleStatusUpdateNoSessionFoundAcceptErrorResponse() {
                 'agentStatus' => 'Busy'
             });
 
-            RestRequest req = new RestRequest();
-            req.requestUri = '/services/apexrest/agent-status-update/';
-            req.httpMethod = 'POST';
-            req.requestBody = Blob.valueOf(body);
-            RestContext.request = req;
-            RestContext.response = new RestResponse();
-
-            String result = AgentStatusUpdateResource.handleStatusUpdate();
+            String result = postAsWebhook(body);
             Assert.isTrue(result.contains('SUCCESS') || result.contains('ERROR'), 'Expected SUCCESS or ERROR in response');
         } catch (Exception e) {
             Assert.isNotNull(e.getMessage(), 'Exception should have a message');
@@ -202,14 +211,7 @@ static void testHandleStatusUpdateNoSessionFoundAcceptErrorResponse() {
             'lastUpdatedTime' => 'invalid-datetime-format'
         });
 
-        RestRequest req = new RestRequest();
-        req.requestUri = '/services/apexrest/agent-status-update/';
-        req.httpMethod = 'POST';
-        req.requestBody = Blob.valueOf(body);
-        RestContext.request = req;
-        RestContext.response = new RestResponse();
-
-        String result = AgentStatusUpdateResource.handleStatusUpdate();
+        String result = postAsWebhook(body);
         Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
         Assert.areEqual('ERROR', respMap.get('status'), 'Invalid datetime should be handled as ERROR');
         Assert.isTrue(
@@ -226,14 +228,7 @@ static void testHandleStatusUpdateNoSessionFoundAcceptErrorResponse() {
                 'agentId' => 'A123',
                 'agentStatus' => 'Busy'
             });
-            RestRequest req = new RestRequest();
-            req.requestUri = '/services/apexrest/agent-status-update/';
-            req.httpMethod = 'POST';
-            req.requestBody = Blob.valueOf(body);
-            RestContext.request = req;
-            RestContext.response = new RestResponse();
-
-            String result = AgentStatusUpdateResource.handleStatusUpdate();
+            String result = postAsWebhook(body);
             Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
             Assert.areEqual('ERROR', respMap.get('status'));
             Assert.isTrue(String.valueOf(respMap.get('message')).contains('Failed to publish agent status update'));
@@ -254,13 +249,7 @@ static void testHandleStatusUpdateNoSessionFoundAcceptErrorResponse() {
                 'agentId' => 'A123',
                 'agentStatus' => 'Busy'
             });
-            RestRequest req = new RestRequest();
-            req.requestUri = '/services/apexrest/agent-status-update/';
-            req.httpMethod = 'POST';
-            req.requestBody = Blob.valueOf(body);
-            RestContext.request = req;
-            RestContext.response = new RestResponse();
-            String result = AgentStatusUpdateResource.handleStatusUpdate();
+            String result = postAsWebhook(body);
             Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
             Assert.areEqual('ERROR', respMap.get('status'), 'Expected error for mode ' + mode);
         }
@@ -275,14 +264,7 @@ static void testHandleStatusUpdateNoSessionFoundAcceptErrorResponse() {
                 'agentId' => 'A123',
                 'agentStatus' => 'Busy'
             });
-            RestRequest req = new RestRequest();
-            req.requestUri = '/services/apexrest/agent-status-update/';
-            req.httpMethod = 'POST';
-            req.requestBody = Blob.valueOf(body);
-            RestContext.request = req;
-            RestContext.response = new RestResponse();
-
-            String result = AgentStatusUpdateResource.handleStatusUpdate();
+            String result = postAsWebhook(body);
             Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
             Assert.areEqual('ERROR', respMap.get('status'));
             Assert.isTrue(String.valueOf(respMap.get('message')).contains('Failed to publish agent status update'));
@@ -299,14 +281,7 @@ static void testHandleStatusUpdateNoSessionFoundAcceptErrorResponse() {
                 'agentId' => 'A123',
                 'agentStatus' => 'Busy'
             });
-            RestRequest req = new RestRequest();
-            req.requestUri = '/services/apexrest/agent-status-update/';
-            req.httpMethod = 'POST';
-            req.requestBody = Blob.valueOf(body);
-            RestContext.request = req;
-            RestContext.response = new RestResponse();
-
-            String result = AgentStatusUpdateResource.handleStatusUpdate();
+            String result = postAsWebhook(body);
             Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
             String status = String.valueOf(respMap.get('status'));
             String message = String.valueOf(respMap.get('message'));

@@ -206,7 +206,8 @@ public with sharing class loginController {
     }
 
     private static String readOwnAccessToken(Id convoxUserId) {
-        if (convoxUserId == null) {
+        if (convoxUserId == null
+            || !Schema.sObjectType.Convox_User__c.fields.Convox_Access_Token__c.isAccessible()) {
             return null;
         }
         List<Convox_User__c> owned = [
@@ -214,6 +215,7 @@ public with sharing class loginController {
             FROM Convox_User__c
             WHERE Id = :convoxUserId
             AND salesforce_user__c = :UserInfo.getUserId()
+            WITH USER_MODE
             LIMIT 1
         ];
         return owned.isEmpty() ? null : owned[0].Convox_Access_Token__c;

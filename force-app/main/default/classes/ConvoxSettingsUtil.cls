@@ -147,8 +147,11 @@ public with sharing class ConvoxSettingsUtil {
     public static void rememberIntegrationConfig(String url, String token, String cookie) {
         if (!Schema.sObjectType.Convox_Encryption_Key__c.isCreateable()
             || !Schema.sObjectType.Convox_Encryption_Key__c.isUpdateable()
+            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Integration_Url__c.isCreateable()
             || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Integration_Url__c.isUpdateable()
+            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Access_Token__c.isCreateable()
             || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Access_Token__c.isUpdateable()
+            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Session_Cookie__c.isCreateable()
             || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Session_Cookie__c.isUpdateable()) {
             return;
         }

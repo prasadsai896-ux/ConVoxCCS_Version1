@@ -233,6 +233,7 @@
     </types>
     <types>
         <members>Convox_Application</members>
+        <members>Convox_Status_Webhook</members>
         <name>CustomPermission</name>
     </types>
     <types>
@@ -283,6 +284,7 @@
     </types>
     <types>
         <members>Convox_Permisssions</members>
+        <members>Convox_Status_Webhook</members>
         <members>Convox_User</members>
         <members>Convox_setup_page</members>
         <name>PermissionSet</name>
