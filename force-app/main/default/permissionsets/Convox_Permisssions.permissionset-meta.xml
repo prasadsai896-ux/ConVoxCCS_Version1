@@ -199,11 +199,6 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>false</editable>
-        <field>Convox_User__c.convox_access_token__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
         <editable>true</editable>
         <field>Convox_User__c.single_sign_on__c</field>
         <readable>true</readable>

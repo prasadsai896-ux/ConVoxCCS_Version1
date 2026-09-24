@@ -78,8 +78,8 @@ private class ConvoxSettingsUtilTest {
         String endpoint2 = ConvoxSettingsUtil.getNamedEndpoint('ConVoxCCS/rest/sfdc/api/v1/CTIConfig');
         Test.stopTest();
 
-        Assert.areEqual('https://test.convox.com/ConVoxCCS/rest/sfdc/api/v1/CTIConfig', endpoint1, 'Should use saved Convox URL with leading slash path');
-        Assert.areEqual('https://test.convox.com/ConVoxCCS/rest/sfdc/api/v1/CTIConfig', endpoint2, 'Should use saved Convox URL and normalize path without slash');
+        Assert.areEqual('callout:Convox_API_NC/ConVoxCCS/rest/sfdc/api/v1/CTIConfig', endpoint1, 'Callouts should use the Named Credential so each subscriber sets their own host');
+        Assert.areEqual('callout:Convox_API_NC/ConVoxCCS/rest/sfdc/api/v1/CTIConfig', endpoint2, 'Path without a leading slash should still use the Named Credential');
     }
 
     @isTest

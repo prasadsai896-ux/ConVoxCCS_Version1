@@ -65,10 +65,6 @@
         <name>ApexTrigger</name>
     </types>
     <types>
-        <members>sfdc</members>
-        <name>CspTrustedSite</name>
-    </types>
-    <types>
         <members>ConvoxCCS</members>
         <name>CustomApplication</name>
     </types>
@@ -290,10 +286,6 @@
         <members>Convox_User</members>
         <members>Convox_setup_page</members>
         <name>PermissionSet</name>
-    </types>
-    <types>
-        <members>sfdc_pd</members>
-        <name>RemoteSiteSetting</name>
     </types>
     <types>
         <members>SFDC_APP_CONVOX_LOGO</members>

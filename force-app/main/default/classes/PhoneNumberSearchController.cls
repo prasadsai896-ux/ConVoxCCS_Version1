@@ -7,11 +7,27 @@ public with sharing class PhoneNumberSearchController {
         
         // Format phone number to handle different formats
         String formattedPhone = formatPhoneNumber(phoneNumber);
-        
-        // Search in each object type in the order provided
-        for(String objType : objectTypes) {
-            List<SearchResult> objectResults = searchInObject(objType, formattedPhone);
-            if(!objectResults.isEmpty()) {
+        if (objectTypes == null || objectTypes.isEmpty()) {
+            return results;
+        }
+
+        // Query each object once, before the result loop. Lead, Account, and Opportunity
+        // cannot share one SOQL statement.
+        Set<String> requested = new Set<String>(objectTypes);
+        Map<String, List<SearchResult>> matchesByType = new Map<String, List<SearchResult>>();
+        if (requested.contains('Lead')) {
+            matchesByType.put('Lead', searchInObject('Lead', formattedPhone));
+        }
+        if (requested.contains('Account')) {
+            matchesByType.put('Account', searchInObject('Account', formattedPhone));
+        }
+        if (requested.contains('Opportunity')) {
+            matchesByType.put('Opportunity', searchInObject('Opportunity', formattedPhone));
+        }
+
+        for (String objType : objectTypes) {
+            List<SearchResult> objectResults = matchesByType.get(objType);
+            if (objectResults != null && !objectResults.isEmpty()) {
                 results.addAll(objectResults);
                 // If we found results in the first object type, return them
                 break;

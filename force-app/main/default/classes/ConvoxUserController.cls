@@ -10,7 +10,7 @@ public with sharing class ConvoxUserController {
 
     private static Boolean canQueryConvoxUserFieldsForSync() {
         Map<String, Schema.SObjectField> m = Schema.sObjectType.Convox_User__c.fields.getMap();
-        String[] f = new String[]{ 'Name', 'Convox_User_Id__c', 'Convox_Password__c', 'Active__c', 'Agent_Station__c', 'Allow_Hot_Transfer__c', 'CallRecordingEnable__c', 'Enable_AutoAnswer__c', 'Enable_Followups__c', 'Enable_Remote_Login__c', 'Enable_WebRTC_Phone__c', 'convox_access_token__c', 'salesforce_user__c' };
+        String[] f = new String[]{ 'Name', 'Convox_User_Id__c', 'Convox_Password__c', 'Active__c', 'Agent_Station__c', 'Allow_Hot_Transfer__c', 'CallRecordingEnable__c', 'Enable_AutoAnswer__c', 'Enable_Followups__c', 'Enable_Remote_Login__c', 'Enable_WebRTC_Phone__c', 'salesforce_user__c' };
         for (String fn : f) {
             Schema.SObjectField fieldToken = ConvoxSchemaUtil.token(m, fn);
             if (fieldToken == null || !fieldToken.getDescribe().isAccessible()) return false;
@@ -121,7 +121,7 @@ public with sharing class ConvoxUserController {
             // Decrypt password before storing in JSON (password will be used in async context)
             Map<String, Object> deleteData = new Map<String, Object>{
                 'userId' => record.Convox_User_Id__c,
-                'password' => decryptPasswordForUse(record.Convox_Password__c)
+                'password' => record.Convox_Password__c
             };
             deleteDataJsonList.add(JSON.serialize(deleteData));
         }
@@ -190,7 +190,7 @@ public with sharing class ConvoxUserController {
                 SELECT Id, Convox_User_Id__c, Name, Convox_Password__c, Active__c,
                        Agent_Station__c, Allow_Hot_Transfer__c, CallRecordingEnable__c,
                        Enable_AutoAnswer__c, Enable_Followups__c, Enable_Remote_Login__c,
-                       Enable_WebRTC_Phone__c, convox_access_token__c,
+                       Enable_WebRTC_Phone__c,
                        salesforce_user__r.Email
                 FROM Convox_User__c
                 WHERE Id IN :recordIds
@@ -347,7 +347,7 @@ public with sharing class ConvoxUserController {
                 SELECT Id, Convox_User_Id__c, Name, Convox_Password__c, Active__c,
                        Agent_Station__c, Allow_Hot_Transfer__c, CallRecordingEnable__c,
                        Enable_AutoAnswer__c, Enable_Followups__c, Enable_Remote_Login__c,
-                       Enable_WebRTC_Phone__c, convox_access_token__c,
+                       Enable_WebRTC_Phone__c,
                        salesforce_user__r.Email
                 FROM Convox_User__c
                 WHERE Id IN :recordIds
@@ -469,8 +469,14 @@ public with sharing class ConvoxUserController {
             if (String.isBlank(jsonData)) continue;
             Map<String, Object> deleteData = (Map<String, Object>)JSON.deserializeUntyped(jsonData);
             String userId = (String)deleteData.get('userId');
-            String password = (String)deleteData.get('password');
-            if (isTestMode('DELETE_BLANK_USER_OR_PASSWORD') || String.isBlank(userId) || password == null) {
+            String storedPassword = (String)deleteData.get('password');
+            if (isTestMode('DELETE_BLANK_USER_OR_PASSWORD') || String.isBlank(userId) || storedPassword == null) {
+                continue;
+            }
+            String password;
+            try {
+                password = decryptPasswordForUse(storedPassword);
+            } catch (Exception decryptError) {
                 continue;
             }
             Map<String, Object> payload = new Map<String, Object>{

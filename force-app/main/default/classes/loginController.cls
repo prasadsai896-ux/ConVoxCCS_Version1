@@ -205,6 +205,20 @@ public with sharing class loginController {
         }
     }
 
+    private static String readOwnAccessToken(Id convoxUserId) {
+        if (convoxUserId == null) {
+            return null;
+        }
+        List<Convox_User__c> owned = [
+            SELECT Convox_Access_Token__c
+            FROM Convox_User__c
+            WHERE Id = :convoxUserId
+            AND salesforce_user__c = :UserInfo.getUserId()
+            LIMIT 1
+        ];
+        return owned.isEmpty() ? null : owned[0].Convox_Access_Token__c;
+    }
+
     private static String handleSuccessfulLogin(
         Map<String, Object> responseBody,
         Convox_User__c userRecord,
@@ -294,20 +308,20 @@ public with sharing class loginController {
                 throw new AuraHandledException('Convox User record not found');
             }
             if (!Schema.sObjectType.Convox_User__c.isAccessible()
-                || !Schema.sObjectType.Convox_User__c.fields.Convox_Password__c.isAccessible()
-                || !Schema.sObjectType.Convox_User__c.fields.Convox_Access_Token__c.isAccessible()) {
+                || !Schema.sObjectType.Convox_User__c.fields.Convox_Password__c.isAccessible()) {
                 throw new AuraHandledException('Insufficient field-level security for Convox User');
             }
             Convox_User__c userRecord = [
                SELECT Id, Name, Agent_Station__c, Convox_User_Id__c,
                       Convox_Password__c, single_sign_on__c,
-                      Enable_WebRTC_Phone__c, Convox_Access_Token__c,
+                      Enable_WebRTC_Phone__c,
                       salesforce_user__r.Email
                FROM Convox_User__c
                WHERE Id = :visibleUsers[0].Id
                WITH USER_MODE
                LIMIT 1
             ];
+            userRecord.Convox_Access_Token__c = readOwnAccessToken(userRecord.Id);
             
             if (isTestFailureMode('AUTO_LOGIN_USER_NOT_FOUND') || userRecord == null) {
                 throw new AuraHandledException('Convox User record not found');
@@ -362,18 +376,18 @@ public with sharing class loginController {
                 throw new AuraHandledException('Invalid username or password');
             }
             if (!Schema.sObjectType.Convox_User__c.isAccessible()
-                || !Schema.sObjectType.Convox_User__c.fields.Convox_Password__c.isAccessible()
-                || !Schema.sObjectType.Convox_User__c.fields.Convox_Access_Token__c.isAccessible()) {
+                || !Schema.sObjectType.Convox_User__c.fields.Convox_Password__c.isAccessible()) {
                 throw new AuraHandledException('Insufficient field-level security for Convox User');
             }
             List<Convox_User__c> userList = [
-               SELECT Id, Name, Convox_User_Id__c, Agent_Station__c, Convox_Password__c, single_sign_on__c, Enable_WebRTC_Phone__c, Convox_Access_Token__c, salesforce_user__r.Email
+               SELECT Id, Name, Convox_User_Id__c, Agent_Station__c, Convox_Password__c, single_sign_on__c, Enable_WebRTC_Phone__c, salesforce_user__r.Email
                FROM Convox_User__c
                WHERE Id = :visibleUsers[0].Id
                WITH USER_MODE
                LIMIT 1
             ];
             Convox_User__c userRecord = userList[0];
+            userRecord.Convox_Access_Token__c = readOwnAccessToken(userRecord.Id);
             if (isTestFailureMode('LOGIN_JUNCTION_FIELD_FAIL') ||
                 !Schema.sObjectType.junction_user_process__c.isAccessible() ||
                 !allFieldsAccessible(new List<Schema.DescribeFieldResult>{
