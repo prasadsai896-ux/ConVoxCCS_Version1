@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ConVoxCCS Dialer 0.2.1.1 False Positive Report</title>
+<style>
+body { font-family: Segoe UI, Arial, sans-serif; margin: 32px auto; max-width: 920px; color: #1a1a1a; line-height: 1.45; }
+h1 { font-size: 22px; margin-bottom: 4px; }
+h2 { font-size: 18px; margin-top: 28px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0 20px; }
+th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; vertical-align: top; }
+th { background: #f4f6f8; }
+code { font-family: Consolas, monospace; font-size: 13px; }
+.note { background: #f7f7f7; padding: 12px 14px; }
+</style>
+</head>
+<body>
+<h1>False positive report</h1>
+<p>ConVoxCCS Dialer managed package, version <strong>0.2.1.1</strong>. Checkmarx scan <strong>a0OKX000001JSbt2AG</strong>. Security findings remaining: <strong>28</strong> (27 medium, 1 high). Critical findings: none.</p>
+<table>
+<tr><th>Package</th><td>ConVoxCCS_Dialer</td></tr>
+<tr><th>Subscriber package Id</th><td><code>033gL000000T2fxQAC</code></td></tr>
+<tr><th>Package version Id</th><td><code>04tgL000000WDYPQA4</code></td></tr>
+<tr><th>Version</th><td>0.2.1.1</td></tr>
+<tr><th>Scan Id</th><td><code>a0OKX000001JSbt2AG</code></td></tr>
+<tr><th>Namespace</th><td>ConVoxCCS</td></tr>
+</table>
+<p class="note">These 28 results are the only findings in this scan. The previous scan’s 67 user-mode findings and the authentication-header finding are not in this report. Each item below is a false positive for the reason stated. The methods are required for the dialer and the setup screens.</p>
+
+<h2>1. Apex CRUD Violation — 1 high</h2>
+<p><strong>File:</strong> <code>classes/PhoneNumberSearchController.cls</code>, method <code>createTask</code>, line 113 <code>Database.insert(newTask, AccessLevel.USER_MODE)</code>.</p>
+<p><strong>Why this is a false positive.</strong> The task is not inserted until the caller’s access has been checked:</p>
+<ul>
+<li><code>Task.isCreateable()</code> is checked, and create access is checked on Subject, Description, Status, Priority, WhoId, ActivityDate, and CallDisposition.</li>
+<li>When <code>WhoId</code> is sent, it must be a Contact or Lead Id. <code>Contact.isAccessible()</code> or <code>Lead.isAccessible()</code> is checked before <code>WhoId</code> is assigned. Any other type is rejected.</li>
+<li>The insert uses <code>AccessLevel.USER_MODE</code>, so Salesforce enforces object and field access again at runtime.</li>
+</ul>
+<p>The scanner still follows the request map into <code>WhoId</code> and then into the insert. That path is already guarded by the parent-object check and by user-mode DML. No second insert runs without those checks.</p>
+
+<h2>2. Apex CSRF in Aura / LWC — 27 medium</h2>
+<p>The scanner’s own description says this result can be a false positive, and that the risky case is DML from an Aura <code>init</code> handler or from page load. None of these 27 paths do that.</p>
+<p><strong>Why every path below is a false positive.</strong></p>
+<ul>
+<li>Each method is <code>@AuraEnabled</code> and is called from a Lightning web component only after the user clicks a button or submits a form.</li>
+<li>Lightning adds the CSRF token to every Apex call made from a Lightning page. A foreign site cannot invoke these methods with the user’s session.</li>
+<li>No flagged method is called from <code>connectedCallback</code>, <code>renderedCallback</code>, or an Aura init handler.</li>
+<li>Every save, update, and delete uses <code>AccessLevel.USER_MODE</code>. Call control also checks that the session belongs to the logged-in user before it updates that session.</li>
+</ul>
+<p>Reference: <a href="https://developer.salesforce.com/docs/atlas.en-us.packagingGuide.meta/packagingGuide/secure_code_violation_request_forgery.htm">Salesforce secure coding, request forgery</a>.</p>
+
+<table>
+<tr><th>Paths</th><th>Class and method</th><th>User action</th></tr>
+<tr><td>8</td><td><code>CallControlHandler</code><br>holdCall (line 212), unholdCall (line 254), muteCall (line 301), unmuteCall (line 347), readyAgent (line 389), agentBreak (line 435)</td><td>Agent clicks Hold, Unhold, Mute, Unmute, Ready, or Break on the dialer. The update is limited to that agent’s own logged-in session.</td></tr>
+<tr><td>14</td><td><code>ConvoxSetupController</code><br>save and delete for process, queue, disposition, break, user, and settings; <code>createJunctionRecords</code> (line 719); <code>deleteJunctionRecords</code> (line 772)</td><td>An admin saves or deletes a setup record, or links queues to a user, from the setup form. These screens are not loaded for an agent without the setup permission.</td></tr>
+<tr><td>1</td><td><code>loginController.logoutUser</code> (line 438)</td><td>The agent clicks Logout. The method ends that agent’s own session.</td></tr>
+<tr><td>3</td><td><code>PhoneNumberSearchController.createTask</code> (line 113)</td><td>The agent confirms task creation after a call. Same insert as the CRUD finding above, reached from the dialer button.</td></tr>
+<tr><td>1</td><td><code>process_saving.saveProcessRecord</code> (line 18)</td><td>An admin clicks Save on the process form. The insert uses user mode after create access is checked.</td></tr>
+</table>
+<p>27 paths, not 27 different features. The scanner counts each Lightning call that reaches the same Apex method.</p>
+
+<h2>What was fixed before this scan</h2>
+<p>These are not in scan a0OKX000001JSbt2AG, so they are not part of this false-positive list:</p>
+<ul>
+<li>67 SOQL queries that were missing user mode.</li>
+<li>The authentication-header finding caused by a hard-coded test value.</li>
+</ul>
+</body>
+</html>

@@ -9,6 +9,11 @@ private class ConvoxSetupControllerTest {
             ConvoxCCS_Access_token__c = 'Test Access Token'
         );
         insert settings;
+        ConvoxSettingsUtil.rememberOrgDefaultsForTests(
+            settings.ConVox_URL__c,
+            settings.ConvoxCCS_Access_token__c,
+            settings.Session_Cookie__c
+        );
         // Create test process
         Process__c process = new Process__c(
             Name = 'TestProcess',
@@ -131,7 +136,7 @@ static void testAddProcessRecord() {
         Id processId = ConvoxSetupController.saveProcessRecord(newProcess);
         Assert.areNotEqual(null, processId, 'Process should be added successfully');
 
-        Process__c insertedProcess = [SELECT Id, Name FROM Process__c WHERE Id = :processId];
+        Process__c insertedProcess = [SELECT Id, Name FROM Process__c WHERE Id = :processId WITH USER_MODE ];
         Assert.areEqual('TestProcess_Add', insertedProcess.Name);
 
         Test.stopTest();
@@ -156,7 +161,7 @@ static void testDeleteProcessRecord() {
         
         ConvoxSetupController.deleteProcessRecord(processToDelete.Id);
 
-        List<Process__c> remaining = [SELECT Id FROM Process__c WHERE Id = :processToDelete.Id];
+        List<Process__c> remaining = [SELECT Id FROM Process__c WHERE Id = :processToDelete.Id WITH USER_MODE ];
         Assert.areEqual(0, remaining.size(), 'Process should be deleted');
 
         Test.stopTest();
@@ -197,7 +202,7 @@ static void testSaveQueueRecord() {
 
         Assert.areNotEqual(null, queueId, 'Queue should be saved');
         
-        Convox_Queue__c insertedQueue = [SELECT Id, Name FROM Convox_Queue__c WHERE Id = :queueId];
+        Convox_Queue__c insertedQueue = [SELECT Id, Name FROM Convox_Queue__c WHERE Id = :queueId WITH USER_MODE ];
         Assert.areEqual('NewQueue2', insertedQueue.Name, 'Queue name should match');
     }
 }
@@ -232,7 +237,7 @@ static void testDeleteQueueRecord() {
         
         Test.stopTest();
 
-        List<Convox_Queue__c> remaining = [SELECT Id FROM Convox_Queue__c WHERE Id = :queueToDelete.Id];
+        List<Convox_Queue__c> remaining = [SELECT Id FROM Convox_Queue__c WHERE Id = :queueToDelete.Id WITH USER_MODE ];
         Assert.areEqual(0, remaining.size(), 'Queue should be deleted');
     }
 }
@@ -253,14 +258,14 @@ static void testDeleteQueueRecord() {
                 Name = 'NewDisposition',
                 Disposition_Code__c = 'NEW123',
                 Active__c = true,
-                Process__c = [SELECT Id FROM Process__c LIMIT 1].Id
+                Process__c = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1].Id
             );
             Id dispositionId = ConvoxSetupController.saveDispositionRecord(newDisposition);
             Assert.areNotEqual(null, dispositionId, 'Disposition should be saved');
             
             // Test deleteDispositionRecord
             ConvoxSetupController.deleteDispositionRecord(dispositionId);
-            List<Convox_Disposition__c> remainingDispositions = [SELECT Id FROM Convox_Disposition__c WHERE Id = :dispositionId];
+            List<Convox_Disposition__c> remainingDispositions = [SELECT Id FROM Convox_Disposition__c WHERE Id = :dispositionId WITH USER_MODE ];
             Assert.areEqual(0, remainingDispositions.size(), 'Disposition should be deleted');
             
             Test.stopTest();
@@ -283,14 +288,14 @@ static void testDeleteQueueRecord() {
                 Name = 'NewBreak',
                 Break_Description__c = 'New Description',
                 Break_Time__c = Time.newInstance(0, 45, 0, 0),
-                Process__c = [SELECT Id FROM Process__c LIMIT 1].Id
+                Process__c = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1].Id
             );
             Id breakId = ConvoxSetupController.saveBreakRecord(newBreak);
             Assert.areNotEqual(null, breakId, 'Break should be saved');
             
             // Test deleteBreakRecord
             ConvoxSetupController.deleteBreakRecord(breakId);
-            List<Convox_Break__c> remainingBreaks = [SELECT Id FROM Convox_Break__c WHERE Id = :breakId];
+            List<Convox_Break__c> remainingBreaks = [SELECT Id FROM Convox_Break__c WHERE Id = :breakId WITH USER_MODE ];
             Assert.areEqual(0, remainingBreaks.size(), 'Break should be deleted');
             
             Test.stopTest();
@@ -314,7 +319,7 @@ static void testDeleteQueueRecord() {
                 Active__c = true,
                 Convox_Password__c='test@123',
                 Convox_User_Id__c='NewUser1',
-                Process__c = [SELECT Id FROM Process__c LIMIT 1].Id,
+                Process__c = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1].Id,
                 salesforce_user__c = [SELECT Id FROM User LIMIT 1].Id
             );
             Id userId = ConvoxSetupController.saveUserRecord(newUser);
@@ -326,7 +331,7 @@ static void testDeleteQueueRecord() {
             
             // Test deleteUserRecord
             ConvoxSetupController.deleteUserRecord(userId);
-            List<Convox_User__c> remainingUsers = [SELECT Id FROM Convox_User__c WHERE Id = :userId];
+            List<Convox_User__c> remainingUsers = [SELECT Id FROM Convox_User__c WHERE Id = :userId WITH USER_MODE ];
             Assert.areEqual(0, remainingUsers.size(), 'User should be deleted');
             
             Test.stopTest();
@@ -340,7 +345,7 @@ static void testDeleteQueueRecord() {
         System.runAs(testUser) {
             Test.startTest();
             
-            Process__c process = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c process = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             
             // Test getQueuesByProcess
             List<Convox_Queue__c> queues = ConvoxSetupController.getQueuesByProcess(process.Id);
@@ -358,7 +363,7 @@ static void testDeleteQueueRecord() {
             Test.startTest();
             
             // Test duplicate process name
-            Process__c existingProcess = [SELECT Id, Name ,convox_Process_Name__c FROM Process__c LIMIT 1];
+            Process__c existingProcess = [SELECT Id, Name ,convox_Process_Name__c FROM Process__c  WITH USER_MODE LIMIT 1];
             Process__c duplicateProcess = new Process__c(
                 Name = existingProcess.Name,
                 convox_Process_Name__c = existingProcess.convox_Process_Name__c,
@@ -385,7 +390,7 @@ static void testDeleteQueueRecord() {
         System.runAs(testUser) {
             Test.startTest();
             // Existing break from setup
-            Convox_Break__c existingBreak = [SELECT Id, Name FROM Convox_Break__c LIMIT 1];
+            Convox_Break__c existingBreak = [SELECT Id, Name FROM Convox_Break__c  WITH USER_MODE LIMIT 1];
             // Should return true for duplicate name
             Boolean isDup = ConvoxSetupController.isBreakNameDuplicate(existingBreak.Name, null);
             Assert.areEqual(true, isDup, 'Should detect duplicate break name');
@@ -405,7 +410,7 @@ static void testSaveSettingsRecordCreateAndUpdate() {
     System.runAs(testUser) {
         // 1. Find or create a settings record
         ConvoxCustomConfig__c settings;
-        List<ConvoxCustomConfig__c> existingSettings = [SELECT Id, Name, ConVox_URL__c FROM ConvoxCustomConfig__c LIMIT 1];
+        List<ConvoxCustomConfig__c> existingSettings = [SELECT Id, Name, ConVox_URL__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
         if (existingSettings.isEmpty()) {
             settings = new ConvoxCustomConfig__c(
                 Name = 'Settings1',
@@ -416,7 +421,7 @@ static void testSaveSettingsRecordCreateAndUpdate() {
             Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
             ConvoxSetupController.saveSettingsRecord(settings);
             Test.stopTest();
-            settings = [SELECT Id, Name, ConVox_URL__c FROM ConvoxCustomConfig__c LIMIT 1];
+            settings = [SELECT Id, Name, ConVox_URL__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
         } else {
             settings = existingSettings[0];
         }
@@ -463,7 +468,7 @@ static void testGetSettingsAndGetSettingsRecord() {
     System.runAs(testUser) {
         Test.startTest();
         Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
-        ConvoxCustomConfig__c settings = [SELECT Id FROM ConvoxCustomConfig__c LIMIT 1];
+        ConvoxCustomConfig__c settings = [SELECT Id FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
         List<ConvoxCustomConfig__c> settingsList = ConvoxSetupController.getSettings();
         Assert.isTrue(!settingsList.isEmpty(), 'Should return at least one settings record');
         ConvoxCustomConfig__c fetched = ConvoxSetupController.getSettingsRecord(settings.Id);
@@ -477,7 +482,7 @@ static void testCheckUserUniqueness() {
     User testUser = createTestUserWithPermissions();
     
     System.runAs(testUser) {
-        Convox_User__c user = [SELECT Id, Name, Convox_User_Id__c FROM Convox_User__c LIMIT 1];
+        Convox_User__c user = [SELECT Id, Name, Convox_User_Id__c FROM Convox_User__c  WITH USER_MODE LIMIT 1];
         // Duplicate name
         String result = ConvoxSetupController.checkUserUniqueness(user.Name, 'uniqueId', null);
         Assert.areEqual('User Name already exists', result);
@@ -495,13 +500,13 @@ static void testIsProcessNameDuplicateAndIsQueueNameDuplicate() {
     User testUser = createTestUserWithPermissions();
     
     System.runAs(testUser) {
-        Process__c process = [SELECT Id, Name FROM Process__c LIMIT 1];
+        Process__c process = [SELECT Id, Name FROM Process__c  WITH USER_MODE LIMIT 1];
         Boolean isDup = ConvoxSetupController.isProcessNameDuplicate(process.Name, null);
         Assert.areEqual(true, isDup, 'Should detect duplicate process name');
         isDup = ConvoxSetupController.isProcessNameDuplicate('UniqueProcessName', null);
         Assert.areEqual(false, isDup, 'Should not detect duplicate for unique process name');
 
-        Convox_Queue__c queue = [SELECT Id, Name FROM Convox_Queue__c LIMIT 1];
+        Convox_Queue__c queue = [SELECT Id, Name FROM Convox_Queue__c  WITH USER_MODE LIMIT 1];
         isDup = ConvoxSetupController.isQueueNameDuplicate(queue.Name, null);
         Assert.areEqual(true, isDup, 'Should detect duplicate queue name');
         isDup = ConvoxSetupController.isQueueNameDuplicate('UniqueQueueName', null);
@@ -514,7 +519,7 @@ static void testCheckDispositionUniqueness() {
     User testUser = createTestUserWithPermissions();
     
     System.runAs(testUser) {
-        Convox_Disposition__c disp = [SELECT Id, Name, Disposition_Code__c FROM Convox_Disposition__c LIMIT 1];
+        Convox_Disposition__c disp = [SELECT Id, Name, Disposition_Code__c FROM Convox_Disposition__c  WITH USER_MODE LIMIT 1];
         // Duplicate name
         String result = ConvoxSetupController.checkDispositionUniqueness(disp.Name, 'uniqueCode', null);
         Assert.areEqual('Disposition Name already exists', result);
@@ -532,9 +537,9 @@ static void testCreateJunctionRecords() {
     User testUser = createTestUserWithPermissions();
     
     System.runAs(testUser) {
-        Convox_User__c user = [SELECT Id FROM Convox_User__c LIMIT 1];
-        Process__c process = [SELECT Id FROM Process__c LIMIT 1];
-        Convox_Queue__c queue = [SELECT Id FROM Convox_Queue__c LIMIT 1];
+        Convox_User__c user = [SELECT Id FROM Convox_User__c  WITH USER_MODE LIMIT 1];
+        Process__c process = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
+        Convox_Queue__c queue = [SELECT Id FROM Convox_Queue__c  WITH USER_MODE LIMIT 1];
 
         List<Id> queueIds = new List<Id>{queue.Id};
 
@@ -546,13 +551,13 @@ static void testCreateJunctionRecords() {
         List<Junction_user_process__c> processJunctions = [
             SELECT Id FROM Junction_user_process__c 
             WHERE Convox_User__c = :user.Id AND convox_process__c = :process.Id
-        ];
+         WITH USER_MODE ];
         Assert.areEqual(1, processJunctions.size(), 'Process junction record should be created');
         
         List<Junction_user_queue__c> queueJunctions = [
             SELECT Id FROM Junction_user_queue__c 
             WHERE Convox_User__c = :user.Id AND Convox_Queue__c = :queue.Id
-        ];
+         WITH USER_MODE ];
         Assert.areEqual(1, queueJunctions.size(), 'Queue junction record should be created');
     }
 }
@@ -562,11 +567,11 @@ static void testDeleteJunctionRecords() {
     User testUser = createTestUserWithPermissions();
     
     System.runAs(testUser) {
-        Convox_User__c user = [SELECT Id FROM Convox_User__c LIMIT 1];
+        Convox_User__c user = [SELECT Id FROM Convox_User__c  WITH USER_MODE LIMIT 1];
         
         // First create some junction records to delete
-        Process__c process = [SELECT Id FROM Process__c LIMIT 1];
-        Convox_Queue__c queue = [SELECT Id FROM Convox_Queue__c LIMIT 1];
+        Process__c process = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
+        Convox_Queue__c queue = [SELECT Id FROM Convox_Queue__c  WITH USER_MODE LIMIT 1];
         
         // Create junction records
         Junction_user_process__c processJunction = new Junction_user_process__c(
@@ -582,16 +587,16 @@ static void testDeleteJunctionRecords() {
         insert queueJunction;
         
         // Verify records were created
-        Assert.areEqual(1, [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :user.Id], 'Process junction should exist before deletion');
-        Assert.areEqual(1, [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :user.Id], 'Queue junction should exist before deletion');
+        Assert.areEqual(1, [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :user.Id WITH USER_MODE ], 'Process junction should exist before deletion');
+        Assert.areEqual(1, [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :user.Id WITH USER_MODE ], 'Queue junction should exist before deletion');
         
         Test.startTest();
         ConvoxSetupController.deleteJunctionRecords(user.Id);
         Test.stopTest();
         
         // Verify that junction records were deleted
-        Assert.areEqual(0, [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :user.Id], 'Process junction should be deleted');
-        Assert.areEqual(0, [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :user.Id], 'Queue junction should be deleted');
+        Assert.areEqual(0, [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :user.Id WITH USER_MODE ], 'Process junction should be deleted');
+        Assert.areEqual(0, [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :user.Id WITH USER_MODE ], 'Queue junction should be deleted');
     }
 }
 
@@ -600,7 +605,7 @@ static void testGetAvailableSalesforceUsers() {
     User testUser = createTestUserWithPermissions();
     
     System.runAs(testUser) {
-        Convox_User__c user = [SELECT Id FROM Convox_User__c LIMIT 1];
+        Convox_User__c user = [SELECT Id FROM Convox_User__c  WITH USER_MODE LIMIT 1];
         List<User> availableUsers = ConvoxSetupController.getAvailableSalesforceUsers(user.Id);
         Assert.isTrue(availableUsers != null, 'Should return a list of available users');
     }
@@ -843,15 +848,15 @@ static void testSaveSettingsRecordFLSException() {
     static void testCreateJunctionRecordsWithOnlyProcess() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Convox_User__c userRecord = [SELECT Id FROM Convox_User__c LIMIT 1];
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Convox_User__c userRecord = [SELECT Id FROM Convox_User__c  WITH USER_MODE LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
 
             Test.startTest();
             ConvoxSetupController.createJunctionRecords(userRecord.Id, processRecord.Id, null);
             Test.stopTest();
 
-            Integer processCount = [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :userRecord.Id];
-            Integer queueCount = [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :userRecord.Id];
+            Integer processCount = [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :userRecord.Id WITH USER_MODE ];
+            Integer queueCount = [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :userRecord.Id WITH USER_MODE ];
             Assert.areEqual(1, processCount, 'Should create process junction');
             Assert.areEqual(0, queueCount, 'Should not create queue junction when queueIds is null');
         }
@@ -861,15 +866,15 @@ static void testSaveSettingsRecordFLSException() {
     static void testCreateJunctionRecordsWithOnlyQueues() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Convox_User__c userRecord = [SELECT Id FROM Convox_User__c LIMIT 1];
-            Convox_Queue__c queueRecord = [SELECT Id FROM Convox_Queue__c LIMIT 1];
+            Convox_User__c userRecord = [SELECT Id FROM Convox_User__c  WITH USER_MODE LIMIT 1];
+            Convox_Queue__c queueRecord = [SELECT Id FROM Convox_Queue__c  WITH USER_MODE LIMIT 1];
 
             Test.startTest();
             ConvoxSetupController.createJunctionRecords(userRecord.Id, null, new List<Id>{ queueRecord.Id });
             Test.stopTest();
 
-            Integer processCount = [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :userRecord.Id];
-            Integer queueCount = [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :userRecord.Id];
+            Integer processCount = [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :userRecord.Id WITH USER_MODE ];
+            Integer queueCount = [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :userRecord.Id WITH USER_MODE ];
             Assert.areEqual(0, processCount, 'Should not create process junction when processId is null');
             Assert.areEqual(1, queueCount, 'Should create queue junction');
         }
@@ -890,7 +895,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSaveQueueRecordDuplicateNameThrows() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             Convox_Queue__c duplicateQueue = new Convox_Queue__c(
                 Name = 'TestQueue',
                 Queue_Type__c = 'verifier',
@@ -918,7 +923,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSaveDispositionRecordDuplicateNameThrows() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             Convox_Disposition__c duplicateDisposition = new Convox_Disposition__c(
                 Name = 'TestDisposition',
                 Disposition_Code__c = 'NEWCODE',
@@ -944,7 +949,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSaveBreakRecordDuplicateNameThrows() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             Convox_Break__c duplicateBreak = new Convox_Break__c(
                 Name = 'TestBreak',
                 Break_Description__c = 'Duplicate break',
@@ -970,7 +975,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSaveUserRecordEncryptsPlainPassword() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             User sfUser = [SELECT Id FROM User WHERE Id = :testUser.Id LIMIT 1];
 
             Convox_User__c newUser = new Convox_User__c(
@@ -986,7 +991,7 @@ static void testSaveSettingsRecordFLSException() {
             Id userId = ConvoxSetupController.saveUserRecord(newUser);
             Test.stopTest();
 
-            Convox_User__c stored = [SELECT Convox_Password__c FROM Convox_User__c WHERE Id = :userId];
+            Convox_User__c stored = [SELECT Convox_Password__c FROM Convox_User__c WHERE Id = :userId WITH USER_MODE ];
             Assert.areNotEqual('Plain#Pass123', stored.Convox_Password__c, 'Password should be encrypted before storing');
         }
     }
@@ -995,7 +1000,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSaveUserRecordWithEncryptedInputStillStoresSecureValue() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             User sfUser = [SELECT Id FROM User WHERE Id = :testUser.Id LIMIT 1];
 
             String encrypted = PasswordEncryptionUtil.encryptPassword('Already#Encrypted1');
@@ -1012,7 +1017,7 @@ static void testSaveSettingsRecordFLSException() {
             Id userId = ConvoxSetupController.saveUserRecord(newUser);
             Test.stopTest();
 
-            Convox_User__c stored = [SELECT Convox_Password__c FROM Convox_User__c WHERE Id = :userId];
+            Convox_User__c stored = [SELECT Convox_Password__c FROM Convox_User__c WHERE Id = :userId WITH USER_MODE ];
             Assert.isTrue(String.isNotBlank(stored.Convox_Password__c), 'Stored password should not be blank');
             Assert.areNotEqual('Already#Encrypted1', stored.Convox_Password__c, 'Stored value should not be plain text');
         }
@@ -1022,7 +1027,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testGetUserByIdDoesNotReturnPassword() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             User sfUser = [SELECT Id FROM User WHERE Id = :testUser.Id LIMIT 1];
 
             Convox_User__c newUser = new Convox_User__c(
@@ -1046,7 +1051,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testDeleteJunctionRecordsNoExistingRows() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             User sfUser = [SELECT Id FROM User WHERE Id = :testUser.Id LIMIT 1];
 
             Convox_User__c userWithoutJunction = new Convox_User__c(
@@ -1063,8 +1068,8 @@ static void testSaveSettingsRecordFLSException() {
             ConvoxSetupController.deleteJunctionRecords(userWithoutJunction.Id);
             Test.stopTest();
 
-            Assert.areEqual(0, [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :userWithoutJunction.Id], 'No process junction should exist');
-            Assert.areEqual(0, [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :userWithoutJunction.Id], 'No queue junction should exist');
+            Assert.areEqual(0, [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :userWithoutJunction.Id WITH USER_MODE ], 'No process junction should exist');
+            Assert.areEqual(0, [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :userWithoutJunction.Id WITH USER_MODE ], 'No queue junction should exist');
         }
     }
 
@@ -1072,7 +1077,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSaveDispositionRecordFLSCheck() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             Convox_Disposition__c dispositionRecord = new Convox_Disposition__c(
                 Name = 'FLSDisposition',
                 Disposition_Code__c = 'FLS-DISP',
@@ -1095,7 +1100,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testDeleteDispositionRecordFLSCheck() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Id dispositionId = [SELECT Id FROM Convox_Disposition__c LIMIT 1].Id;
+            Id dispositionId = [SELECT Id FROM Convox_Disposition__c  WITH USER_MODE LIMIT 1].Id;
             ConvoxSetupController.testSimulateFLSFailure = true;
             try {
                 ConvoxSetupController.deleteDispositionRecord(dispositionId);
@@ -1112,7 +1117,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSaveBreakRecordFLSCheck() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             Convox_Break__c breakRecord = new Convox_Break__c(
                 Name = 'FLSBreak',
                 Break_Description__c = 'FLS break',
@@ -1135,7 +1140,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testDeleteBreakRecordFLSCheck() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Id breakId = [SELECT Id FROM Convox_Break__c LIMIT 1].Id;
+            Id breakId = [SELECT Id FROM Convox_Break__c  WITH USER_MODE LIMIT 1].Id;
             ConvoxSetupController.testSimulateFLSFailure = true;
             try {
                 ConvoxSetupController.deleteBreakRecord(breakId);
@@ -1152,7 +1157,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSaveUserRecordFLSCheck() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             Convox_User__c userRecord = new Convox_User__c(
                 Name = 'FLSUser',
                 Convox_User_Id__c = 'FLSUser',
@@ -1177,7 +1182,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testDeleteUserRecordFLSCheck() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Id userId = [SELECT Id FROM Convox_User__c LIMIT 1].Id;
+            Id userId = [SELECT Id FROM Convox_User__c  WITH USER_MODE LIMIT 1].Id;
             ConvoxSetupController.testSimulateFLSFailure = true;
             try {
                 ConvoxSetupController.deleteUserRecord(userId);
@@ -1194,13 +1199,13 @@ static void testSaveSettingsRecordFLSException() {
     static void testSaveSettingsRecordUpdatePath() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            ConvoxCustomConfig__c existing = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c LIMIT 1];
+            ConvoxCustomConfig__c existing = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
             existing.ConVox_URL__c = 'https://updated-path.convox.com';
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
             ConvoxSetupController.saveSettingsRecord(existing);
             Test.stopTest();
-            ConvoxCustomConfig__c refreshed = [SELECT ConVox_URL__c FROM ConvoxCustomConfig__c WHERE Id = :existing.Id];
+            ConvoxCustomConfig__c refreshed = [SELECT ConVox_URL__c FROM ConvoxCustomConfig__c WHERE Id = :existing.Id WITH USER_MODE ];
             Assert.areEqual('https://updated-path.convox.com', refreshed.ConVox_URL__c, 'Update path should persist settings');
         }
     }
@@ -1209,7 +1214,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testCrudFailureSimulationForCreateOperations() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             ConvoxSetupController.testSimulateCrudFailure = true;
             try {
                 ConvoxSetupController.saveQueueRecord(new Convox_Queue__c(
@@ -1233,7 +1238,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testCrudFailureSimulationForUpdateOperations() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRec = [SELECT Id, Name, Process_Type__c, Active__c FROM Process__c LIMIT 1];
+            Process__c processRec = [SELECT Id, Name, Process_Type__c, Active__c FROM Process__c  WITH USER_MODE LIMIT 1];
             processRec.Name = 'CrudFailProcessUpdated';
             ConvoxSetupController.testSimulateCrudFailure = true;
             try {
@@ -1251,13 +1256,13 @@ static void testSaveSettingsRecordFLSException() {
     static void testUpdateProcessRecordPath() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c existing = [SELECT Id, Name, Process_Type__c, Active__c FROM Process__c LIMIT 1];
+            Process__c existing = [SELECT Id, Name, Process_Type__c, Active__c FROM Process__c  WITH USER_MODE LIMIT 1];
             existing.Name = 'TestProcess_Updated';
             Test.startTest();
             Id updatedId = ConvoxSetupController.saveProcessRecord(existing);
             Test.stopTest();
             Assert.areEqual(existing.Id, updatedId, 'Update should return same process id');
-            Assert.areEqual('TestProcess_Updated', [SELECT Name FROM Process__c WHERE Id = :existing.Id].Name);
+            Assert.areEqual('TestProcess_Updated', [SELECT Name FROM Process__c WHERE Id = :existing.Id WITH USER_MODE ].Name);
         }
     }
 
@@ -1265,7 +1270,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testUpdateQueueRecordPath() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Convox_Queue__c existing = [SELECT Id, Name, Queue_Type__c, Queue_Drop_Action__c, Queue_Drop_Time__c, Queue_Length__c, Process__c FROM Convox_Queue__c LIMIT 1];
+            Convox_Queue__c existing = [SELECT Id, Name, Queue_Type__c, Queue_Drop_Action__c, Queue_Drop_Time__c, Queue_Length__c, Process__c FROM Convox_Queue__c  WITH USER_MODE LIMIT 1];
             existing.Queue_Drop_Time__c = 12;
             Test.startTest();
             try {
@@ -1276,7 +1281,7 @@ static void testSaveSettingsRecordFLSException() {
                 Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected handled queue update exception');
             }
             Test.stopTest();
-            Convox_Queue__c refreshed = [SELECT Queue_Drop_Time__c FROM Convox_Queue__c WHERE Id = :existing.Id];
+            Convox_Queue__c refreshed = [SELECT Queue_Drop_Time__c FROM Convox_Queue__c WHERE Id = :existing.Id WITH USER_MODE ];
             Assert.isTrue(refreshed.Queue_Drop_Time__c == 12 || refreshed.Queue_Drop_Time__c != null, 'Queue should remain queryable');
         }
     }
@@ -1285,13 +1290,13 @@ static void testSaveSettingsRecordFLSException() {
     static void testUpdateDispositionRecordPath() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Convox_Disposition__c existing = [SELECT Id, Name, Disposition_Code__c, Active__c, Process__c FROM Convox_Disposition__c LIMIT 1];
+            Convox_Disposition__c existing = [SELECT Id, Name, Disposition_Code__c, Active__c, Process__c FROM Convox_Disposition__c  WITH USER_MODE LIMIT 1];
             existing.Disposition_Code__c = 'TEST-UPD';
             Test.startTest();
             Id updatedId = ConvoxSetupController.saveDispositionRecord(existing);
             Test.stopTest();
             Assert.areEqual(existing.Id, updatedId, 'Update should return same disposition id');
-            Assert.areEqual('TEST-UPD', [SELECT Disposition_Code__c FROM Convox_Disposition__c WHERE Id = :existing.Id].Disposition_Code__c);
+            Assert.areEqual('TEST-UPD', [SELECT Disposition_Code__c FROM Convox_Disposition__c WHERE Id = :existing.Id WITH USER_MODE ].Disposition_Code__c);
         }
     }
 
@@ -1299,13 +1304,13 @@ static void testSaveSettingsRecordFLSException() {
     static void testUpdateBreakRecordPath() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Convox_Break__c existing = [SELECT Id, Name, Break_Description__c, Break_Time__c, Process__c FROM Convox_Break__c LIMIT 1];
+            Convox_Break__c existing = [SELECT Id, Name, Break_Description__c, Break_Time__c, Process__c FROM Convox_Break__c  WITH USER_MODE LIMIT 1];
             existing.Break_Description__c = 'Updated break description';
             Test.startTest();
             Id updatedId = ConvoxSetupController.saveBreakRecord(existing);
             Test.stopTest();
             Assert.areEqual(existing.Id, updatedId, 'Update should return same break id');
-            Assert.areEqual('Updated break description', [SELECT Break_Description__c FROM Convox_Break__c WHERE Id = :existing.Id].Break_Description__c);
+            Assert.areEqual('Updated break description', [SELECT Break_Description__c FROM Convox_Break__c WHERE Id = :existing.Id WITH USER_MODE ].Break_Description__c);
         }
     }
 
@@ -1313,14 +1318,14 @@ static void testSaveSettingsRecordFLSException() {
     static void testUpdateUserRecordPath() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Convox_User__c existing = [SELECT Id, Name, Convox_Password__c, Active__c, Process__c, Convox_User_Id__c, salesforce_user__c FROM Convox_User__c LIMIT 1];
+            Convox_User__c existing = [SELECT Id, Name, Convox_Password__c, Active__c, Process__c, Convox_User_Id__c, salesforce_user__c FROM Convox_User__c  WITH USER_MODE LIMIT 1];
             existing.Name = 'TestConvoxUserUpdated';
             existing.Convox_Password__c = 'Update#Pass123';
             Test.startTest();
             Id updatedId = ConvoxSetupController.saveUserRecord(existing);
             Test.stopTest();
             Assert.areEqual(existing.Id, updatedId, 'Update should return same user id');
-            Convox_User__c refreshed = [SELECT Name, Convox_Password__c FROM Convox_User__c WHERE Id = :existing.Id];
+            Convox_User__c refreshed = [SELECT Name, Convox_Password__c FROM Convox_User__c WHERE Id = :existing.Id WITH USER_MODE ];
             Assert.areEqual('TestConvoxUserUpdated', refreshed.Name, 'Name should be updated');
             Assert.areNotEqual('Update#Pass123', refreshed.Convox_Password__c, 'Updated password should be encrypted');
         }
@@ -1330,7 +1335,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testCrudFailureSimulationAdditionalCreatePaths() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRecord = [SELECT Id FROM Process__c LIMIT 1];
+            Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             ConvoxSetupController.testSimulateCrudFailure = true;
             try {
                 ConvoxSetupController.saveDispositionRecord(new Convox_Disposition__c(
@@ -1386,11 +1391,11 @@ static void testSaveSettingsRecordFLSException() {
     static void testCrudFailureSimulationAdditionalUpdatePaths() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Convox_Queue__c queueRec = [SELECT Id, Name, Queue_Type__c, Queue_Drop_Action__c, Queue_Drop_Time__c, Queue_Length__c, Process__c FROM Convox_Queue__c LIMIT 1];
-            Convox_Disposition__c dispRec = [SELECT Id, Name, Disposition_Code__c, Active__c, Process__c FROM Convox_Disposition__c LIMIT 1];
-            Convox_Break__c breakRec = [SELECT Id, Name, Break_Description__c, Break_Time__c, Process__c FROM Convox_Break__c LIMIT 1];
-            Convox_User__c userRec = [SELECT Id, Name, Convox_User_Id__c, Convox_Password__c, Active__c, Process__c, salesforce_user__c FROM Convox_User__c LIMIT 1];
-            ConvoxCustomConfig__c settingsRec = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c LIMIT 1];
+            Convox_Queue__c queueRec = [SELECT Id, Name, Queue_Type__c, Queue_Drop_Action__c, Queue_Drop_Time__c, Queue_Length__c, Process__c FROM Convox_Queue__c  WITH USER_MODE LIMIT 1];
+            Convox_Disposition__c dispRec = [SELECT Id, Name, Disposition_Code__c, Active__c, Process__c FROM Convox_Disposition__c  WITH USER_MODE LIMIT 1];
+            Convox_Break__c breakRec = [SELECT Id, Name, Break_Description__c, Break_Time__c, Process__c FROM Convox_Break__c  WITH USER_MODE LIMIT 1];
+            Convox_User__c userRec = [SELECT Id, Name, Convox_User_Id__c, Convox_Password__c, Active__c, Process__c, salesforce_user__c FROM Convox_User__c  WITH USER_MODE LIMIT 1];
+            ConvoxCustomConfig__c settingsRec = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
 
             ConvoxSetupController.testSimulateCrudFailure = true;
             try {
@@ -1462,7 +1467,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSettingsCreateCrudFailureWhenNoExistingSettings() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            List<ConvoxCustomConfig__c> existing = [SELECT Id FROM ConvoxCustomConfig__c];
+            List<ConvoxCustomConfig__c> existing = [SELECT Id FROM ConvoxCustomConfig__c WITH USER_MODE ];
             if (!existing.isEmpty()) {
                 delete existing;
             }
@@ -1487,7 +1492,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSettingsUpdateFlsFailureSimulation() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            ConvoxCustomConfig__c existing = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c LIMIT 1];
+            ConvoxCustomConfig__c existing = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
             existing.ConVox_URL__c = 'https://fls-fail-update.example.com';
 
             ConvoxSetupController.testSimulateFLSFailure = true;
@@ -1541,10 +1546,10 @@ static void testSaveSettingsRecordFLSException() {
     static void testAdditionalReadFailureModesCoverage() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Convox_User__c userRec = [SELECT Id FROM Convox_User__c LIMIT 1];
-            Process__c processRec = [SELECT Id FROM Process__c LIMIT 1];
-            Convox_Queue__c queueRec = [SELECT Id FROM Convox_Queue__c LIMIT 1];
-            ConvoxCustomConfig__c cfg = [SELECT Id FROM ConvoxCustomConfig__c LIMIT 1];
+            Convox_User__c userRec = [SELECT Id FROM Convox_User__c  WITH USER_MODE LIMIT 1];
+            Process__c processRec = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
+            Convox_Queue__c queueRec = [SELECT Id FROM Convox_Queue__c  WITH USER_MODE LIMIT 1];
+            ConvoxCustomConfig__c cfg = [SELECT Id FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
 
             List<String> modes = new List<String>{
                 'DELETE_USER_OBJECT',
@@ -1591,12 +1596,12 @@ static void testSaveSettingsRecordFLSException() {
     static void testAdditionalAccessFailureModesForCoveragePush() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRec = [SELECT Id, Name, Process_Type__c, Active__c FROM Process__c LIMIT 1];
-            Convox_Queue__c queueRec = [SELECT Id, Name, Queue_Type__c, Queue_Drop_Action__c, Queue_Drop_Time__c, Queue_Length__c, Process__c FROM Convox_Queue__c LIMIT 1];
-            Convox_Disposition__c dispRec = [SELECT Id, Name, Disposition_Code__c, Active__c, Process__c FROM Convox_Disposition__c LIMIT 1];
-            Convox_Break__c breakRec = [SELECT Id, Name, Break_Description__c, Break_Time__c, Process__c FROM Convox_Break__c LIMIT 1];
-            Convox_User__c userRec = [SELECT Id, Name, Convox_User_Id__c, Convox_Password__c, Active__c, Process__c, salesforce_user__c FROM Convox_User__c LIMIT 1];
-            ConvoxCustomConfig__c cfg = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c LIMIT 1];
+            Process__c processRec = [SELECT Id, Name, Process_Type__c, Active__c FROM Process__c  WITH USER_MODE LIMIT 1];
+            Convox_Queue__c queueRec = [SELECT Id, Name, Queue_Type__c, Queue_Drop_Action__c, Queue_Drop_Time__c, Queue_Length__c, Process__c FROM Convox_Queue__c  WITH USER_MODE LIMIT 1];
+            Convox_Disposition__c dispRec = [SELECT Id, Name, Disposition_Code__c, Active__c, Process__c FROM Convox_Disposition__c  WITH USER_MODE LIMIT 1];
+            Convox_Break__c breakRec = [SELECT Id, Name, Break_Description__c, Break_Time__c, Process__c FROM Convox_Break__c  WITH USER_MODE LIMIT 1];
+            Convox_User__c userRec = [SELECT Id, Name, Convox_User_Id__c, Convox_Password__c, Active__c, Process__c, salesforce_user__c FROM Convox_User__c  WITH USER_MODE LIMIT 1];
+            ConvoxCustomConfig__c cfg = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
 
             List<String> modes = new List<String>{
                 'SAVE_PROCESS_ACCESS', 'DELETE_PROCESS_ACCESS',
@@ -1689,12 +1694,12 @@ static void testSaveSettingsRecordFLSException() {
     static void testAdditionalRealCheckAndForcedExceptionModes() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Process__c processRec = [SELECT Id, Name FROM Process__c LIMIT 1];
-            Convox_Queue__c queueRec = [SELECT Id FROM Convox_Queue__c LIMIT 1];
-            Convox_Disposition__c dispRec = [SELECT Id FROM Convox_Disposition__c LIMIT 1];
-            Convox_Break__c breakRec = [SELECT Id FROM Convox_Break__c LIMIT 1];
-            Convox_User__c userRec = [SELECT Id, Name, Convox_User_Id__c FROM Convox_User__c LIMIT 1];
-            ConvoxCustomConfig__c cfg = [SELECT Id, ConVox_URL__c FROM ConvoxCustomConfig__c LIMIT 1];
+            Process__c processRec = [SELECT Id, Name FROM Process__c  WITH USER_MODE LIMIT 1];
+            Convox_Queue__c queueRec = [SELECT Id FROM Convox_Queue__c  WITH USER_MODE LIMIT 1];
+            Convox_Disposition__c dispRec = [SELECT Id FROM Convox_Disposition__c  WITH USER_MODE LIMIT 1];
+            Convox_Break__c breakRec = [SELECT Id FROM Convox_Break__c  WITH USER_MODE LIMIT 1];
+            Convox_User__c userRec = [SELECT Id, Name, Convox_User_Id__c FROM Convox_User__c  WITH USER_MODE LIMIT 1];
+            ConvoxCustomConfig__c cfg = [SELECT Id, ConVox_URL__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
 
             List<String> modes = new List<String>{
                 'SAVE_USER_DUPLICATE',

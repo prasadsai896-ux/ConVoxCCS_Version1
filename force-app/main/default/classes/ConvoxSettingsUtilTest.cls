@@ -13,46 +13,78 @@ private class ConvoxSettingsUtilTest {
             LastName = 'SettingsUtilTest', LanguageLocaleKey = 'en_US', LocaleSidKey = 'en_US', ProfileId = p.Id,
             TimeZoneSidKey = 'America/Los_Angeles', UserName = 'settingsutil' + System.currentTimeMillis() + '@convox.test');
         insert standardUser;
+
+        Profile adminProfile = [SELECT Id FROM Profile WHERE Name = 'System Administrator' LIMIT 1];
+        User settingsAdmin = new User(
+            Alias = 'cfgadm',
+            Email = 'cfgadm@convox.test',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'SettingsAdmin',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            ProfileId = adminProfile.Id,
+            TimeZoneSidKey = 'America/Los_Angeles',
+            UserName = 'cfgadm' + System.currentTimeMillis() + '@convox.test'
+        );
+        insert settingsAdmin;
+        List<PermissionSetAssignment> grants = new List<PermissionSetAssignment>();
+        for (PermissionSet ps : [
+            SELECT Id FROM PermissionSet WHERE Name IN ('Convox_setup_page', 'Convox_Permisssions')
+        ]) {
+            grants.add(new PermissionSetAssignment(AssigneeId = settingsAdmin.Id, PermissionSetId = ps.Id));
+        }
+        insert grants;
     }
 
     private static User getStandardUser() {
         return [SELECT Id FROM User WHERE UserName LIKE 'settingsutil%@convox.test' ORDER BY CreatedDate DESC LIMIT 1];
     }
 
+    private static User getSettingsAdmin() {
+        return [SELECT Id FROM User WHERE Alias = 'cfgadm' LIMIT 1];
+    }
+
     @isTest
     static void testGetBaseUrl() {
-        Test.startTest();
-        // Run as test execution user (typically admin): Standard User lacks FLS on ConvoxCustomConfig__c in many orgs.
-        String baseUrl = ConvoxSettingsUtil.getBaseUrl();
-        Assert.areEqual('https://test.convox.com', baseUrl, 'Base URL should match');
-        Test.stopTest();
+        System.runAs(getSettingsAdmin()) {
+            Test.startTest();
+            String baseUrl = ConvoxSettingsUtil.getBaseUrl();
+            Assert.areEqual('https://test.convox.com', baseUrl, 'Base URL should match');
+            Test.stopTest();
+        }
     }
 
     @isTest
     static void testGetBaseUrlWithTrailingSlash() {
-        Test.startTest();
-        ConvoxCustomConfig__c settings = [SELECT Id FROM ConvoxCustomConfig__c LIMIT 1];
-        settings.ConVox_URL__c = 'https://test.convox.com/';
-        update settings;
-        String baseUrl = ConvoxSettingsUtil.getBaseUrl();
-        Assert.areEqual('https://test.convox.com', baseUrl, 'Base URL should not have trailing slash');
-        Test.stopTest();
+        System.runAs(getSettingsAdmin()) {
+            Test.startTest();
+            ConvoxCustomConfig__c settings = [SELECT Id FROM ConvoxCustomConfig__c LIMIT 1];
+            settings.ConVox_URL__c = 'https://test.convox.com/';
+            update settings;
+            String baseUrl = ConvoxSettingsUtil.getBaseUrl();
+            Assert.areEqual('https://test.convox.com', baseUrl, 'Base URL should not have trailing slash');
+            Test.stopTest();
+        }
     }
 
     @isTest
     static void testGetEndpoint() {
-        Test.startTest();
-        String endpoint = ConvoxSettingsUtil.getEndpoint('/api/v1/test');
-        Assert.areEqual('https://test.convox.com/api/v1/test', endpoint, 'Endpoint should be correctly formed');
-        Test.stopTest();
+        System.runAs(getSettingsAdmin()) {
+            Test.startTest();
+            String endpoint = ConvoxSettingsUtil.getEndpoint('/api/v1/test');
+            Assert.areEqual('https://test.convox.com/api/v1/test', endpoint, 'Endpoint should be correctly formed');
+            Test.stopTest();
+        }
     }
 
     @isTest
     static void testGetEndpointWithoutLeadingSlash() {
-        Test.startTest();
-        String endpoint = ConvoxSettingsUtil.getEndpoint('api/v1/test');
-        Assert.areEqual('https://test.convox.com/api/v1/test', endpoint, 'Endpoint should be correctly formed with leading slash');
-        Test.stopTest();
+        System.runAs(getSettingsAdmin()) {
+            Test.startTest();
+            String endpoint = ConvoxSettingsUtil.getEndpoint('api/v1/test');
+            Assert.areEqual('https://test.convox.com/api/v1/test', endpoint, 'Endpoint should be correctly formed with leading slash');
+            Test.stopTest();
+        }
     }
 
     @isTest
@@ -84,13 +116,15 @@ private class ConvoxSettingsUtilTest {
 
     @isTest
     static void testGetAccessToken() {
-        Test.startTest();
-        String token = ConvoxSettingsUtil.getAccessToken();
-        Test.stopTest();
-        Assert.isTrue(
-            token == 'Test Access Token' || (String.isNotBlank(token) && token.replace('*', '') == ''),
-            'Access token should match configured value or be masked by the installed package context'
-        );
+        System.runAs(getSettingsAdmin()) {
+            Test.startTest();
+            String token = ConvoxSettingsUtil.getAccessToken();
+            Test.stopTest();
+            Assert.isTrue(
+                token == 'Test Access Token' || (String.isNotBlank(token) && token.replace('*', '') == ''),
+                'Access token should match configured value or be masked by the installed package context'
+            );
+        }
     }
 
     @isTest
@@ -110,6 +144,7 @@ private class ConvoxSettingsUtilTest {
 
     @isTest
     static void testGetSessionCookieValueAndFallback() {
+        System.runAs(getSettingsAdmin()) {
         Test.startTest();
         ConvoxCustomConfig__c settings = [SELECT Id, Session_Cookie__c FROM ConvoxCustomConfig__c LIMIT 1];
         settings.Session_Cookie__c = 'SESSIONID=abc123';
@@ -122,6 +157,7 @@ private class ConvoxSettingsUtilTest {
 
         Assert.areEqual('SESSIONID=abc123', cookieValue, 'Should return configured session cookie');
         Assert.areEqual('', fallback, 'Should return empty string when cookie is absent');
+        }
     }
 
     @isTest
@@ -185,11 +221,13 @@ private class ConvoxSettingsUtilTest {
 
     @isTest
     static void testApplyCtiHeadersUsesSavedSettings() {
-        Test.startTest();
-        HttpRequest req = new HttpRequest();
-        ConvoxSettingsUtil.applyCtiHeaders(req);
-        Test.stopTest();
-        Assert.areEqual('application/json', req.getHeader('Content-Type'), 'Content-Type should be set');
-        Assert.isTrue(String.isNotBlank(req.getHeader('Access-Token')), 'Access-Token should come from Settings');
+        System.runAs(getSettingsAdmin()) {
+            Test.startTest();
+            HttpRequest req = new HttpRequest();
+            ConvoxSettingsUtil.applyCtiHeaders(req);
+            Test.stopTest();
+            Assert.areEqual('application/json', req.getHeader('Content-Type'), 'Content-Type should be set');
+            Assert.isTrue(String.isNotBlank(req.getHeader('Access-Token')), 'Access-Token should come from Settings');
+        }
     }
 }

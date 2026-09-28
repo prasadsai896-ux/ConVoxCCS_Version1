@@ -9,6 +9,11 @@ private class QueueControllerTest {
             ConvoxCCS_Access_token__c = 'Test Access Token'
         );
         insert settings;
+        ConvoxSettingsUtil.rememberOrgDefaultsForTests(
+            settings.ConVox_URL__c,
+            settings.ConvoxCCS_Access_token__c,
+            settings.Session_Cookie__c
+        );
         
         // Create test process
         Process__c process = new Process__c(

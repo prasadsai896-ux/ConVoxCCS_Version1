@@ -144,6 +144,31 @@ public with sharing class ConvoxSettingsUtil {
      * Copies the callout host, token, and cookie into the protected hierarchy setting
      * so agents can place calls without read access to ConvoxCustomConfig__c.
      */
+    @TestVisible
+    private static void rememberOrgDefaultsForTests(String url, String token, String cookie) {
+        if (!Test.isRunningTest()) {
+            return;
+        }
+        Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
+        if (setting == null) {
+            setting = new Convox_Encryption_Key__c();
+        }
+        if (String.isNotBlank(url)) {
+            setting.Integration_Url__c = url.length() > 255 ? url.substring(0, 255) : url;
+        }
+        if (String.isNotBlank(token)) {
+            setting.Access_Token__c = token.length() > 255 ? token.substring(0, 255) : token;
+        }
+        if (cookie != null) {
+            setting.Session_Cookie__c = cookie.length() > 255 ? cookie.substring(0, 255) : cookie;
+        }
+        upsert setting;
+        configLoaded = false;
+        cachedConfig = null;
+        baseUrl = null;
+        accessToken = null;
+    }
+
     public static void rememberIntegrationConfig(String url, String token, String cookie) {
         if (!Schema.sObjectType.Convox_Encryption_Key__c.isCreateable()
             || !Schema.sObjectType.Convox_Encryption_Key__c.isUpdateable()
@@ -202,15 +227,6 @@ public with sharing class ConvoxSettingsUtil {
                 LIMIT 1
             ];
             loaded = rows.isEmpty() ? null : rows[0];
-        }
-        if (loaded == null && Test.isRunningTest()) {
-            List<ConvoxCustomConfig__c> testRows = [
-                SELECT ConVox_URL__c, ConvoxCCS_Access_token__c, Session_Cookie__c
-                FROM ConvoxCustomConfig__c
-                ORDER BY LastModifiedDate DESC
-                LIMIT 1
-            ];
-            loaded = testRows.isEmpty() ? null : testRows[0];
         }
         if (loaded == null) {
             loaded = configFromProtectedSetting();

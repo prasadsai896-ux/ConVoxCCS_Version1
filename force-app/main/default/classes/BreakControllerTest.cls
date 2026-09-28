@@ -17,6 +17,11 @@ private class BreakControllerTest {
             ConvoxCCS_Access_token__c = 'Test Access Token'
         );
         insert settings;
+        ConvoxSettingsUtil.rememberOrgDefaultsForTests(
+            settings.ConVox_URL__c,
+            settings.ConvoxCCS_Access_token__c,
+            settings.Session_Cookie__c
+        );
         
         // Create test break
         Convox_Break__c testBreak = new Convox_Break__c(

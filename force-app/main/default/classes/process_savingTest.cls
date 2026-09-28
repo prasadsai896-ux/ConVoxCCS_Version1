@@ -2,6 +2,18 @@
 public class process_savingTest {
     @isTest
     static void testSaveProcessRecordSuccess() {
+        User currentUser = [SELECT Id FROM User WHERE Id = :UserInfo.getUserId()];
+        System.runAs(currentUser) {
+            List<PermissionSetAssignment> grants = new List<PermissionSetAssignment>();
+            for (PermissionSet ps : [
+                SELECT Id FROM PermissionSet WHERE Name = 'Convox_setup_page'
+            ]) {
+                grants.add(new PermissionSetAssignment(AssigneeId = currentUser.Id, PermissionSetId = ps.Id));
+            }
+            if (!grants.isEmpty()) {
+                Database.insert(grants, false);
+            }
+        }
         // Create a valid Process record
         Process__c process = new Process__c(
             Name = 'TestProcess1',
@@ -14,7 +26,7 @@ public class process_savingTest {
         Id processId = process_saving.saveProcessRecord(process);
         Test.stopTest();
         Assert.areNotEqual(null, processId, 'Process Id should not be null');
-        Process__c inserted = [SELECT Id, Name FROM Process__c WHERE Id = :processId];
+        Process__c inserted = [SELECT Id, Name FROM Process__c WHERE Id = :processId WITH USER_MODE];
         Assert.areEqual('TestProcess1', inserted.Name, 'Process name should match');
     }
 

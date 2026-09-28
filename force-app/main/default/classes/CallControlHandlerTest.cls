@@ -9,6 +9,11 @@ private class CallControlHandlerTest {
             ConvoxCCS_Access_token__c = 'Test Access Token'
         );
         insert settings;
+        ConvoxSettingsUtil.rememberOrgDefaultsForTests(
+            settings.ConVox_URL__c,
+            settings.ConvoxCCS_Access_token__c,
+            settings.Session_Cookie__c
+        );
         
         // Create test process
         Process__c process = new Process__c(
@@ -460,7 +465,7 @@ Convox_User__c convoxUser = new Convox_User__c(
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
             CallControlHandler.EndCallRequest req = new CallControlHandler.EndCallRequest();
-            req.userId = '   ';
+            req.userId = null;
             Test.startTest();
             String response = CallControlHandler.endCall(req);
             Test.stopTest();

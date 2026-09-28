@@ -1,9 +1,9 @@
 {
   "packageDirectories": [
     {
-      "versionName": "ver 0.2.0",
-      "versionNumber": "0.2.0.NEXT",
-      "ancestorVersion": "0.1.0.1",
+      "versionName": "ver 0.2.2",
+      "versionNumber": "0.2.2.NEXT",
+      "ancestorVersion": "0.2.1.1",
       "path": "force-app",
       "default": true,
       "package": "ConVoxCCS_Dialer",
@@ -16,6 +16,9 @@
   "packageAliases": {
     "ConVoxCCS_Dialer": "0HogL0000004akrSAA",
     "ConVoxCCS_Dialer@0.1.0-1": "04tgL000000UuPlQAK",
-    "ConVoxCCS_Dialer@0.2.0-1": "04tgL000000W52zQAC"
+    "ConVoxCCS_Dialer@0.2.0-1": "04tgL000000W52zQAC",
+    "ConVoxCCS_Dialer@0.2.1-1": "04tgL000000WDYPQA4",
+    "ConVoxCCS_Dialer@0.2.2-1": "04tgL000000WGsrQAG",
+    "ConVoxCCS_Dialer@0.2.2-1": "04tgL000000WGsrQAG"
   }
 }

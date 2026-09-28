@@ -8,6 +8,11 @@ private class DispositionControllerTest {
             ConvoxCCS_Access_token__c = 'Test Access Token'
         );
         insert settings;
+        ConvoxSettingsUtil.rememberOrgDefaultsForTests(
+            settings.ConVox_URL__c,
+            settings.ConvoxCCS_Access_token__c,
+            settings.Session_Cookie__c
+        );
         Profile p = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
         User standardUser = new User(Alias = 'stusr', Email = 'dispositiontest@convox.test', EmailEncodingKey = 'UTF-8',
             LastName = 'DispositionTest', LanguageLocaleKey = 'en_US', LocaleSidKey = 'en_US', ProfileId = p.Id,

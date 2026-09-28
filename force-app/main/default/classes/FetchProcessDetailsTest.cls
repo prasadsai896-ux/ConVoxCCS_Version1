@@ -1,7 +1,38 @@
 @isTest
 private class FetchProcessDetailsTest {
+    private static User agentUser() {
+        return [SELECT Id FROM User WHERE Alias = 'fpdusr' LIMIT 1];
+    }
+
     @testSetup
     static void setup() {
+        Profile adminProfile = [SELECT Id FROM Profile WHERE Name = 'System Administrator' LIMIT 1];
+        User agent = new User(
+            Alias = 'fpdusr',
+            Email = 'fpdusr@convox.test',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'FetchProcess',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            ProfileId = adminProfile.Id,
+            TimeZoneSidKey = 'America/Los_Angeles',
+            UserName = 'fpdusr' + System.currentTimeMillis() + '@convox.test'
+        );
+        insert agent;
+        List<PermissionSetAssignment> grants = new List<PermissionSetAssignment>();
+        for (PermissionSet ps : [
+            SELECT Id FROM PermissionSet
+            WHERE Name IN ('Convox_Permisssions', 'Convox_User', 'Convox_setup_page')
+        ]) {
+            grants.add(new PermissionSetAssignment(AssigneeId = agent.Id, PermissionSetId = ps.Id));
+        }
+        insert grants;
+        System.runAs(agent) {
+            insertTestData();
+        }
+    }
+
+    private static void insertTestData() {
         // Create test config
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
@@ -66,48 +97,58 @@ private class FetchProcessDetailsTest {
 
     @isTest
     static void testGetDispositionsByProcess() {
-        Test.startTest();
-        List<Convox_Disposition__c> result = FetchProcessDetails.getDispositionsByProcess('TestProcess');
-        Test.stopTest();
-        Assert.areEqual(1, result.size(), 'Should find one disposition');
-        Assert.areEqual('D1', result[0].Disposition_Code__c, 'Should match the test disposition code');
+        System.runAs(agentUser()) {
+            Test.startTest();
+            List<Convox_Disposition__c> result = FetchProcessDetails.getDispositionsByProcess('TestProcess');
+            Test.stopTest();
+            Assert.areEqual(1, result.size(), 'Should find one disposition');
+            Assert.areEqual('D1', result[0].Disposition_Code__c, 'Should match the test disposition code');
+        }
     }
 
     @isTest
     static void testGetBreaksByProcess() {
-        Test.startTest();
-        List<Convox_Break__c> result = FetchProcessDetails.getBreaksByProcess('TestProcess');
-        Test.stopTest();
-        Assert.areEqual(1, result.size(), 'Should find one break record');
-        Assert.areEqual('TestBreak', result[0].Name, 'Should match the test break name');
+        System.runAs(agentUser()) {
+            Test.startTest();
+            List<Convox_Break__c> result = FetchProcessDetails.getBreaksByProcess('TestProcess');
+            Test.stopTest();
+            Assert.areEqual(1, result.size(), 'Should find one break record');
+            Assert.areEqual('TestBreak', result[0].Name, 'Should match the test break name');
+        }
     }
 
     @isTest
     static void testGetProcessSettings() {
-        Test.startTest();
-        Process__c proc = FetchProcessDetails.getProcessSettings('TestProcess');
-        Test.stopTest();
-        Assert.areNotEqual(null, proc, 'Should find the process');
-        Assert.areEqual('inbound', proc.Process_Type__c, 'Should match the test process type');
+        System.runAs(agentUser()) {
+            Test.startTest();
+            Process__c proc = FetchProcessDetails.getProcessSettings('TestProcess');
+            Test.stopTest();
+            Assert.areNotEqual(null, proc, 'Should find the process');
+            Assert.areEqual('inbound', proc.Process_Type__c, 'Should match the test process type');
+        }
     }
 
     @isTest
     static void testGetUserSettings() {
-        Test.startTest();
-        Convox_User__c user = FetchProcessDetails.getUserSettings('U123');
-        Test.stopTest();
-        Assert.areNotEqual(null, user, 'Should find the user');
-        Assert.areEqual(true, user.Allow_Hot_Transfer__c, 'Hot transfer setting should be returned without the access token');
+        System.runAs(agentUser()) {
+            Test.startTest();
+            Convox_User__c user = FetchProcessDetails.getUserSettings('U123');
+            Test.stopTest();
+            Assert.areNotEqual(null, user, 'Should find the user');
+            Assert.areEqual(true, user.Allow_Hot_Transfer__c, 'Hot transfer setting should be returned without the access token');
+        }
     }
 
     @isTest
     static void testGetSessionData() {
-        Test.startTest();
-        convox_user_session__c session = FetchProcessDetails.getSessionData('U123');
-        Test.stopTest();
-        Assert.areNotEqual(null, session, 'Should find the session');
-        Assert.areEqual(true, session.Is_logged_in__c, 'Session should be logged in');
-        Assert.areEqual('Available', session.Agent_Status__c, 'Should have correct status');
+        System.runAs(agentUser()) {
+            Test.startTest();
+            convox_user_session__c session = FetchProcessDetails.getSessionData('U123');
+            Test.stopTest();
+            Assert.areNotEqual(null, session, 'Should find the session');
+            Assert.areEqual(true, session.Is_logged_in__c, 'Session should be logged in');
+            Assert.areEqual('Available', session.Agent_Status__c, 'Should have correct status');
+        }
     }
 
     @isTest

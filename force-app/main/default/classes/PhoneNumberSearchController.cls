@@ -75,6 +75,49 @@ public with sharing class PhoneNumberSearchController {
             throw new AuraHandledException('You do not have create access to the following Task fields: ' + String.join(missingFields, ', '));
         }
 
+        Id relatedWhoId = null;
+        if (String.isNotBlank(whoId)) {
+            Id relatedId;
+            try {
+                relatedId = (Id) whoId;
+            } catch (Exception invalidRelated) {
+                throw new AuraHandledException('Related record is not valid.');
+            }
+            if (relatedId.getSObjectType() == Contact.SObjectType) {
+                if (!Schema.sObjectType.Contact.isAccessible()) {
+                    throw new AuraHandledException('You do not have permission to relate this Contact.');
+                }
+                List<Contact> contacts = [
+                    SELECT Id
+                    FROM Contact
+                    WHERE Id = :relatedId
+                    WITH USER_MODE
+                    LIMIT 1
+                ];
+                if (contacts.isEmpty()) {
+                    throw new AuraHandledException('Related Contact was not found.');
+                }
+                relatedWhoId = contacts[0].Id;
+            } else if (relatedId.getSObjectType() == Lead.SObjectType) {
+                if (!Schema.sObjectType.Lead.isAccessible()) {
+                    throw new AuraHandledException('You do not have permission to relate this Lead.');
+                }
+                List<Lead> leads = [
+                    SELECT Id
+                    FROM Lead
+                    WHERE Id = :relatedId
+                    WITH USER_MODE
+                    LIMIT 1
+                ];
+                if (leads.isEmpty()) {
+                    throw new AuraHandledException('Related Lead was not found.');
+                }
+                relatedWhoId = leads[0].Id;
+            } else {
+                throw new AuraHandledException('A task can only be related to a Contact or Lead.');
+            }
+        }
+
         Task newTask = new Task();
         newTask.Subject = subject;
         newTask.Description = description;
@@ -82,7 +125,7 @@ public with sharing class PhoneNumberSearchController {
         newTask.Priority = 'Normal';
         newTask.CallDisposition = CallDispotion;
 
-        newTask.WhoId = whoId;
+        newTask.WhoId = relatedWhoId;
 
         if (activityDateStr != null && activityDateStr != '') {
             newTask.ActivityDate = Date.valueOf(activityDateStr);
