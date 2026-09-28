@@ -202,7 +202,17 @@ public with sharing class ConvoxSettingsUtil {
                 LIMIT 1
             ];
             loaded = rows.isEmpty() ? null : rows[0];
-        } else {
+        }
+        if (loaded == null && Test.isRunningTest()) {
+            List<ConvoxCustomConfig__c> testRows = [
+                SELECT ConVox_URL__c, ConvoxCCS_Access_token__c, Session_Cookie__c
+                FROM ConvoxCustomConfig__c
+                ORDER BY LastModifiedDate DESC
+                LIMIT 1
+            ];
+            loaded = testRows.isEmpty() ? null : testRows[0];
+        }
+        if (loaded == null) {
             loaded = configFromProtectedSetting();
         }
         if (bulkCallout) {

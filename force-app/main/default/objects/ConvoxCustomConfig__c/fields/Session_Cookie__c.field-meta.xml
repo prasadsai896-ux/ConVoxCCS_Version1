@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Session_Cookie__c</fullName>
-    <description>Optional HTTP Cookie header value for Convox API callouts. Stored encrypted. Leave blank if not required.</description>
+    <description>Optional HTTP Cookie header value for Convox API callouts (e.g. PHPSESSID). Leave blank if not required. Configure here instead of hardcoding in Apex.</description>
     <externalId>false</externalId>
     <label>Session Cookie</label>
-    <length>175</length>
-    <maskChar>asterisk</maskChar>
-    <maskType>all</maskType>
+    <length>255</length>
     <required>false</required>
     <trackTrending>false</trackTrending>
-    <type>EncryptedText</type>
+    <type>Text</type>
 </CustomField>

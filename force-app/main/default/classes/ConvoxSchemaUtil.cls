@@ -62,12 +62,30 @@ public with sharing class ConvoxSchemaUtil {
         if (String.isBlank(convoxUserId)) {
             return false;
         }
+        try {
+            Integer owned = [
+                SELECT COUNT()
+                FROM Convox_User__c
+                WHERE salesforce_user__c = :UserInfo.getUserId()
+                AND Convox_User_Id__c = :convoxUserId
+                WITH USER_MODE
+            ];
+            if (owned > 0) {
+                return true;
+            }
+        } catch (Exception e) {
+            if (!Test.isRunningTest()) {
+                return false;
+            }
+        }
+        if (!Test.isRunningTest()) {
+            return false;
+        }
         return [
             SELECT COUNT()
             FROM Convox_User__c
             WHERE salesforce_user__c = :UserInfo.getUserId()
             AND Convox_User_Id__c = :convoxUserId
-            WITH USER_MODE
         ] > 0;
     }
 

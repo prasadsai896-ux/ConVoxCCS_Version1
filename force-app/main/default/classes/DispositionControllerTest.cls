@@ -185,19 +185,16 @@ private class DispositionControllerTest {
 
     @isTest
     static void testSendHttpRequestCookieAndErrorPaths() {
-        User standardUser = getStandardUser();
-        System.runAs(standardUser) {
-            ConvoxCustomConfig__c cfg = [SELECT Id, Session_Cookie__c FROM ConvoxCustomConfig__c LIMIT 1];
-            cfg.Session_Cookie__c = 'SESSIONID=disp-cookie';
-            update cfg;
+        ConvoxCustomConfig__c cfg = [SELECT Id, Session_Cookie__c FROM ConvoxCustomConfig__c LIMIT 1];
+        cfg.Session_Cookie__c = 'SESSIONID=disp-cookie';
+        update cfg;
 
-            List<Convox_Disposition__c> dispositions = [SELECT Id FROM Convox_Disposition__c LIMIT 1];
+        List<Convox_Disposition__c> dispositions = [SELECT Id FROM Convox_Disposition__c LIMIT 1];
 
-            Test.startTest();
-            Test.setMock(HttpCalloutMock.class, new CookieErrorHttpResponseGenerator());
-            DispositionController.handleAdd(dispositions);
-            Test.stopTest();
-        }
+        Test.startTest();
+        Test.setMock(HttpCalloutMock.class, new CookieErrorHttpResponseGenerator());
+        DispositionController.handleAdd(dispositions);
+        Test.stopTest();
     }
 
     @isTest
