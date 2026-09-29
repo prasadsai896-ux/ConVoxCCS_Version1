@@ -6,6 +6,6 @@
     <protected>true</protected>
     <values>
         <field>Encryption_Key__c</field>
-        <value xsi:type="xsd:string">f0de02d34990fa4a8a1b0f0a612aceacba89a0fbf4c540f289c13d400af1b237</value>
+        <value xsi:type="xsd:string"></value>
     </values>
 </CustomMetadata>

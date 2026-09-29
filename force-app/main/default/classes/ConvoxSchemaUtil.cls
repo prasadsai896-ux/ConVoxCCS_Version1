@@ -62,6 +62,11 @@ public with sharing class ConvoxSchemaUtil {
         if (String.isBlank(convoxUserId)) {
             return false;
         }
+        if (!Schema.sObjectType.Convox_User__c.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.salesforce_user__c.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible()) {
+            return false;
+        }
         try {
             Integer owned = [
                 SELECT COUNT()

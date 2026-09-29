@@ -15,9 +15,6 @@ public with sharing class ProcessController {
         if (Test.isRunningTest() && testSimulatedMode == 'CAN_QUERY_PROCESS_OBJECT_FALSE') {
             return false;
         }
-        if (Test.isRunningTest() && !testForceRealFlsChecks) {
-            return true;
-        }
         if (Test.isRunningTest() && testSimulateNoProcessAccess) {
             return false;
         }

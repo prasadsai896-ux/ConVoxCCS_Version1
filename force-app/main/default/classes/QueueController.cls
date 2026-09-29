@@ -11,9 +11,6 @@ public with sharing class QueueController {
         if (Test.isRunningTest() && testSimulatedMode == 'CAN_QUERY_FALSE') {
             return false;
         }
-        if (Test.isRunningTest() && !testForceRealFlsChecks) {
-            return true;
-        }
         if (Test.isRunningTest() && testSimulateNoQueueAccess) {
             return false;
         }
@@ -242,8 +239,11 @@ private static void callAddQueueAsync(List<Id> recordIds) {
             return;
         }
         // handleDelete uses queue `Name` and `Process__c` while building payload.
-        if ((Test.isRunningTest() && testSimulatedMode == 'DELETE_QUEUE_FIELDS_RETURN') || (!Test.isRunningTest() && (!Schema.sObjectType.Convox_Queue__c.fields.Name.isAccessible() ||
-            !Schema.sObjectType.Convox_Queue__c.fields.Process__c.isAccessible()))) return;
+        if ((Test.isRunningTest() && testSimulatedMode == 'DELETE_QUEUE_FIELDS_RETURN')
+            || !Schema.sObjectType.Convox_Queue__c.fields.Name.isAccessible()
+            || !Schema.sObjectType.Convox_Queue__c.fields.Process__c.isAccessible()) {
+            return;
+        }
         
         // Get all the Process IDs from the deleted records
         Set<Id> processIds = new Set<Id>();

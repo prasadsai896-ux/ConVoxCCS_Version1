@@ -10,7 +10,6 @@ public with sharing class DispositionController {
     private static Boolean isAddFieldAccessDenied() {
         if (isTestMode('ADD_FIELD_ACCESS_RETURN')) return true;
         if (isTestMode('ADD_HELPER_FORCE_FALSE')) return false;
-        if (!(testForceRealFlsChecks || !Test.isRunningTest())) return false;
         if (isTestMode('ADD_NAME_FIELD_DENIED')) return true;
         if (isTestMode('ADD_CODE_FIELD_DENIED')) return true;
         if (isTestMode('ADD_PROCESS_FIELD_DENIED')) return true;
@@ -35,7 +34,6 @@ public with sharing class DispositionController {
     private static Boolean isEditFieldAccessDenied() {
         if (isTestMode('EDIT_FIELD_ACCESS_RETURN')) return true;
         if (isTestMode('EDIT_HELPER_FORCE_FALSE')) return false;
-        if (!(testForceRealFlsChecks || !Test.isRunningTest())) return false;
         if (isTestMode('EDIT_NAME_FIELD_DENIED')) return true;
         if (isTestMode('EDIT_CODE_FIELD_DENIED')) return true;
         if (isTestMode('EDIT_PROCESS_FIELD_DENIED')) return true;

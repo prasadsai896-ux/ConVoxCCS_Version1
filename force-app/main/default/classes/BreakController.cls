@@ -338,9 +338,6 @@ public with sharing class BreakController {
         if (isTestMode('FORCE_COOKIE_HEADER')) {
             return true;
         }
-        if (Test.isRunningTest() && !testForceRealFieldChecks) {
-            return true;
-        }
         Map<String, Schema.SObjectField> m = Schema.sObjectType.Convox_Break__c.fields.getMap();
         String[] fieldsToCheck = new String[]{
             'Name', 'Break_Description__c', 'Break_Time__c', 'Process__c', 'Assign_to_process__c'
