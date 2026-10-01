@@ -328,7 +328,7 @@ public with sharing class ConvoxSetupController {
         }
     }
 
-    @AuraEnabled
+    @AuraEnabled(cacheable=true)
     public static List<Convox_Queue__c> getQueues() {
         try {
             if (isTestReadFailureMode('GET_QUEUES_OBJECT') || !Schema.sObjectType.Convox_Queue__c.isAccessible()) {

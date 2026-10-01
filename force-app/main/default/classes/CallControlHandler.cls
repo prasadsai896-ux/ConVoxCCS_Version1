@@ -1,8 +1,7 @@
 /**
  * Call control handler for Convox CCS (hold, mute, end call, etc.).
- * Callouts use Named Credential base URL callout:Convox_API_NC via ConvoxSettingsUtil.getNamedEndpoint.
- * Convox CCS also requires an Access-Token header from protected custom configuration and a per-session
- * Bearer JWT; those cannot be replaced by the Named Credential URL alone. See namedCredentials/Convox_API_NC.
+ * Callouts use the ConVox URL from Convox Custom Config via ConvoxSettingsUtil.getNamedEndpoint.
+ * Convox CCS also requires an Access-Token header from that configuration and a per-session Bearer JWT.
  */
 public with sharing class CallControlHandler {
     @TestVisible private static String testSimulatedFailureMode;

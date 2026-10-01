@@ -150,4 +150,73 @@ public class PhoneNumberSearchControllerTest {
             PhoneNumberSearchController.testSimulatedMode = null;
         }
     }
+
+    @isTest
+    static void testCreateTaskLeadWhoId() {
+        User standardUser = getStandardUser();
+        Lead relatedLead = [SELECT Id FROM Lead WHERE Phone = '1111111111' LIMIT 1];
+        System.runAs(standardUser) {
+            Map<String, Object> taskData = new Map<String, Object>{
+                'Subject' => 'Lead Task',
+                'Description' => 'Lead Description',
+                'Status' => 'Not Started',
+                'Priority' => 'Normal',
+                'WhoId' => relatedLead.Id,
+                'ActivityDate' => String.valueOf(Date.today()),
+                'Phone' => '1111111111',
+                'CallDisposition' => 'Lead Disposition'
+            };
+            Test.startTest();
+            PhoneNumberSearchController.createTask(taskData);
+            Test.stopTest();
+            List<Task> tasks = [SELECT Id, WhoId FROM Task WHERE Subject = 'Lead Task'];
+            Assert.areEqual(1, tasks.size(), 'Task should be created for the Lead');
+            Assert.areEqual(relatedLead.Id, tasks[0].WhoId, 'WhoId should be the Lead returned by the user-mode query');
+        }
+    }
+
+    @isTest
+    static void testCreateTaskRejectsNonWhoIdParent() {
+        User standardUser = getStandardUser();
+        Account relatedAccount = [SELECT Id FROM Account WHERE Phone = '2222222222' LIMIT 1];
+        System.runAs(standardUser) {
+            Map<String, Object> taskData = new Map<String, Object>{
+                'Subject' => 'Account Task',
+                'Description' => 'Account Description',
+                'Status' => 'Not Started',
+                'Priority' => 'Normal',
+                'WhoId' => relatedAccount.Id,
+                'ActivityDate' => String.valueOf(Date.today()),
+                'CallDisposition' => 'Disposition'
+            };
+            try {
+                PhoneNumberSearchController.createTask(taskData);
+                Assert.fail('Expected Account WhoId to be rejected');
+            } catch (Exception e) {
+                Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected handled error for Account WhoId');
+            }
+        }
+    }
+
+    @isTest
+    static void testCreateTaskRejectsInvalidWhoId() {
+        User standardUser = getStandardUser();
+        System.runAs(standardUser) {
+            Map<String, Object> taskData = new Map<String, Object>{
+                'Subject' => 'Invalid Task',
+                'Description' => 'Invalid Description',
+                'Status' => 'Not Started',
+                'Priority' => 'Normal',
+                'WhoId' => 'not-an-id',
+                'ActivityDate' => String.valueOf(Date.today()),
+                'CallDisposition' => 'Disposition'
+            };
+            try {
+                PhoneNumberSearchController.createTask(taskData);
+                Assert.fail('Expected invalid WhoId to be rejected');
+            } catch (Exception e) {
+                Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected handled error for invalid WhoId');
+            }
+        }
+    }
 }

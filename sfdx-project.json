@@ -1,13 +1,13 @@
 {
   "packageDirectories": [
     {
-      "versionName": "ver 0.2.2",
-      "versionNumber": "0.2.2.NEXT",
-      "ancestorVersion": "0.2.1.1",
+      "versionName": "ver 0.2.8",
+      "versionNumber": "0.2.8.NEXT",
+      "ancestorVersion": "0.2.7.1",
+      "versionDescription": "Task WhoId is limited to a Contact or Lead the user can read, then stripInaccessible before insert.",
       "path": "force-app",
       "default": true,
-      "package": "ConVoxCCS_Dialer",
-      "versionDescription": ""
+      "package": "ConVoxCCS_Dialer"
     }
   ],
   "namespace": "ConVoxCCS",
@@ -19,6 +19,11 @@
     "ConVoxCCS_Dialer@0.2.0-1": "04tgL000000W52zQAC",
     "ConVoxCCS_Dialer@0.2.1-1": "04tgL000000WDYPQA4",
     "ConVoxCCS_Dialer@0.2.2-1": "04tgL000000WGsrQAG",
-    "ConVoxCCS_Dialer@0.2.2-1": "04tgL000000WGsrQAG"
+    "ConVoxCCS_Dialer@0.2.3-1": "04tgL000000WP4vQAG",
+    "ConVoxCCS_Dialer@0.2.4-1": "04tgL000000WPBNQA4",
+    "ConVoxCCS_Dialer@0.2.5-1": "04tgL000000WPXxQAO",
+    "ConVoxCCS_Dialer@0.2.6-1": "04tgL000000Wli9QAC",
+    "ConVoxCCS_Dialer@0.2.7-1": "04tgL000000WlrpQAC",
+    "ConVoxCCS_Dialer@0.2.8-1": "04tgL000000Wns1QAC"
   }
 }

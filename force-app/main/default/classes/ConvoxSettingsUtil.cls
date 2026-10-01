@@ -55,12 +55,11 @@ public with sharing class ConvoxSettingsUtil {
     }
 
     /**
-     * Builds an Apex callout endpoint from the Convox API Named Credential.
-     * Each subscriber sets that credential's endpoint to their own Convox host.
+     * Builds the callout URL from the ConVox URL on Convox Custom Config.
+     * Each customer edits that setting. No Named Credential is required.
      */
     public static String getNamedEndpoint(String path) {
-        String normalizedPath = path.startsWith('/') ? path : '/' + path;
-        return 'callout:Convox_API_NC' + normalizedPath;
+        return getEndpoint(path);
     }
 
     public static String getAccessToken() {
