@@ -275,13 +275,11 @@ private class ProcessControllerTest {
 
         Test.startTest();
         Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
-        ProcessController.testForceRealFlsChecks = true;
         ProcessController.testSimulateNoProcessAccess = false;
         ProcessController.handleAdd(new List<Process__c>{ process });
         ProcessController.handleModify(new List<Process__c>{ process }, oldMap);
         ProcessController.handleDelete(oldList);
         Test.stopTest();
-        ProcessController.testForceRealFlsChecks = false;
         ProcessController.testSimulateNoProcessAccess = false;
         Assert.isNotNull('completed', 'Admin path should execute add/edit/delete async payload flows');
     }
@@ -292,7 +290,6 @@ private class ProcessControllerTest {
         Map<Id, Process__c> oldMap = new Map<Id, Process__c>{ process.Id => new Process__c(Name = process.Name) };
 
         // Hit canQuery false branches at early checkpoints.
-        ProcessController.testForceRealFlsChecks = true;
         ProcessController.testSimulateNoProcessAccess = false;
         ProcessController.testSimulatedMode = 'CAN_QUERY_FALSE';
         Test.startTest();
@@ -302,13 +299,11 @@ private class ProcessControllerTest {
         Test.stopTest();
 
         // Hit testSimulateNoProcessAccess branch.
-        ProcessController.testForceRealFlsChecks = true;
         ProcessController.testSimulateNoProcessAccess = true;
         ProcessController.testSimulatedMode = null;
         ProcessController.handleAdd(new List<Process__c>{ process });
 
         // Hit EDIT_EMPTY and DELETE_ASYNC_EMPTY with isolated async runs.
-        ProcessController.testForceRealFlsChecks = false;
         ProcessController.testSimulateNoProcessAccess = false;
 
         ProcessController.testSimulatedMode = 'EDIT_EMPTY';
@@ -318,7 +313,6 @@ private class ProcessControllerTest {
         ProcessController.handleDelete(new List<Process__c>{ new Process__c(Id = process.Id, Name = process.Name) });
 
         ProcessController.testSimulatedMode = null;
-        ProcessController.testForceRealFlsChecks = false;
         ProcessController.testSimulateNoProcessAccess = false;
         Assert.isNotNull('completed', 'Test path completed without unhandled exception');
     }
@@ -329,7 +323,6 @@ private class ProcessControllerTest {
         Map<Id, Process__c> oldMap = new Map<Id, Process__c>{ process.Id => new Process__c(Name = process.Name) };
         Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
 
-        ProcessController.testForceRealFlsChecks = true;
         ProcessController.testSimulateNoProcessAccess = false;
         ProcessController.testSimulatedMode = 'CAN_QUERY_FALSE';
         Test.startTest();
@@ -337,7 +330,6 @@ private class ProcessControllerTest {
         Test.stopTest();
 
         ProcessController.testSimulatedMode = null;
-        ProcessController.testForceRealFlsChecks = false;
         ProcessController.testSimulateNoProcessAccess = false;
         Assert.isNotNull('completed', 'Test path completed without unhandled exception');
     }
@@ -345,13 +337,11 @@ private class ProcessControllerTest {
     @isTest
     static void testCanQueryNoProcessAccessBranchCoverage() {
         Process__c process = [SELECT Id FROM Process__c WHERE convox_Process_Name__c = 'TestProcess2001' LIMIT 1];
-        ProcessController.testForceRealFlsChecks = true;
         ProcessController.testSimulateNoProcessAccess = true;
         ProcessController.testSimulatedMode = null;
         Test.startTest();
         ProcessController.handleAdd(new List<Process__c>{ process });
         Test.stopTest();
-        ProcessController.testForceRealFlsChecks = false;
         ProcessController.testSimulateNoProcessAccess = false;
     }
 
@@ -400,14 +390,11 @@ private class ProcessControllerTest {
     static void testCanQueryProcessObjectAndFieldFalseModes() {
         Process__c process = [SELECT Id, Name FROM Process__c LIMIT 1];
         Map<Id, Process__c> oldMap = new Map<Id, Process__c>{ process.Id => new Process__c(Name = process.Name) };
-        ProcessController.testForceRealFlsChecks = true;
-
         ProcessController.testSimulatedMode = 'CAN_QUERY_PROCESS_OBJECT_FALSE';
         Test.startTest();
         ProcessController.handleAdd(new List<Process__c>{ process });
         Test.stopTest();
 
-        ProcessController.testForceRealFlsChecks = false;
         ProcessController.testSimulatedMode = null;
     }
 
@@ -415,12 +402,10 @@ private class ProcessControllerTest {
     static void testCanQueryProcessFieldFalseMode() {
         Process__c process = [SELECT Id, Name FROM Process__c LIMIT 1];
         Map<Id, Process__c> oldMap = new Map<Id, Process__c>{ process.Id => new Process__c(Name = process.Name) };
-        ProcessController.testForceRealFlsChecks = true;
         ProcessController.testSimulatedMode = 'CAN_QUERY_PROCESS_FIELD_FALSE';
         Test.startTest();
         ProcessController.handleModify(new List<Process__c>{ process }, oldMap);
         Test.stopTest();
-        ProcessController.testForceRealFlsChecks = false;
         ProcessController.testSimulatedMode = null;
     }
 
@@ -447,15 +432,12 @@ private class ProcessControllerTest {
     @isTest
     static void testCanQueryDescribeFailureModesCoverage() {
         Process__c process = [SELECT Id, Name FROM Process__c LIMIT 1];
-        ProcessController.testForceRealFlsChecks = true;
-
         ProcessController.testSimulatedMode = 'CAN_QUERY_OBJECT_DESCRIBE_FALSE';
         ProcessController.callAddProcessCore(new List<Id>{ process.Id });
 
         ProcessController.testSimulatedMode = 'CAN_QUERY_FIELD_DESCRIBE_FALSE';
         ProcessController.callAddProcessCore(new List<Id>{ process.Id });
 
-        ProcessController.testForceRealFlsChecks = false;
         ProcessController.testSimulatedMode = null;
     }
     

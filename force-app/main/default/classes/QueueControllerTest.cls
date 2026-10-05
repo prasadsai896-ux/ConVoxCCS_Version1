@@ -214,11 +214,9 @@ private class QueueControllerTest {
         System.runAs(standardUser) {
             List<Convox_Queue__c> queues = [SELECT Id FROM Convox_Queue__c LIMIT 1];
             Test.startTest();
-            QueueController.testForceRealFlsChecks = true;
             QueueController.testSimulateNoQueueAccess = true;
             QueueController.handleAdd(queues);
             Test.stopTest();
-            QueueController.testForceRealFlsChecks = false;
             QueueController.testSimulateNoQueueAccess = false;
             Assert.isNotNull('completed', 'Add path should safely skip when access checks fail');
         }
@@ -234,11 +232,9 @@ private class QueueControllerTest {
             update queue;
 
             Test.startTest();
-            QueueController.testForceRealFlsChecks = true;
             QueueController.testSimulateNoQueueAccess = true;
             QueueController.handleModify(new List<Convox_Queue__c>{ queue }, oldMap);
             Test.stopTest();
-            QueueController.testForceRealFlsChecks = false;
             QueueController.testSimulateNoQueueAccess = false;
             Assert.isNotNull('completed', 'Modify path should safely skip when access checks fail');
         }
@@ -293,11 +289,9 @@ private class QueueControllerTest {
             List<Convox_Queue__c> queues = [SELECT Id FROM Convox_Queue__c LIMIT 1];
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
-            QueueController.testForceRealFlsChecks = true;
             QueueController.testSimulateNoQueueAccess = false;
             QueueController.handleAdd(queues);
             Test.stopTest();
-            QueueController.testForceRealFlsChecks = false;
             QueueController.testSimulateNoQueueAccess = false;
             Assert.isNotNull('completed', 'Real access checks should run without throwing');
         }
@@ -314,11 +308,9 @@ private class QueueControllerTest {
 
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
-            QueueController.testForceRealFlsChecks = true;
             QueueController.testSimulateNoQueueAccess = false;
             QueueController.handleModify(new List<Convox_Queue__c>{ queue }, oldMap);
             Test.stopTest();
-            QueueController.testForceRealFlsChecks = false;
             QueueController.testSimulateNoQueueAccess = false;
             Assert.isNotNull('completed', 'Modify flow should execute real field checks');
         }
@@ -355,11 +347,9 @@ private class QueueControllerTest {
         Convox_Queue__c queue = [SELECT Id FROM Convox_Queue__c LIMIT 1];
         Test.startTest();
         Test.setMock(HttpCalloutMock.class, new CookieAssertingHttpResponseGenerator());
-        QueueController.testForceRealFlsChecks = true;
         QueueController.testSimulateNoQueueAccess = false;
         QueueController.handleAdd(new List<Convox_Queue__c>{ queue });
         Test.stopTest();
-        QueueController.testForceRealFlsChecks = false;
         QueueController.testSimulateNoQueueAccess = false;
         Assert.isNotNull('completed', 'Admin context should execute query field checks and send cookie header');
     }

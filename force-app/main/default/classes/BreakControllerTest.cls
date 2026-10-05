@@ -201,12 +201,10 @@ private class BreakControllerTest {
         User standardUser = getStandardUser();
         System.runAs(standardUser) {
             Convox_Break__c b = [SELECT Id FROM Convox_Break__c LIMIT 1];
-            BreakController.testForceRealFieldChecks = true;
             BreakController.testSimulatedMode = 'CAN_QUERY_FALSE';
             Test.startTest();
             BreakController.handleAdd(new List<Convox_Break__c>{b});
             Test.stopTest();
-            BreakController.testForceRealFieldChecks = false;
             BreakController.testSimulatedMode = null;
             Assert.isNotNull('completed', 'Test path completed without unhandled exception');
         }
@@ -270,13 +268,11 @@ private class BreakControllerTest {
         System.runAs(standardUser) {
             Convox_Break__c b = [SELECT Id, Name, Process__c FROM Convox_Break__c LIMIT 1];
             Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
-            BreakController.testForceRealFieldChecks = true;
             BreakController.testSimulatedMode = null;
             Test.startTest();
             BreakController.handleAdd(new List<Convox_Break__c>{b});
             BreakController.handleModify(new List<Convox_Break__c>{b}, new Map<Id, Convox_Break__c>{b.Id => b});
             Test.stopTest();
-            BreakController.testForceRealFieldChecks = false;
             BreakController.testSimulatedMode = null;
         }
     }
@@ -309,13 +305,11 @@ private class BreakControllerTest {
         User standardUser = getStandardUser();
         System.runAs(standardUser) {
             Convox_Break__c b = [SELECT Id, Name, Process__c FROM Convox_Break__c LIMIT 1];
-            BreakController.testForceRealFieldChecks = true;
             BreakController.testSimulatedMode = 'CAN_QUERY_FORCE_TRUE';
             Boolean canQuery = BreakController.canQueryBreakFieldsVisible();
             Assert.isNotNull(canQuery);
 
             BreakController.handleModify(new List<Convox_Break__c>{ b }, new Map<Id, Convox_Break__c>());
-            BreakController.testForceRealFieldChecks = false;
             BreakController.testSimulatedMode = null;
         }
     }
@@ -340,7 +334,6 @@ private class BreakControllerTest {
             Convox_Break__c b = [SELECT Id FROM Convox_Break__c LIMIT 1];
             Test.setMock(HttpCalloutMock.class, new ForcedCookieHttpResponseGenerator());
 
-            BreakController.testForceRealFieldChecks = true;
             BreakController.testSimulatedMode = 'FORCE_COOKIE_HEADER';
             BreakController.callAddBreakCore(new List<Id>{ b.Id });
 
@@ -352,7 +345,6 @@ private class BreakControllerTest {
             Boolean canQueryMissing = BreakController.canQueryBreakFieldsVisible();
             Assert.isFalse(canQueryMissing, 'Expected false when a field is missing from describe map');
 
-            BreakController.testForceRealFieldChecks = false;
             BreakController.testSimulatedMode = null;
         }
     }

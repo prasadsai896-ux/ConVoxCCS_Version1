@@ -1,7 +1,4 @@
 public with sharing class FetchProcessDetails {
-    @TestVisible private static Boolean testForceException = false;
-    @TestVisible private static Boolean testForceRealFlsChecks = false;
-    @TestVisible private static Boolean testSimulateReadAccessDenied = false;
 
     private static Boolean canReadDispositions() {
         return Schema.sObjectType.Convox_Disposition__c.isAccessible() && Schema.sObjectType.Convox_Disposition__c.fields.Name.isAccessible() && Schema.sObjectType.Convox_Disposition__c.fields.Disposition_Code__c.isAccessible() && Schema.sObjectType.Convox_Disposition__c.fields.Active__c.isAccessible() && Schema.sObjectType.Convox_Disposition__c.fields.Add_to_Process__c.isAccessible() && Schema.sObjectType.Convox_Disposition__c.fields.Process__c.isAccessible() && Schema.sObjectType.Process__c.fields.Name.isAccessible();
@@ -26,10 +23,7 @@ public with sharing class FetchProcessDetails {
     @AuraEnabled(cacheable=true)
 public static List<Convox_Disposition__c> getDispositionsByProcess(String processName) {
     try {
-        if (Test.isRunningTest() && testForceException) {
-            throw new AuraHandledException('Forced test exception');
-        }
-        if (testSimulateReadAccessDenied || !canReadDispositions()) {
+        if (!canReadDispositions()) {
             return new List<Convox_Disposition__c>();
         }
         List<Convox_Disposition__c> dispositions = [
@@ -51,10 +45,7 @@ public static List<Convox_Disposition__c> getDispositionsByProcess(String proces
     @AuraEnabled(cacheable=true)
 public static List<Convox_Break__c> getBreaksByProcess(String processName) {
     try {
-        if (Test.isRunningTest() && testForceException) {
-            throw new AuraHandledException('Forced test exception');
-        }
-        if (testSimulateReadAccessDenied || !canReadBreaks()) {
+        if (!canReadBreaks()) {
             return new List<Convox_Break__c>();
         }
         List<Convox_Break__c> breakList = [
@@ -74,10 +65,7 @@ public static List<Convox_Break__c> getBreaksByProcess(String processName) {
 @AuraEnabled(cacheable=true)
 public static Process__c getProcessSettings(String processName) {
     try {
-        if (Test.isRunningTest() && testForceException) {
-            throw new AuraHandledException('Forced test exception');
-        }
-        if (testSimulateReadAccessDenied || !canReadProcessSettings()) {
+        if (!canReadProcessSettings()) {
             return null;
         }
         List<Process__c> processList = [
@@ -100,10 +88,7 @@ public static Process__c getProcessSettings(String processName) {
 @AuraEnabled(cacheable=true)
 public static Convox_User__c getUserSettings(String userId) {
     try {
-        if (Test.isRunningTest() && testForceException) {
-            throw new AuraHandledException('Forced test exception');
-        }
-        if (testSimulateReadAccessDenied || !canReadUserSettings() || !ConvoxSchemaUtil.isOwnAgent(userId)) {
+        if (!canReadUserSettings() || !ConvoxSchemaUtil.isOwnAgent(userId)) {
             return null;
         }
         List<Convox_User__c> users = [
@@ -123,10 +108,7 @@ public static Convox_User__c getUserSettings(String userId) {
 @AuraEnabled
 public static convox_user_session__c getSessionData(string userId) {
     try {
-        if (Test.isRunningTest() && testForceException) {
-            throw new AuraHandledException('Forced test exception');
-        }
-        if (testSimulateReadAccessDenied || !canReadSessionData()) {
+        if (!canReadSessionData()) {
             throw new AuraHandledException('Insufficient field-level security for session data.');
         }
         if (!ConvoxSchemaUtil.isOwnAgent(userId)) {

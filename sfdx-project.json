@@ -1,10 +1,10 @@
 {
   "packageDirectories": [
     {
-      "versionName": "ver 0.2.8",
-      "versionNumber": "0.2.8.NEXT",
-      "ancestorVersion": "0.2.7.1",
-      "versionDescription": "Task WhoId is limited to a Contact or Lead the user can read, then stripInaccessible before insert.",
+      "versionName": "ver 0.2.9",
+      "versionNumber": "0.2.9.NEXT",
+      "ancestorVersion": "0.2.8.1",
+      "versionDescription": "All queries use user mode. FetchProcessDetails no longer has a test FLS bypass.",
       "path": "force-app",
       "default": true,
       "package": "ConVoxCCS_Dialer"
@@ -24,6 +24,7 @@
     "ConVoxCCS_Dialer@0.2.5-1": "04tgL000000WPXxQAO",
     "ConVoxCCS_Dialer@0.2.6-1": "04tgL000000Wli9QAC",
     "ConVoxCCS_Dialer@0.2.7-1": "04tgL000000WlrpQAC",
-    "ConVoxCCS_Dialer@0.2.8-1": "04tgL000000Wns1QAC"
+    "ConVoxCCS_Dialer@0.2.8-1": "04tgL000000Wns1QAC",
+    "ConVoxCCS_Dialer@0.2.9-1": "04tgL000000XNYvQAO"
   }
 }

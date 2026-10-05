@@ -1,6 +1,5 @@
 public with sharing class BreakController {
     @TestVisible private static String testSimulatedMode;
-    @TestVisible private static Boolean testForceRealFieldChecks = false;
 
     private static Boolean isTestMode(String mode) {
         return Test.isRunningTest() && testSimulatedMode == mode;

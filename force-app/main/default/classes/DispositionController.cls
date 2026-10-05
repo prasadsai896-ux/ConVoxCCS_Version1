@@ -1,6 +1,5 @@
 public with sharing class DispositionController {
     @TestVisible private static String testSimulatedMode;
-    @TestVisible private static Boolean testForceRealFlsChecks = false;
 
     private static Boolean isTestMode(String mode) {
         return Test.isRunningTest() && testSimulatedMode == mode;

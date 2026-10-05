@@ -1,7 +1,6 @@
 public with sharing class ProcessController {
     private static final String API_ENDPOINT = null;
     private static final String ACCESS_TOKEN = null;
-    @TestVisible private static Boolean testForceRealFlsChecks = false;
     @TestVisible private static Boolean testSimulateNoProcessAccess = false;
     @TestVisible private static String testSimulatedMode;
 

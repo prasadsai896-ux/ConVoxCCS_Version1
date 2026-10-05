@@ -292,12 +292,10 @@ private class DispositionControllerTest {
             List<Convox_Disposition__c> dispositions = [SELECT Id, Process__c FROM Convox_Disposition__c LIMIT 1];
             Map<Id, Convox_Disposition__c> oldMap = new Map<Id, Convox_Disposition__c>(dispositions);
             Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
-            DispositionController.testForceRealFlsChecks = true;
             Test.startTest();
             DispositionController.handleAdd(dispositions);
             DispositionController.handleModify(dispositions, oldMap);
             Test.stopTest();
-            DispositionController.testForceRealFlsChecks = false;
         }
     }
 
@@ -329,7 +327,6 @@ private class DispositionControllerTest {
         User standardUser = getStandardUser();
         System.runAs(standardUser) {
             Convox_Disposition__c d = [SELECT Id, Disposition_Code__c FROM Convox_Disposition__c LIMIT 1];
-            DispositionController.testForceRealFlsChecks = true;
             List<String> addModes = new List<String>{
                 'ADD_NAME_FIELD_DENIED', 'ADD_CODE_FIELD_DENIED', 'ADD_PROCESS_FIELD_DENIED',
                 'ADD_ACTIVE_FIELD_DENIED', 'ADD_ADDTOPROCESS_FIELD_DENIED', 'ADD_PROCESS_NAME_FIELD_DENIED'
@@ -349,7 +346,6 @@ private class DispositionControllerTest {
                     new List<String>{ JSON.serialize(new Map<String, Object>{ 'recordId' => d.Id, 'processName' => 'P1' }) }
                 );
             }
-            DispositionController.testForceRealFlsChecks = false;
             DispositionController.testSimulatedMode = null;
         }
     }
@@ -360,7 +356,6 @@ private class DispositionControllerTest {
         System.runAs(standardUser) {
             Convox_Disposition__c d = [SELECT Id, Disposition_Code__c, Process__c FROM Convox_Disposition__c LIMIT 1];
             Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
-            DispositionController.testForceRealFlsChecks = true;
             DispositionController.testSimulatedMode = null;
 
             DispositionController.callAddDispositionCore(new List<Id>{ d.Id });
@@ -368,7 +363,6 @@ private class DispositionControllerTest {
                 new List<String>{ JSON.serialize(new Map<String, Object>{ 'recordId' => d.Id, 'processName' => 'P1' }) }
             );
 
-            DispositionController.testForceRealFlsChecks = false;
             DispositionController.testSimulatedMode = null;
         }
     }
@@ -377,7 +371,6 @@ private class DispositionControllerTest {
     static void testDispositionFieldDeniedHelperCoverage() {
         User standardUser = getStandardUser();
         System.runAs(standardUser) {
-            DispositionController.testForceRealFlsChecks = true;
             for (String mode : new List<String>{
                 'ADD_NAME_FIELD_DENIED', 'ADD_CODE_FIELD_DENIED', 'ADD_PROCESS_FIELD_DENIED',
                 'ADD_ACTIVE_FIELD_DENIED', 'ADD_ADDTOPROCESS_FIELD_DENIED', 'ADD_PROCESS_NAME_FIELD_DENIED'
@@ -396,7 +389,6 @@ private class DispositionControllerTest {
             // In orgs with restrictive FLS for this runAs user, these can legitimately evaluate true.
             Assert.isNotNull(DispositionController.isAddFieldAccessDenied());
             Assert.isNotNull(DispositionController.isEditFieldAccessDenied());
-            DispositionController.testForceRealFlsChecks = false;
             DispositionController.testSimulatedMode = null;
         }
     }
@@ -405,12 +397,10 @@ private class DispositionControllerTest {
     static void testDispositionHelperForceFalseModesCoverage() {
         User standardUser = getStandardUser();
         System.runAs(standardUser) {
-            DispositionController.testForceRealFlsChecks = true;
             DispositionController.testSimulatedMode = 'ADD_HELPER_FORCE_FALSE';
             Assert.isFalse(DispositionController.isAddFieldAccessDenied());
             DispositionController.testSimulatedMode = 'EDIT_HELPER_FORCE_FALSE';
             Assert.isFalse(DispositionController.isEditFieldAccessDenied());
-            DispositionController.testForceRealFlsChecks = false;
             DispositionController.testSimulatedMode = null;
         }
     }

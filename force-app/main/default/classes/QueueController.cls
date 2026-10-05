@@ -1,5 +1,4 @@
 public with sharing class QueueController {
-    @TestVisible private static Boolean testForceRealFlsChecks = false;
     @TestVisible private static Boolean testSimulateNoQueueAccess = false;
     @TestVisible private static String testSimulatedMode;
 
