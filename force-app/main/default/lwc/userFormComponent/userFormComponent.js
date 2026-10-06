@@ -1,17 +1,17 @@
 import { LightningElement, api, track, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import saveUserRecord from '@salesforce/apex/ConvoxSetupController.saveUserRecord';
+import { createRecord, deleteRecord, updateRecord } from 'lightning/uiRecordApi';
 import getProcesses from '@salesforce/apex/ConvoxSetupController.getProcesses';
 import getQueues from '@salesforce/apex/ConvoxSetupController.getQueues';
 import getUserById from '@salesforce/apex/ConvoxSetupController.getUserById';
 import getQueuesByProcess from '@salesforce/apex/ConvoxSetupController.getQueuesByProcess';
-import createJunctionRecords from '@salesforce/apex/ConvoxSetupController.createJunctionRecords';
-import deleteJunctionRecords from '@salesforce/apex/ConvoxSetupController.deleteJunctionRecords';
 import handleUserCreation from '@salesforce/apex/ConvoxUserController.handleUserCreation';
 import handleUserModification from '@salesforce/apex/ConvoxUserController.handleUserModification';
 import getAvailableSalesforceUsers from '@salesforce/apex/ConvoxSetupController.getAvailableSalesforceUsers';
 import checkUserUniqueness from '@salesforce/apex/ConvoxSetupController.checkUserUniqueness';
-import { stripNs, namespacedPayload } from 'c/convoxNs';
+import encryptPasswordForSave from '@salesforce/apex/ConvoxSetupController.encryptPasswordForSave';
+import getJunctionRecordIds from '@salesforce/apex/ConvoxSetupController.getJunctionRecordIds';
+import { stripNs, namespacedPayload, upsertUiRecord } from 'c/convoxNs';
 import USER_OBJECT from '@salesforce/schema/Convox_User__c';
 import USER_NAME_FIELD from '@salesforce/schema/Convox_User__c.Name';
 import CONV_USER_ID_FIELD from '@salesforce/schema/Convox_User__c.Convox_User_Id__c';
@@ -27,6 +27,13 @@ import REMOTE_LOGIN_FIELD from '@salesforce/schema/Convox_User__c.Enable_Remote_
 import WEBRTC_FIELD from '@salesforce/schema/Convox_User__c.Enable_WebRTC_Phone__c';
 import QUEUES_CHECKED_FIELD from '@salesforce/schema/Convox_User__c.queues_checked__c';
 import SALESFORCE_USER_FIELD from '@salesforce/schema/Convox_User__c.salesforce_user__c';
+import ACCESS_TOKEN_FIELD from '@salesforce/schema/Convox_User__c.convox_access_token__c';
+import PROCESS_JUNCTION_OBJECT from '@salesforce/schema/Junction_user_process__c';
+import PROCESS_JUNCTION_USER_FIELD from '@salesforce/schema/Junction_user_process__c.Convox_User__c';
+import PROCESS_JUNCTION_PROCESS_FIELD from '@salesforce/schema/Junction_user_process__c.convox_process__c';
+import QUEUE_JUNCTION_OBJECT from '@salesforce/schema/Junction_user_queue__c';
+import QUEUE_JUNCTION_USER_FIELD from '@salesforce/schema/Junction_user_queue__c.Convox_User__c';
+import QUEUE_JUNCTION_QUEUE_FIELD from '@salesforce/schema/Junction_user_queue__c.Convox_Queue__c';
 
 const USER_SAVE_FIELDS = [
     USER_NAME_FIELD, CONV_USER_ID_FIELD, CONV_PASSWORD_FIELD, USER_PROCESS_FIELD, USER_ACTIVE_FIELD,
@@ -205,7 +212,7 @@ export default class UserFormComponent extends LightningElement {
         if (field === 'Process__c') {
             // If process changes, delete existing junction records and update the process
             if (this.recordId && this.user.Process__c !== value) {
-                deleteJunctionRecords({ userId: this.recordId })
+                this.deleteJunctions(this.recordId)
                     .catch(error => {
                         this.showToast('Error', 'Error updating process relationships: ' + error.message, 'error');
                     });
@@ -305,44 +312,39 @@ export default class UserFormComponent extends LightningElement {
             Id: this.recordId
         }, USER_SAVE_FIELDS);
 
-        // First save the user record
-        saveUserRecord({ userRecord })
+        const persistUser = async () => {
+            const payload = { ...userRecord };
+            const password = this.user.Convox_Password__c;
+            if (password) {
+                payload[CONV_PASSWORD_FIELD.fieldApiName] = await encryptPasswordForSave({ plainPassword: password });
+            } else {
+                delete payload[CONV_PASSWORD_FIELD.fieldApiName];
+            }
+            return upsertUiRecord(USER_OBJECT.objectApiName, payload);
+        };
+
+        persistUser()
             .then(result => {
                 noopLogger('User record saved with ID:', result);
-                // After user is saved, create junction records
-                return createJunctionRecords({
-                    userId: result,
-                    processId: this.user.Process__c,
-                    queueIds: this.selectedQueues
-                }).then(() => {
-                    noopLogger('Junction records created');
-                    // After junction records are created, call the appropriate API method
-                    if (this.recordId) {
-                        noopLogger('Modifying existing user:', {
-                            userId: result,
-                            oldUserId: this.user.Convox_User_Id__c
-                        });
-                        // This is a modification
-                        return handleUserModification({
-                            userId: result,
-                            oldUserId: this.user.Convox_User_Id__c
-                        }).catch(error => {
-                            noopLogger('Error in handleUserModification:', error);
-                            throw error;
-                        });
-                    } else {
-                        noopLogger('Creating new user:', result);
-                        // This is a new user
-                        return handleUserCreation({
-                            userId: result
-                        }).catch(error => {
-                            noopLogger('Error in handleUserCreation:', error);
-                            throw error;
-                        });
+                return this.replaceJunctions(result).then(() => result);
+            })
+            .then(result => {
+                if (this.recordId) {
+                    return handleUserModification({
+                        userId: result,
+                        oldUserId: this.user.Convox_User_Id__c
+                    });
+                }
+                return handleUserCreation({ userId: result }).then((token) => {
+                    if (!token) {
+                        return result;
                     }
-                }).catch(error => {
-                    noopLogger('Error in createJunctionRecords:', error);
-                    throw error;
+                    return updateRecord({
+                        fields: {
+                            Id: result,
+                            [ACCESS_TOKEN_FIELD.fieldApiName]: token
+                        }
+                    });
                 });
             })
             .then(() => {
@@ -360,6 +362,36 @@ export default class UserFormComponent extends LightningElement {
                     this.showToast('Error', 'Error saving user: ' + message, 'error');
                 }
             });
+    }
+
+    async deleteJunctions(userId) {
+        const ids = await getJunctionRecordIds({ userId });
+        const allIds = [...(ids.process || []), ...(ids.queue || [])];
+        await Promise.all(allIds.map((recordId) => deleteRecord(recordId)));
+    }
+
+    async replaceJunctions(userId) {
+        await this.deleteJunctions(userId);
+        const creates = [];
+        if (this.user.Process__c) {
+            creates.push(createRecord({
+                apiName: PROCESS_JUNCTION_OBJECT.objectApiName,
+                fields: {
+                    [PROCESS_JUNCTION_USER_FIELD.fieldApiName]: userId,
+                    [PROCESS_JUNCTION_PROCESS_FIELD.fieldApiName]: this.user.Process__c
+                }
+            }));
+        }
+        for (const queueId of this.selectedQueues || []) {
+            creates.push(createRecord({
+                apiName: QUEUE_JUNCTION_OBJECT.objectApiName,
+                fields: {
+                    [QUEUE_JUNCTION_USER_FIELD.fieldApiName]: userId,
+                    [QUEUE_JUNCTION_QUEUE_FIELD.fieldApiName]: queueId
+                }
+            }));
+        }
+        await Promise.all(creates);
     }
 
     handleCancel() {

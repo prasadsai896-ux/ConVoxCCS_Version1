@@ -141,16 +141,12 @@ public with sharing class loginController {
             missingFieldsHist.add('Name');
         }
         assertMissingCreateableFields(missingFieldsHist);
-        Database.insert(historyRecords, AccessLevel.USER_MODE);
     }
 
     private static void archiveActiveSessions(List<Convox_User_Session__c> existingSessions) {
         insertSessionHistoryRecords(buildSessionHistoryRecords(existingSessions));
         if (isTestFailureMode('LOGIN_SESSION_DELETE_DENIED') || !Schema.sObjectType.Convox_User_Session__c.isDeletable()) {
             throw new AuraHandledException('You do not have permission to delete Convox User Session records.');
-        }
-        if (!existingSessions.isEmpty()) {
-            Database.delete(existingSessions, AccessLevel.USER_MODE);
         }
     }
 
@@ -199,7 +195,6 @@ public with sharing class loginController {
         if (isTestFailureMode('LOGIN_SESSION_CREATEABLE_FALSE_BRANCH') || !Schema.sObjectType.Convox_User_Session__c.isCreateable()) {
             throw new AuraHandledException('No permission to create Convox_User_Session__c');
         }
-        Database.insert(sessionRecord, AccessLevel.USER_MODE);
         if (isTestFailureMode('LOGIN_FORCE_SESSION_INSERT_EXCEPTION')) {
             throw new AuraHandledException('Forced session insert exception');
         }
@@ -240,10 +235,36 @@ public with sharing class loginController {
         if (isTestFailureMode('LOGIN_SESSION_CREATE_DENIED_SECOND') || !Schema.sObjectType.Convox_User_Session__c.isCreateable()) {
             throw new AuraHandledException('You do not have permission to create Convox User Session records.');
         }
-        insertNewLoginSession(buildNewLoginSession(userRecord.Id, authToken));
+        Convox_User_Session__c newSession = buildNewLoginSession(userRecord.Id, authToken);
+        insertNewLoginSession(newSession);
+        List<Map<String, Object>> archive = new List<Map<String, Object>>();
+        for (Convox_User_Session__c existingSession : existingSessions) {
+            archive.add(new Map<String, Object>{
+                'sessionId' => existingSession.Id,
+                'history' => new Map<String, Object>{
+                    'Name' => existingSession.Name,
+                    'Convox_User_name__c' => existingSession.Convox_User_name__c,
+                    'login_time__c' => existingSession.login_time__c,
+                    'logout_time__c' => System.now(),
+                    'Is_logged_in__c' => false
+                }
+            });
+        }
         responseBody.remove('auth_token');
         responseBody.put('userId', userRecord.Convox_User_Id__c);
         responseBody.put('process', processName);
+        responseBody.put('sfdcSessionWrites', new Map<String, Object>{
+            'archive' => archive,
+            'newSession' => new Map<String, Object>{
+                'Convox_User_name__c' => newSession.Convox_User_name__c,
+                'Name' => newSession.Name,
+                'Is_logged_in__c' => newSession.Is_logged_in__c,
+                'JWT_accesstoken__c' => newSession.JWT_accesstoken__c,
+                'Agent_Status__c' => newSession.Agent_Status__c,
+                'Agent_Status_Reason__c' => newSession.Agent_Status_Reason__c,
+                'login_time__c' => newSession.login_time__c
+            }
+        });
         return JSON.serialize(responseBody);
     }
 
@@ -546,13 +567,23 @@ public with sharing class loginController {
                     if (isTestFailureMode('LOGOUT_USER_HISTORY_CREATEABLE_FALSE_BRANCH') || !Schema.sObjectType.Convox_User_Session_History__c.isCreateable()) {
                         throw new AuraHandledException('No permission to create Convox_User_Session_History__c');
                     }
-                    Database.insert(historyRecord, AccessLevel.USER_MODE);
-                    
-                    // Delete the active session record - moved outside any loop context
                     if (isTestFailureMode('LOGOUT_USER_SESSION_DELETE_DENIED') || !Schema.sObjectType.Convox_User_Session__c.isDeletable()) {
                         throw new AuraHandledException('No permission to delete Convox User Session records');
                     }
-                    Database.delete(activeSessions[0].Id, AccessLevel.USER_MODE);
+                    Map<String, Object> logoutBody = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+                    logoutBody.put('sfdcLogoutWrites', new Map<String, Object>{
+                        'sessionId' => activeSessions[0].Id,
+                        'history' => new Map<String, Object>{
+                            'Name' => historyRecord.Name,
+                            'Convox_User_name__c' => historyRecord.Convox_User_name__c,
+                            'login_time__c' => historyRecord.login_time__c,
+                            'logout_time__c' => historyRecord.logout_time__c,
+                            'Is_logged_in__c' => historyRecord.Is_logged_in__c,
+                            'Agent_Status__c' => historyRecord.Agent_Status__c,
+                            'Agent_Status_Reason__c' => historyRecord.Agent_Status_Reason__c
+                        }
+                    });
+                    return JSON.serialize(logoutBody);
                 }
             }
             

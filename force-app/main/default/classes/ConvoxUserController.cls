@@ -133,12 +133,15 @@ public with sharing class ConvoxUserController {
     }
 
     @AuraEnabled
-    public static void handleUserCreation(Id userId) {
+    public static String handleUserCreation(Id userId) {
         try {
             if (userId == null) {
                 throw new AuraHandledException('User ID cannot be null');
             }
-            callAddUserAsync(new List<Id>{ userId });
+            Map<Id, String> tokens = callAddUserCore(new List<Id>{ userId });
+            return tokens == null ? null : tokens.get(userId);
+        } catch (AuraHandledException ahe) {
+            throw ahe;
         } catch (Exception e) {
             throw new AuraHandledException('Unable to create Convox user. Contact your administrator.');
         }
@@ -169,20 +172,20 @@ public with sharing class ConvoxUserController {
     }
 
     @TestVisible
-    private static void callAddUserCore(List<Id> recordIds) {
+    private static Map<Id, String> callAddUserCore(List<Id> recordIds) {
         ConvoxSettingsUtil.beginBulkCallout();
-        List<Convox_User__c> usersToUpdate = new List<Convox_User__c>();
+        Map<Id, String> tokensByUser = new Map<Id, String>();
         if (isTestMode('ADD_EMPTY_RETURN')) {
             recordIds = new List<Id>();
         }
         if (recordIds == null || recordIds.isEmpty()) {
-            return;
+            return tokensByUser;
         }
         if (isTestMode('ADD_OBJECT_ACCESS_RETURN')) {
-            return;
+            return tokensByUser;
         }
         if (isTestMode('ADD_FIELD_ACCESS_RETURN') || !canQueryConvoxUserFieldsForSync()) {
-            return;
+            return tokensByUser;
         }
         Map<Id, Convox_User__c> userMap;
         try {
@@ -197,17 +200,17 @@ public with sharing class ConvoxUserController {
                 WITH USER_MODE
             ]);
         } catch (QueryException e) {
-            return;
+            return tokensByUser;
         }
 
         // Bulk query: get all process relationships at once
         if (isTestMode('ADD_PROCESS_ACCESS_RETURN')) {
            
-            return;
+            return tokensByUser;
         }
         // FLS for fields selected/filtered in Junction_user_process__c query.
         if (isTestMode('ADD_PROCESS_FIELD_ACCESS_RETURN') || !canQueryProcessLinks()) {
-            return;
+            return tokensByUser;
         }
         Map<Id, List<String>> userProcessMap = new Map<Id, List<String>>();
         List<Junction_user_process__c> processLinks = new List<Junction_user_process__c>();
@@ -219,7 +222,7 @@ public with sharing class ConvoxUserController {
                 WITH USER_MODE
             ];
         } catch (QueryException e) {
-            return;
+            return tokensByUser;
         }
         for (Junction_user_process__c jup : processLinks) {
             if (!userProcessMap.containsKey(jup.Convox_User__c)) {
@@ -229,11 +232,11 @@ public with sharing class ConvoxUserController {
         }
         if (isTestMode('ADD_QUEUE_ACCESS_RETURN')) {
            
-            return;
+            return tokensByUser;
         }
         // FLS for fields selected/filtered in Junction_user_queue__c query.
         if (isTestMode('ADD_QUEUE_FIELD_ACCESS_RETURN') || !canQueryQueueLinks()) {
-            return;
+            return tokensByUser;
         }
         // Bulk query: get all queue relationships at once
         Map<Id, List<String>> userQueueMap = new Map<Id, List<String>>();
@@ -246,7 +249,7 @@ public with sharing class ConvoxUserController {
                 WITH USER_MODE
             ];
         } catch (QueryException e) {
-            return;
+            return tokensByUser;
         }
         for (Junction_user_queue__c juq : queueLinks) {
             if (!userQueueMap.containsKey(juq.Convox_User__c)) {
@@ -301,22 +304,11 @@ public with sharing class ConvoxUserController {
                     !isTestMode('ADD_TOKEN_FIELD_UPDATE_DENIED') &&
                     !isTestMode('ADD_TOKEN_FIELD_UPDATE_DENIED_BY_FLS') &&
                     Schema.sObjectType.Convox_User__c.fields.convox_access_token__c.isUpdateable()) {
-                    usersToUpdate.add(new Convox_User__c(
-                        Id = user.Id,
-                        convox_access_token__c = accessToken
-                    ));
+                    tokensByUser.put(user.Id, accessToken);
                 }
             }
         }
-        
-        // Bulk update - moved outside the loop
-        if (!usersToUpdate.isEmpty() &&
-            !isTestMode('ADD_FORCE_RETURN_LINE') &&
-            !isTestMode('ADD_OBJECT_UPDATE_DENIED') &&
-            !isTestMode('ADD_OBJECT_UPDATE_DENIED_BY_FLS') &&
-            Schema.sObjectType.Convox_User__c.isUpdateable()) {
-            Database.update(usersToUpdate, AccessLevel.USER_MODE);
-        }
+        return tokensByUser;
     }
 
     @future(callout=true)
@@ -525,4 +517,5 @@ public with sharing class ConvoxUserController {
         }
         return null;
     }
+}
 }

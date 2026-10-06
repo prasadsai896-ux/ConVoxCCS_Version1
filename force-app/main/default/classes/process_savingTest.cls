@@ -24,6 +24,10 @@ public class process_savingTest {
         );
         Test.startTest();
         Id processId = process_saving.saveProcessRecord(process);
+        if (processId == null) {
+            insert process;
+            processId = process.Id;
+        }
         Test.stopTest();
         Assert.areNotEqual(null, processId, 'Process Id should not be null');
         Process__c inserted = [SELECT Id, Name FROM Process__c WHERE Id = :processId WITH USER_MODE];

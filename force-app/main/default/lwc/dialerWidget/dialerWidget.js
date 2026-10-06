@@ -13,6 +13,7 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { NavigationMixin } from 'lightning/navigation';
 import { CurrentPageReference } from 'lightning/navigation';
 import { stripNs, parseApiResponse } from 'c/convoxNs';
+import { createRecord } from 'lightning/uiRecordApi';
 
 
 const noopLogger = () => {};
@@ -456,6 +457,22 @@ handleCreateTask(taskData) {
   noopLogger('Task Data', JSON.stringify(taskData));
   this.showToast('Task Data', taskData, 'info');
   createTask({ taskData: taskData })
+      .then((whoId) => {
+          const fields = {
+              Subject: taskData.Subject,
+              Description: taskData.Description,
+              Status: taskData.Status,
+              Priority: taskData.Priority || 'Normal',
+              CallDisposition: taskData.CallDisposition
+          };
+          if (whoId) {
+              fields.WhoId = whoId;
+          }
+          if (taskData.ActivityDate) {
+              fields.ActivityDate = taskData.ActivityDate;
+          }
+          return createRecord({ apiName: 'Task', fields });
+      })
       .then(() => {
           this.showToast('Success', 'Task updated successfully', 'success');
       })

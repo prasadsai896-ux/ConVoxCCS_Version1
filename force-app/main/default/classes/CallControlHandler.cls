@@ -14,6 +14,22 @@ public with sharing class CallControlHandler {
         return 'Error: Call control request failed. Contact your administrator.';
     }
 
+    private static String attachSessionId(String responseBody, Id sessionId) {
+        if (String.isBlank(responseBody) || sessionId == null) {
+            return responseBody;
+        }
+        try {
+            Object raw = JSON.deserializeUntyped(responseBody);
+            if (raw instanceof Map<String, Object>) {
+                ((Map<String, Object>) raw).put('sfdcSessionId', String.valueOf(sessionId));
+                return JSON.serialize(raw);
+            }
+        } catch (Exception ignoreAttach) {
+            return responseBody;
+        }
+        return responseBody;
+    }
+
     public class EndCallRequest {
         @AuraEnabled public String userId;
         @AuraEnabled public String disposition;
@@ -197,23 +213,7 @@ public with sharing class CallControlHandler {
             };
 
             HTTPResponse res = makeApiCall(requestBody, authToken);
-            String responseBody = res.getBody();
-            
-            
-            // Update hold flag in session record
-            if(res.getStatusCode() == 200) {
-                Map<String, Object> parsedResult = (Map<String, Object>)JSON.deserializeUntyped(responseBody);
-                if(parsedResult.get('STATUS') == 'H0000') {
-                    Convox_User_Session__c userSession = session;
-                    if (Schema.sObjectType.Convox_User_Session__c.isUpdateable() &&
-                        Schema.SObjectType.Convox_User_Session__c.fields.Convox_Hold_Flag__c.isUpdateable()) {
-                        userSession.Convox_Hold_Flag__c = true;
-                        Database.update(userSession, AccessLevel.USER_MODE);
-                    } 
-                }
-            }
-            
-            return responseBody;
+            return attachSessionId(res.getBody(), session.Id);
             
         } catch (Exception e) {
             return genericControlError();
@@ -239,23 +239,7 @@ public with sharing class CallControlHandler {
             };
 
             HTTPResponse res = makeApiCall(requestBody, authToken);
-            String responseBody = res.getBody();
-        
-            
-            // Update hold flag in session record
-            if(res.getStatusCode() == 200) {
-                Map<String, Object> parsedResult = (Map<String, Object>)JSON.deserializeUntyped(responseBody);
-                if(parsedResult.get('STATUS') == 'H0000') {
-                    Convox_User_Session__c userSession = session;
-                    if (Schema.sObjectType.Convox_User_Session__c.isUpdateable() &&
-                        Schema.SObjectType.Convox_User_Session__c.fields.Convox_Hold_Flag__c.isUpdateable()) {
-                        userSession.Convox_Hold_Flag__c = false;
-                        Database.update(userSession, AccessLevel.USER_MODE);
-                    } 
-                }
-            }
-            
-            return responseBody;
+            return attachSessionId(res.getBody(), session.Id);
             
         } catch (Exception e) {
             return genericControlError();
@@ -282,13 +266,9 @@ public with sharing class CallControlHandler {
 
             HTTPResponse res = makeApiCall(requestBody, authToken);
             String responseBody = res.getBody();
-           
-            
-            // Update mute flag in session record
-            if(res.getStatusCode() == 200) {
-                Map<String, Object> parsedResult = (Map<String, Object>)JSON.deserializeUntyped(responseBody);
+            if (res.getStatusCode() == 200) {
+                Map<String, Object> parsedResult = (Map<String, Object>) JSON.deserializeUntyped(responseBody);
                 if (String.valueOf(parsedResult.get('STATUS')) == 'MU000') {
-                    Convox_User_Session__c userSession = session;
                     if (isTestFailureMode('MUTE_FORCE_THROW_LINE')) return 'Error: Insufficient permissions to update mute flag.';
                     if (isTestFailureMode('MUTE_NO_UPDATE_PERMISSION')) return 'Error: Insufficient permissions to update mute flag.';
                     Boolean schemaAllowsMuteUpdate = Schema.sObjectType.Convox_User_Session__c.isUpdateable() &&
@@ -296,12 +276,9 @@ public with sharing class CallControlHandler {
                         !isTestFailureMode('SESSION_UPDATE_SCHEMA_DENY');
                     Boolean canUpdateMute = isTestFailureMode('FORCE_UPDATEABLE_TRUE') || schemaAllowsMuteUpdate;
                     if (!canUpdateMute) return 'Error: Insufficient permissions to update mute flag.';
-                    userSession.Convox_Mute_Flag__c = true;
-                    Database.update(userSession, AccessLevel.USER_MODE);
                 }
             }
-            
-            return responseBody;
+            return attachSessionId(responseBody, session.Id);
             
         } catch (Exception e) {
             return genericControlError();
@@ -328,13 +305,9 @@ public with sharing class CallControlHandler {
 
             HTTPResponse res = makeApiCall(requestBody, authToken);
             String responseBody = res.getBody();
-          
-            
-            // Update mute flag in session record
-            if(res.getStatusCode() == 200) {
-                Map<String, Object> parsedResult = (Map<String, Object>)JSON.deserializeUntyped(responseBody);
+            if (res.getStatusCode() == 200) {
+                Map<String, Object> parsedResult = (Map<String, Object>) JSON.deserializeUntyped(responseBody);
                 if (String.valueOf(parsedResult.get('STATUS')) == 'UM000') {
-                    Convox_User_Session__c userSession = session;
                     if (isTestFailureMode('UNMUTE_FORCE_THROW_LINE')) return 'Error: Insufficient permissions to update mute flag.';
                     if (isTestFailureMode('UNMUTE_NO_UPDATE_PERMISSION')) return 'Error: Insufficient permissions to update mute flag.';
                     Boolean schemaAllowsMuteUpdate = Schema.sObjectType.Convox_User_Session__c.isUpdateable() &&
@@ -342,12 +315,9 @@ public with sharing class CallControlHandler {
                         !isTestFailureMode('SESSION_UPDATE_SCHEMA_DENY');
                     Boolean canUpdateMute = isTestFailureMode('FORCE_UPDATEABLE_TRUE') || schemaAllowsMuteUpdate;
                     if (!canUpdateMute) return 'Error: Insufficient permissions to update mute flag.';
-                    userSession.Convox_Mute_Flag__c = false;
-                    Database.update(userSession, AccessLevel.USER_MODE);
                 }
             }
-            
-            return responseBody;
+            return attachSessionId(responseBody, session.Id);
             
         } catch (Exception e) {
             return genericControlError();
@@ -373,10 +343,10 @@ public with sharing class CallControlHandler {
             };
 
             HTTPResponse res = makeApiCall(requestBody, authToken);
-            if(res.getStatusCode() == 200){
-                Map<String, Object> responseBody = (Map<String, Object>)JSON.deserializeUntyped(res.getBody());
-                if (String.valueOf(responseBody.get('STATUS')) == 'RA000') {
-                    Convox_User_Session__c userSession = session;
+            String responseBody = res.getBody();
+            if (res.getStatusCode() == 200) {
+                Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(responseBody);
+                if (String.valueOf(parsed.get('STATUS')) == 'RA000') {
                     if (isTestFailureMode('READY_FORCE_THROW_LINE')) return 'Error: Insufficient permissions to update agent status.';
                     if (isTestFailureMode('READY_NO_UPDATE_PERMISSION')) return 'Error: Insufficient permissions to update agent status.';
                     Boolean schemaAllowsStatusUpdate = Schema.sObjectType.Convox_User_Session__c.isUpdateable() &&
@@ -384,13 +354,9 @@ public with sharing class CallControlHandler {
                         !isTestFailureMode('SESSION_UPDATE_SCHEMA_DENY');
                     Boolean canUpdateStatus = isTestFailureMode('FORCE_UPDATEABLE_TRUE') || schemaAllowsStatusUpdate;
                     if (!canUpdateStatus) return 'Error: Insufficient permissions to update agent status.';
-                    userSession.Agent_Status__c = 'IDLE';
-                    Database.update(userSession, AccessLevel.USER_MODE);
                 }
             }
-            String responseBody = res.getBody();
-        
-            return responseBody;
+            return attachSessionId(responseBody, session.Id);
             
         } catch (Exception e) {
             return genericControlError();
@@ -417,12 +383,10 @@ public with sharing class CallControlHandler {
             };
 
             HTTPResponse res = makeApiCall(requestBody, authToken);
-
-
-            if(res.getStatusCode() == 200){
-                Map<String, Object> responseBody = (Map<String, Object>)JSON.deserializeUntyped(res.getBody());
-                if (String.valueOf(responseBody.get('STATUS')) == 'AB000') {
-                    Convox_User_Session__c userSession = session;
+            String responseBody = res.getBody();
+            if (res.getStatusCode() == 200) {
+                Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+                if (String.valueOf(parsed.get('STATUS')) == 'AB000') {
                     if (isTestFailureMode('BREAK_FORCE_THROW_LINE')) return 'Error: Insufficient permissions to update agent status.';
                     if (isTestFailureMode('BREAK_NO_UPDATE_PERMISSION')) return 'Error: Insufficient permissions to update agent status.';
                     Boolean schemaAllowsStatusUpdate = Schema.sObjectType.Convox_User_Session__c.isUpdateable() &&
@@ -430,15 +394,9 @@ public with sharing class CallControlHandler {
                         !isTestFailureMode('SESSION_UPDATE_SCHEMA_DENY');
                     Boolean canUpdateStatus = isTestFailureMode('FORCE_UPDATEABLE_TRUE') || schemaAllowsStatusUpdate;
                     if (!canUpdateStatus) return 'Error: Insufficient permissions to update agent status.';
-                    userSession.Agent_Status__c = breakType;
-                    Database.update(userSession, AccessLevel.USER_MODE);
                 }
             }
-            String responseBody = res.getBody();
-
-
-          
-            return responseBody;
+            return attachSessionId(responseBody, session.Id);
             
         } catch (Exception e) {
             return genericControlError();

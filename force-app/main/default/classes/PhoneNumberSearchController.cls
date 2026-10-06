@@ -38,26 +38,14 @@ public with sharing class PhoneNumberSearchController {
     }
     
     @AuraEnabled
-    public static void createTask(Map<String, Object> taskData) {
-      
-
-        // Debug each field
-        String subject = (String)taskData.get('Subject');
-        String description = (String)taskData.get('Description');
-        String status = (String)taskData.get('Status');
-        String priority = (String)taskData.get('Priority');
-        String whoId = (String)taskData.get('WhoId');
-        String activityDateStr = (String)taskData.get('ActivityDate');
-        String Phone_number = (String)taskData.get('Phone');
-        String CallDispotion = (String)taskData.get('CallDisposition');
-
-
-        // FLS: Object-level check
+    public static Id createTask(Map<String, Object> taskData) {
+        if (taskData == null) {
+            throw new AuraHandledException('Task data is required.');
+        }
+        String whoId = (String) taskData.get('WhoId');
         if (testSimulatedMode == 'TASK_OBJECT_DENY' || !Schema.sObjectType.Task.isCreateable()) {
             throw new AuraHandledException('You do not have permission to create Task records.');
         }
-
-        // FLS: Field-level checks
         List<String> missingFields = new List<String>();
         if (!Schema.sObjectType.Task.fields.Subject.isCreateable()) missingFields.add('Subject');
         if (!Schema.sObjectType.Task.fields.Description.isCreateable()) missingFields.add('Description');
@@ -66,53 +54,13 @@ public with sharing class PhoneNumberSearchController {
         if (!Schema.sObjectType.Task.fields.WhoId.isCreateable()) missingFields.add('WhoId');
         if (!Schema.sObjectType.Task.fields.ActivityDate.isCreateable()) missingFields.add('ActivityDate');
         if (!Schema.sObjectType.Task.fields.CallDisposition.isCreateable()) missingFields.add('CallDisposition');
-        // Add any other fields you use
-
         if (testSimulatedMode == 'TASK_FIELD_DENY') {
             missingFields.add('Subject');
         }
         if (!missingFields.isEmpty()) {
             throw new AuraHandledException('You do not have create access to the following Task fields: ' + String.join(missingFields, ', '));
         }
-
-        Id relatedWhoId = authorizedWhoId(whoId);
-
-        Task newTask = new Task();
-        newTask.Subject = subject;
-        newTask.Description = description;
-        newTask.Status = status;
-        newTask.Priority = 'Normal';
-        newTask.CallDisposition = CallDispotion;
-        if (relatedWhoId != null) {
-            newTask.WhoId = relatedWhoId;
-        }
-
-        if (activityDateStr != null && activityDateStr != '') {
-            newTask.ActivityDate = Date.valueOf(activityDateStr);
-        }
-
-        Boolean canReadContact = Schema.sObjectType.Contact.isAccessible()
-            && Schema.sObjectType.Contact.fields.Id.isAccessible();
-        Boolean canReadLead = Schema.sObjectType.Lead.isAccessible()
-            && Schema.sObjectType.Lead.fields.Id.isAccessible();
-        if (testSimulatedMode == 'TASK_OBJECT_DENY'
-            || !Schema.sObjectType.Task.isCreateable()
-            || !Schema.sObjectType.Task.fields.WhoId.isCreateable()) {
-            throw new AuraHandledException('You do not have permission to create Task records.');
-        }
-        if (relatedWhoId != null) {
-            Schema.SObjectType whoType = relatedWhoId.getSObjectType();
-            if ((whoType == Contact.SObjectType && !canReadContact)
-                || (whoType == Lead.SObjectType && !canReadLead)) {
-                throw new AuraHandledException('You do not have permission to relate this record.');
-            }
-        }
-
-        SObjectAccessDecision decision = Security.stripInaccessible(
-            AccessType.CREATABLE,
-            new List<Task>{ newTask }
-        );
-        Database.insert(decision.getRecords(), AccessLevel.USER_MODE);
+        return authorizedWhoId(whoId);
     }
 
     private static Id authorizedWhoId(String whoId) {

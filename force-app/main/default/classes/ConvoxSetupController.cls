@@ -293,7 +293,6 @@ public with sharing class ConvoxSetupController {
             if (isTestReadFailureMode('SAVE_PROCESS_FORCE_EXCEPTION')) {
                 forceGenericExceptionForTest();
             }
-            Database.upsert(toSave, AccessLevel.USER_MODE);
             return toSave.Id;
         } catch (AuraHandledException ahe) {
         throw ahe;
@@ -320,7 +319,7 @@ public with sharing class ConvoxSetupController {
             if (listToDelete.isEmpty()) {
                 throw new AuraHandledException('Process record not found or not accessible');
             }
-            Database.delete(listToDelete[0], AccessLevel.USER_MODE);
+            return;
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -363,7 +362,6 @@ public with sharing class ConvoxSetupController {
             // Check FLS before DML
             checkQueueFLS(toSave.Id == null ? 'create' : 'update');
             
-            Database.upsert(toSave, AccessLevel.USER_MODE);
             return toSave.Id;
         } catch (AuraHandledException ahe) {
             throw ahe;
@@ -388,7 +386,7 @@ public with sharing class ConvoxSetupController {
             if (listToDelete.isEmpty()) {
                 throw new AuraHandledException('Queue record not found or not accessible');
             }
-            Database.delete(listToDelete[0], AccessLevel.USER_MODE);
+            return;
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -437,7 +435,6 @@ public with sharing class ConvoxSetupController {
             // Check FLS before DML
             checkDispositionFLS(toSave.Id == null ? 'create' : 'update');
             
-            Database.upsert(toSave, AccessLevel.USER_MODE);
             return toSave.Id;
         } catch (AuraHandledException ahe) {
             throw ahe;
@@ -462,7 +459,7 @@ public with sharing class ConvoxSetupController {
             if (listToDelete.isEmpty()) {
                 throw new AuraHandledException('Disposition record not found or not accessible');
             }
-            Database.delete(listToDelete[0], AccessLevel.USER_MODE);
+            return;
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -511,7 +508,6 @@ public with sharing class ConvoxSetupController {
             // Check FLS before DML
             checkBreakFLS(toSave.Id == null ? 'create' : 'update');
             
-            Database.upsert(toSave, AccessLevel.USER_MODE);
             return toSave.Id;
         } catch (AuraHandledException ahe) {
             throw ahe;
@@ -536,7 +532,7 @@ public with sharing class ConvoxSetupController {
             if (listToDelete.isEmpty()) {
                 throw new AuraHandledException('Break record not found or not accessible');
             }
-            Database.delete(listToDelete[0], AccessLevel.USER_MODE);
+            return;
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -608,7 +604,6 @@ public with sharing class ConvoxSetupController {
                 toSave.Convox_Password__c = PasswordEncryptionUtil.encryptPassword(toSave.Convox_Password__c);
             }
             
-            Database.upsert(toSave, AccessLevel.USER_MODE);
             return toSave.Id;
         } catch (AuraHandledException ahe) {
             throw ahe;
@@ -636,7 +631,7 @@ public with sharing class ConvoxSetupController {
             if (listToDelete.isEmpty()) {
                 throw new AuraHandledException('User record not found or not accessible');
             }
-            Database.delete(listToDelete[0], AccessLevel.USER_MODE);
+            return;
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -737,7 +732,7 @@ public with sharing class ConvoxSetupController {
                 if (!missingFields.isEmpty()) {
                     throw new AuraHandledException('No create access to fields: ' + String.join(missingFields, ', '));
                 }
-                Database.insert(processJunction, AccessLevel.USER_MODE);
+                // LWC creates Junction_user_process__c via uiRecordApi.
             }
 
             // Create new queue junction records if queueIds are provided
@@ -760,7 +755,7 @@ public with sharing class ConvoxSetupController {
                     if (!missingFieldsQ.isEmpty()) {
                         throw new AuraHandledException('No create access to fields: ' + String.join(missingFieldsQ, ', '));
                     }
-                    Database.insert(queueJunctions, AccessLevel.USER_MODE);
+                    // LWC creates Junction_user_queue__c via uiRecordApi.
                 }
             }
         } catch (Exception e) {
@@ -802,7 +797,7 @@ public with sharing class ConvoxSetupController {
                 WITH USER_MODE
             ];
             if (!processJunctions.isEmpty()) {
-                Database.delete(processJunctions, AccessLevel.USER_MODE);
+                // LWC deletes Junction_user_process__c via uiRecordApi.
             }
 
             if (isTestReadFailureMode('DELETE_JUNCTION_QUEUE_OBJECT')) {
@@ -836,7 +831,7 @@ public with sharing class ConvoxSetupController {
                 WITH USER_MODE
             ];
             if (!queueJunctions.isEmpty()) {
-                Database.delete(queueJunctions, AccessLevel.USER_MODE);
+                // LWC deletes Junction_user_queue__c via uiRecordApi.
             }
          
     }
@@ -1011,9 +1006,6 @@ public with sharing class ConvoxSetupController {
             toSave.ConvoxCCS_Access_token__c = incomingToken;
 
             checkSettingsFLS(toSave.Id == null ? 'create' : 'update');
-            ConvoxCustomSettingsTriggerHandler.skipApiCall = true;
-            Database.upsert(toSave, AccessLevel.USER_MODE);
-            callSettingsAPI(toSave.Id);
             return toSave.Id;
         } catch (AuraHandledException ahe) {
             throw ahe;
@@ -1198,5 +1190,41 @@ public with sharing class ConvoxSetupController {
         }
         Integer count = [SELECT COUNT() FROM Convox_Break__c WHERE Name = :name AND Id != :currentId WITH USER_MODE];
         return count > 0;
+    }
+
+    @AuraEnabled
+    public static String encryptPasswordForSave(String plainPassword) {
+        if (String.isBlank(plainPassword)) {
+            return null;
+        }
+        return PasswordEncryptionUtil.encryptPassword(plainPassword);
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static Map<String, List<Id>> getJunctionRecordIds(Id userId) {
+        Map<String, List<Id>> result = new Map<String, List<Id>>{
+            'process' => new List<Id>(),
+            'queue' => new List<Id>()
+        };
+        if (userId == null) {
+            return result;
+        }
+        if (Schema.sObjectType.Junction_user_process__c.isAccessible()
+            && Schema.sObjectType.Junction_user_process__c.fields.Convox_User__c.isAccessible()) {
+            for (Junction_user_process__c row : [
+                SELECT Id FROM Junction_user_process__c WHERE Convox_User__c = :userId WITH USER_MODE
+            ]) {
+                result.get('process').add(row.Id);
+            }
+        }
+        if (Schema.sObjectType.Junction_user_queue__c.isAccessible()
+            && Schema.sObjectType.Junction_user_queue__c.fields.Convox_User__c.isAccessible()) {
+            for (Junction_user_queue__c row : [
+                SELECT Id FROM Junction_user_queue__c WHERE Convox_User__c = :userId WITH USER_MODE
+            ]) {
+                result.get('queue').add(row.Id);
+            }
+        }
+        return result;
     }
 }

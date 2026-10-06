@@ -5,6 +5,7 @@ import getUserDetails from '@salesforce/apex/loginController.getUserDetails';
 import loginUser from '@salesforce/apex/loginController.loginUser';
 import autoLoginUser from '@salesforce/apex/loginController.autoLoginUser';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import { applyLoginSessionWrites } from 'c/convoxNs';
 
 const noopLogger = () => {};
 export default class LoginForm extends LightningElement {
@@ -53,6 +54,7 @@ export default class LoginForm extends LightningElement {
             noopLogger("response",result)
             noopLogger("response status",result.STATUS)
             if (result.STATUS === 'LI000') {
+                await applyLoginSessionWrites(result.sfdcSessionWrites);
                 sessionStorage.setItem('isLoggedIn', 'true');
                
                 sessionStorage.setItem('process', result.process);
@@ -130,6 +132,7 @@ export default class LoginForm extends LightningElement {
             noopLogger('Login response:', result);
     
             if (result.STATUS === 'LI000') {
+                await applyLoginSessionWrites(result.sfdcSessionWrites);
                 sessionStorage.setItem('isLoggedIn', 'true');
                
                 sessionStorage.setItem('process', result.process);

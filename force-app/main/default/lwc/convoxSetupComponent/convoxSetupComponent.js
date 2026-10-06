@@ -1,16 +1,12 @@
 import { LightningElement, track, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { refreshApex } from '@salesforce/apex';
+import { deleteRecord } from 'lightning/uiRecordApi';
 import getProcesses from '@salesforce/apex/ConvoxSetupController.getProcesses';
-import deleteProcessRecord from '@salesforce/apex/ConvoxSetupController.deleteProcessRecord';
 import getQueues from '@salesforce/apex/ConvoxSetupController.getQueues';
-import deleteQueueRecord from '@salesforce/apex/ConvoxSetupController.deleteQueueRecord';
 import getDispositions from '@salesforce/apex/ConvoxSetupController.getDispositions';
-import deleteDispositionRecord from '@salesforce/apex/ConvoxSetupController.deleteDispositionRecord';
 import getBreaks from '@salesforce/apex/ConvoxSetupController.getBreaks';
-import deleteBreakRecord from '@salesforce/apex/ConvoxSetupController.deleteBreakRecord';
 import getUsers from '@salesforce/apex/ConvoxSetupController.getUsers';
-import deleteUserRecord from '@salesforce/apex/ConvoxSetupController.deleteUserRecord';
 import getSettings from '@salesforce/apex/ConvoxSetupController.getSettings';
 import hasPermission from '@salesforce/customPermission/Convox_Application';
 import { stripNs } from 'c/convoxNs';
@@ -346,7 +342,7 @@ export default class ConvoxSetupComponent extends LightningElement {
                 // eslint-disable-next-line no-alert
                 if (confirm('Are you sure you want to delete this process?')) {
                     try {
-                        await deleteProcessRecord({ processId: recordId });
+                        await deleteRecord(recordId);
                         const toastEvent = new ShowToastEvent({
                             title: 'Success',
                             message: 'Process deleted successfully!',
@@ -414,7 +410,7 @@ export default class ConvoxSetupComponent extends LightningElement {
                 // eslint-disable-next-line no-alert
                 if (confirm('Are you sure you want to delete this queue?')) {
                     try {
-                        await deleteQueueRecord({ queueId: recordId });
+                        await deleteRecord(recordId);
                         const toastEvent = new ShowToastEvent({
                             title: 'Success',
                             message: 'Queue deleted successfully!',
@@ -482,7 +478,7 @@ export default class ConvoxSetupComponent extends LightningElement {
                 // eslint-disable-next-line no-alert
                 if (confirm('Are you sure you want to delete this disposition?')) {
                     try {
-                        await deleteDispositionRecord({ dispositionId: recordId });
+                        await deleteRecord(recordId);
                         const toastEvent = new ShowToastEvent({
                             title: 'Success',
                             message: 'Disposition deleted successfully!',
@@ -550,7 +546,7 @@ export default class ConvoxSetupComponent extends LightningElement {
                 // eslint-disable-next-line no-alert
                 if (confirm('Are you sure you want to delete this break?')) {
                     try {
-                        await deleteBreakRecord({ breakId: recordId });
+                        await deleteRecord(recordId);
                         const toastEvent = new ShowToastEvent({
                             title: 'Success',
                             message: 'Break deleted successfully!',
@@ -692,7 +688,7 @@ export default class ConvoxSetupComponent extends LightningElement {
                 // eslint-disable-next-line no-alert
                 if (confirm('Are you sure you want to delete this user?')) {
                     try {
-                        await deleteUserRecord({ userId: recordId });
+                        await deleteRecord(recordId);
                         const toastEvent = new ShowToastEvent({
                             title: 'Success',
                             message: 'User deleted successfully!',

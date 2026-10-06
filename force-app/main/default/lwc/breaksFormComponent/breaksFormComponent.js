@@ -1,9 +1,10 @@
 import { LightningElement, api, track, wire } from 'lwc';
 import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import saveBreakRecord from '@salesforce/apex/ConvoxSetupController.saveBreakRecord';
 import getProcesses from '@salesforce/apex/ConvoxSetupController.getProcesses';
 import isBreakNameDuplicate from '@salesforce/apex/ConvoxSetupController.isBreakNameDuplicate';
+import { upsertUiRecord } from 'c/convoxNs';
+import BREAK_OBJECT from '@salesforce/schema/Convox_Break__c';
 
 import NAME_FIELD from '@salesforce/schema/Convox_Break__c.Name';
 import BREAK_DESCRIPTION_FIELD from '@salesforce/schema/Convox_Break__c.Break_Description__c';
@@ -158,7 +159,7 @@ export default class BreaksFormComponent extends LightningElement {
         fields[PROCESS_FIELD.fieldApiName] = this.process;
 
         try {
-            const recordId = await saveBreakRecord({ breakRecord: fields });
+            const recordId = await upsertUiRecord(BREAK_OBJECT.objectApiName, fields);
             this.showToast('Success', this.recordId ? 'Break updated successfully!' : 'Break created successfully!', 'success');
             this.dispatchEvent(new CustomEvent('breaksaved'));
             this.dispatchEvent(new CustomEvent('save'));

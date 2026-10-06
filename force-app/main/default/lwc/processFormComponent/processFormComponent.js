@@ -1,9 +1,8 @@
 import { LightningElement, api, track, wire } from 'lwc';
 import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import saveProcessRecord from '@salesforce/apex/ConvoxSetupController.saveProcessRecord';
 import isProcessNameDuplicate from '@salesforce/apex/ConvoxSetupController.isProcessNameDuplicate';
-import { namespacedPayload } from 'c/convoxNs';
+import { namespacedPayload, upsertUiRecord } from 'c/convoxNs';
 import PROCESS_OBJECT from '@salesforce/schema/Process__c';
 import NAME_FIELD from '@salesforce/schema/Process__c.Name';
 import CONVOX_PROCESS_NAME_FIELD from '@salesforce/schema/Process__c.convox_Process_Name__c';
@@ -346,7 +345,7 @@ export default class ProcessFormComponent extends LightningElement {
         }, FIELDS);
 
         try {
-            const recordId = await saveProcessRecord({ processRecord: processData });
+            const recordId = await upsertUiRecord(PROCESS_OBJECT.objectApiName, processData);
             noopLogger('Process record saved with Id:', recordId);
 
             const toastEvent = new ShowToastEvent({

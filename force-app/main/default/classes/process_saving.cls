@@ -14,9 +14,10 @@ public with sharing class process_saving {
                 AccessType.CREATABLE,
                 records
             ).getRecords();
+            if (records.isEmpty() || String.isBlank(records[0].Name)) {
+                throw new AuraHandledException('Unable to save Process record. Contact your administrator.');
+            }
 
-            Database.insert(records[0], AccessLevel.USER_MODE);
-            processRecord.Id = records[0].Id;
             return records[0].Id;
         } catch (AuraHandledException ahe) {
             throw ahe;

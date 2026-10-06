@@ -1,11 +1,10 @@
 import { LightningElement, api, track, wire } from 'lwc';
 import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import saveQueueRecord from '@salesforce/apex/ConvoxSetupController.saveQueueRecord';
 import getProcesses from '@salesforce/apex/ConvoxSetupController.getProcesses';
 import getQueuesByProcess from '@salesforce/apex/ConvoxSetupController.getQueuesByProcess';
 import isQueueNameDuplicate from '@salesforce/apex/ConvoxSetupController.isQueueNameDuplicate';
-import { namespacedPayload } from 'c/convoxNs';
+import { namespacedPayload, upsertUiRecord } from 'c/convoxNs';
 
 import QUEUE_OBJECT from '@salesforce/schema/Convox_Queue__c';
 import NAME_FIELD from '@salesforce/schema/Convox_Queue__c.Name';
@@ -367,7 +366,7 @@ export default class QueueFormComponent extends LightningElement {
         }, FIELDS);
 
         try {
-            const recordId = await saveQueueRecord({ queueRecord: fields });
+            const recordId = await upsertUiRecord(QUEUE_OBJECT.objectApiName, fields);
             noopLogger('Queue saved with Id:', recordId);
 
             const toastEvent = new ShowToastEvent({

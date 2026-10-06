@@ -7,7 +7,7 @@ import muteCall from '@salesforce/apex/CallControlHandler.muteCall';
 import unholdCall from '@salesforce/apex/CallControlHandler.unholdCall';
 import unmuteCall from '@salesforce/apex/CallControlHandler.unmuteCall';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import { parseApiResponse, stripNs, localField } from 'c/convoxNs';
+import { parseApiResponse, stripNs, localField, patchSession } from 'c/convoxNs';
 
 const noopLogger = () => {};
 export default class GeneralInfoForm extends LightningElement {
@@ -235,6 +235,7 @@ export default class GeneralInfoForm extends LightningElement {
                 parsedResult = parseApiResponse(result);
     
                 if (parsedResult && parsedResult.STATUS === 'H0000') {
+                    await patchSession(parsedResult.sfdcSessionId, { Convox_Hold_Flag__c: false });
                     this.isOnHold = false;
                     this._holdFlag = false;
                 } else {
@@ -250,6 +251,7 @@ export default class GeneralInfoForm extends LightningElement {
                 parsedResult = parseApiResponse(result);
     
                 if (parsedResult && parsedResult.STATUS === 'H0000') {
+                    await patchSession(parsedResult.sfdcSessionId, { Convox_Hold_Flag__c: true });
                     this.isOnHold = true;
                     this._holdFlag = true;
                 } else {
@@ -292,6 +294,7 @@ export default class GeneralInfoForm extends LightningElement {
                 parsedResult = parseApiResponse(result);
     
                 if (parsedResult && parsedResult.STATUS === 'UM000') {
+                    await patchSession(parsedResult.sfdcSessionId, { Convox_Mute_Flag__c: false });
                     this.isMuted = false;
                     this._muteFlag = false;
                 } else {
@@ -307,6 +310,7 @@ export default class GeneralInfoForm extends LightningElement {
                 parsedResult = parseApiResponse(result);
     
                 if (parsedResult && parsedResult.STATUS === 'MU000') {
+                    await patchSession(parsedResult.sfdcSessionId, { Convox_Mute_Flag__c: true });
                     this.isMuted = true;
                     this._muteFlag = true;
                 } else {

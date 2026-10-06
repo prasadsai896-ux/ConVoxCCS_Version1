@@ -71,8 +71,19 @@ public class PhoneNumberSearchControllerTest {
                 'WhoId' => c.Id, 'ActivityDate' => String.valueOf(Date.today()), 'Phone' => '1234567890', 'CallDisposition' => 'Test Disposition'
             };
             Test.startTest();
-            PhoneNumberSearchController.createTask(taskData);
+            Id whoId = PhoneNumberSearchController.createTask(taskData);
             Test.stopTest();
+            Assert.areEqual(c.Id, whoId, 'Apex should authorize the Contact WhoId');
+            Task created = new Task(
+                Subject = 'Test Task',
+                Description = 'Test Description',
+                Status = 'Not Started',
+                Priority = 'Normal',
+                WhoId = whoId,
+                ActivityDate = Date.today(),
+                CallDisposition = 'Test Disposition'
+            );
+            insert created;
             List<Task> tasks = [SELECT Id, Subject, CallDisposition FROM Task WHERE Subject = 'Test Task'];
             Assert.areEqual(1, tasks.size(), 'Task should be created');
             Assert.areEqual('Test Disposition', tasks[0].CallDisposition, 'CallDisposition should match');
@@ -167,8 +178,18 @@ public class PhoneNumberSearchControllerTest {
                 'CallDisposition' => 'Lead Disposition'
             };
             Test.startTest();
-            PhoneNumberSearchController.createTask(taskData);
+            Id whoId = PhoneNumberSearchController.createTask(taskData);
             Test.stopTest();
+            Assert.areEqual(relatedLead.Id, whoId, 'Apex should authorize the Lead WhoId');
+            insert new Task(
+                Subject = 'Lead Task',
+                Description = 'Lead Description',
+                Status = 'Not Started',
+                Priority = 'Normal',
+                WhoId = whoId,
+                ActivityDate = Date.today(),
+                CallDisposition = 'Lead Disposition'
+            );
             List<Task> tasks = [SELECT Id, WhoId FROM Task WHERE Subject = 'Lead Task'];
             Assert.areEqual(1, tasks.size(), 'Task should be created for the Lead');
             Assert.areEqual(relatedLead.Id, tasks[0].WhoId, 'WhoId should be the Lead returned by the user-mode query');

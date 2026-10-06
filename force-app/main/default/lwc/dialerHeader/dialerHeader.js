@@ -11,7 +11,7 @@ import waitingCallIcon from '@salesforce/resourceUrl/phone_waiting_img';
 import profile_img from '@salesforce/resourceUrl/user_icon';
 import getSessionData from '@salesforce/apex/FetchProcessDetails.getSessionData';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import { parseApiResponse } from 'c/convoxNs';
+import { parseApiResponse, applyLogoutSessionWrites, patchSession } from 'c/convoxNs';
 
 const noopLogger = () => {};
 export default class dialerHeader extends LightningElement {
@@ -243,6 +243,9 @@ export default class dialerHeader extends LightningElement {
             const parsedResult = parseApiResponse(result);
 
             if (parsedResult && parsedResult.STATUS === 'AB000') {
+                await patchSession(parsedResult.sfdcSessionId, {
+                    Agent_Status__c: breakType
+                });
                 this.agentStatus = 'BREAK';
                 sessionStorage.setItem('agentStatus', 'BREAK');
                 this.isOnBreak = true;
@@ -292,6 +295,7 @@ export default class dialerHeader extends LightningElement {
                 parsedResult = null;
             }
             if (parsedResult && parsedResult.STATUS === 'RA000') {
+                await patchSession(parsedResult.sfdcSessionId, { Agent_Status__c: 'IDLE' });
                 this.agentStatus = 'IDLE';
                 sessionStorage.setItem('agentStatus', 'IDLE');
                 this.isOnBreak = false;
@@ -327,6 +331,7 @@ export default class dialerHeader extends LightningElement {
             const response = await logoutUser({ userId: sessionStorage.getItem('userId') });
             const parsedResult = parseApiResponse(response);
             if (parsedResult && parsedResult.STATUS === 'LO000') {
+                await applyLogoutSessionWrites(parsedResult.sfdcLogoutWrites);
                 sessionStorage.removeItem('isLoggedIn');
                 sessionStorage.removeItem('process');
                 sessionStorage.removeItem('station');

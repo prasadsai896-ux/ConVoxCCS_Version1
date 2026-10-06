@@ -1,9 +1,8 @@
 import { LightningElement, api, track, wire } from 'lwc';
 import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import saveDispositionRecord from '@salesforce/apex/ConvoxSetupController.saveDispositionRecord';
-import getProcesses from '@salesforce/apex/ConvoxSetupController.getProcesses';
 import checkDispositionUniqueness from '@salesforce/apex/ConvoxSetupController.checkDispositionUniqueness';
+import getProcesses from '@salesforce/apex/ConvoxSetupController.getProcesses';
 
 import DISPOSITION_CODE_FIELD from '@salesforce/schema/Convox_Disposition__c.Disposition_Code__c';
 import NAME_FIELD from '@salesforce/schema/Convox_Disposition__c.Name';
@@ -11,7 +10,7 @@ import IS_ACTIVE_FIELD from '@salesforce/schema/Convox_Disposition__c.Active__c'
 import ADD_TO_PROCESS_FIELD from '@salesforce/schema/Convox_Disposition__c.Add_to_Process__c';
 import PROCESS_FIELD from '@salesforce/schema/Convox_Disposition__c.Process__c';
 import DISPOSITION_OBJECT from '@salesforce/schema/Convox_Disposition__c';
-import { namespacedPayload } from 'c/convoxNs';
+import { namespacedPayload, upsertUiRecord } from 'c/convoxNs';
 
 const noopLogger = () => {};
 const FIELDS = [DISPOSITION_CODE_FIELD, NAME_FIELD, IS_ACTIVE_FIELD, ADD_TO_PROCESS_FIELD, PROCESS_FIELD];
@@ -183,7 +182,7 @@ export default class DispositionFormComponent extends LightningElement {
         }, FIELDS);
 
         try {
-            const recordId = await saveDispositionRecord({ dispositionRecord: fields });
+            const recordId = await upsertUiRecord(DISPOSITION_OBJECT.objectApiName, fields);
             noopLogger('Disposition saved with Id:', recordId);
 
             const toastEvent = new ShowToastEvent({

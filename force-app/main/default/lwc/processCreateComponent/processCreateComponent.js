@@ -1,6 +1,7 @@
 import { LightningElement, track } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import saveProcessRecord from '@salesforce/apex/process_saving.saveProcessRecord';
+import { upsertUiRecord, toNamespacedUiFields } from 'c/convoxNs';
+import PROCESS_OBJECT from '@salesforce/schema/Process__c';
 
 const noopLogger = () => {};
 export default class ProcessCreateComponent extends LightningElement {
@@ -103,8 +104,6 @@ export default class ProcessCreateComponent extends LightningElement {
         if (allValid) {
             // Create the process record object
             const processData = {
-                // SObject type is required for Apex method input
-                sobjectType: 'Process__c',
                 Name: this.processName,
                 convox_Process_Name__c: this.processName,
                 Active__c: this.active,
@@ -134,7 +133,7 @@ export default class ProcessCreateComponent extends LightningElement {
             };
 
             try {
-                const recordId = await saveProcessRecord({ processRecord: processData });
+                const recordId = await upsertUiRecord(PROCESS_OBJECT.objectApiName, toNamespacedUiFields(processData));
                 noopLogger('Process record saved with Id:', recordId);
 
                 // Show success toast notification
