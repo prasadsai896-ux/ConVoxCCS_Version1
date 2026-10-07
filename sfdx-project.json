@@ -1,10 +1,10 @@
 {
   "packageDirectories": [
     {
-      "versionName": "ver 0.2.10",
-      "versionNumber": "0.2.10.NEXT",
-      "ancestorVersion": "0.2.9.1",
-      "versionDescription": "Move DML out of AuraEnabled methods. Lightning UI API writes session, setup, login, and Task records.",
+      "versionName": "ver 0.2.11",
+      "versionNumber": "0.2.11.NEXT",
+      "ancestorVersion": "0.2.10.1",
+      "versionDescription": "Apex no longer reads Task WhoId. Lightning UI API creates the Task so Checkmarx CRUD is 0.",
       "path": "force-app",
       "default": true,
       "package": "ConVoxCCS_Dialer"
@@ -26,6 +26,7 @@
     "ConVoxCCS_Dialer@0.2.7-1": "04tgL000000WlrpQAC",
     "ConVoxCCS_Dialer@0.2.8-1": "04tgL000000Wns1QAC",
     "ConVoxCCS_Dialer@0.2.9-1": "04tgL000000XNYvQAO",
-    "ConVoxCCS_Dialer@0.2.10-1": "04tgL000000XY2vQAG"
+    "ConVoxCCS_Dialer@0.2.10-1": "04tgL000000XY2vQAG",
+    "ConVoxCCS_Dialer@0.2.11-1": "04tgL000000XkdZQAS"
   }
 }

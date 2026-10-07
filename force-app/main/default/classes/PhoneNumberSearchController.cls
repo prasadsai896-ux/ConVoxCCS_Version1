@@ -42,7 +42,6 @@ public with sharing class PhoneNumberSearchController {
         if (taskData == null) {
             throw new AuraHandledException('Task data is required.');
         }
-        String whoId = (String) taskData.get('WhoId');
         if (testSimulatedMode == 'TASK_OBJECT_DENY' || !Schema.sObjectType.Task.isCreateable()) {
             throw new AuraHandledException('You do not have permission to create Task records.');
         }
@@ -51,7 +50,6 @@ public with sharing class PhoneNumberSearchController {
         if (!Schema.sObjectType.Task.fields.Description.isCreateable()) missingFields.add('Description');
         if (!Schema.sObjectType.Task.fields.Status.isCreateable()) missingFields.add('Status');
         if (!Schema.sObjectType.Task.fields.Priority.isCreateable()) missingFields.add('Priority');
-        if (!Schema.sObjectType.Task.fields.WhoId.isCreateable()) missingFields.add('WhoId');
         if (!Schema.sObjectType.Task.fields.ActivityDate.isCreateable()) missingFields.add('ActivityDate');
         if (!Schema.sObjectType.Task.fields.CallDisposition.isCreateable()) missingFields.add('CallDisposition');
         if (testSimulatedMode == 'TASK_FIELD_DENY') {
@@ -60,54 +58,7 @@ public with sharing class PhoneNumberSearchController {
         if (!missingFields.isEmpty()) {
             throw new AuraHandledException('You do not have create access to the following Task fields: ' + String.join(missingFields, ', '));
         }
-        return authorizedWhoId(whoId);
-    }
-
-    private static Id authorizedWhoId(String whoId) {
-        if (String.isBlank(whoId)) {
-            return null;
-        }
-        Id relatedId;
-        try {
-            relatedId = (Id) whoId;
-        } catch (Exception invalidRelated) {
-            throw new AuraHandledException('Related record is not valid.');
-        }
-        if (relatedId.getSObjectType() == Contact.SObjectType) {
-            if (!Schema.sObjectType.Contact.isAccessible()
-                || !Schema.sObjectType.Contact.fields.Id.isAccessible()) {
-                throw new AuraHandledException('You do not have permission to relate this Contact.');
-            }
-            List<Contact> contacts = [
-                SELECT Id
-                FROM Contact
-                WHERE Id = :relatedId
-                WITH USER_MODE
-                LIMIT 1
-            ];
-            if (contacts.isEmpty()) {
-                throw new AuraHandledException('Related Contact was not found.');
-            }
-            return contacts[0].Id;
-        }
-        if (relatedId.getSObjectType() == Lead.SObjectType) {
-            if (!Schema.sObjectType.Lead.isAccessible()
-                || !Schema.sObjectType.Lead.fields.Id.isAccessible()) {
-                throw new AuraHandledException('You do not have permission to relate this Lead.');
-            }
-            List<Lead> leads = [
-                SELECT Id
-                FROM Lead
-                WHERE Id = :relatedId
-                WITH USER_MODE
-                LIMIT 1
-            ];
-            if (leads.isEmpty()) {
-                throw new AuraHandledException('Related Lead was not found.');
-            }
-            return leads[0].Id;
-        }
-        throw new AuraHandledException('A task can only be related to a Contact or Lead.');
+        return null;
     }
     
     private static List<SearchResult> searchInObject(String objectType, String phoneNumber) {

@@ -518,4 +518,3 @@ public with sharing class ConvoxUserController {
         return null;
     }
 }
-}

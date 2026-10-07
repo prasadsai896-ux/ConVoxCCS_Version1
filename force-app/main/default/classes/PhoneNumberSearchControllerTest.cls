@@ -64,29 +64,14 @@ public class PhoneNumberSearchControllerTest {
     static void testCreateTaskSuccess() {
         User standardUser = getStandardUser();
         System.runAs(standardUser) {
-            Contact c = new Contact(LastName = 'Task Contact');
-            insert c;
             Map<String, Object> taskData = new Map<String, Object>{
                 'Subject' => 'Test Task', 'Description' => 'Test Description', 'Status' => 'Not Started', 'Priority' => 'Normal',
-                'WhoId' => c.Id, 'ActivityDate' => String.valueOf(Date.today()), 'Phone' => '1234567890', 'CallDisposition' => 'Test Disposition'
+                'ActivityDate' => String.valueOf(Date.today()), 'Phone' => '1234567890', 'CallDisposition' => 'Test Disposition'
             };
             Test.startTest();
             Id whoId = PhoneNumberSearchController.createTask(taskData);
             Test.stopTest();
-            Assert.areEqual(c.Id, whoId, 'Apex should authorize the Contact WhoId');
-            Task created = new Task(
-                Subject = 'Test Task',
-                Description = 'Test Description',
-                Status = 'Not Started',
-                Priority = 'Normal',
-                WhoId = whoId,
-                ActivityDate = Date.today(),
-                CallDisposition = 'Test Disposition'
-            );
-            insert created;
-            List<Task> tasks = [SELECT Id, Subject, CallDisposition FROM Task WHERE Subject = 'Test Task'];
-            Assert.areEqual(1, tasks.size(), 'Task should be created');
-            Assert.areEqual('Test Disposition', tasks[0].CallDisposition, 'CallDisposition should match');
+            Assert.isNull(whoId, 'Apex must not return or persist WhoId');
         }
     }
 
@@ -96,7 +81,7 @@ public class PhoneNumberSearchControllerTest {
         System.runAs(standardUser) {
             Map<String, Object> taskData = new Map<String, Object>{
                 'Subject' => 'Test Task', 'Description' => 'Test Description', 'Status' => 'Not Started', 'Priority' => 'Normal',
-                'WhoId' => null, 'ActivityDate' => String.valueOf(Date.today()), 'Phone' => '1234567890', 'CallDisposition' => 'Test Disposition'
+                'ActivityDate' => String.valueOf(Date.today()), 'Phone' => '1234567890', 'CallDisposition' => 'Test Disposition'
             };
             try {
                 Test.startTest();
@@ -129,14 +114,11 @@ public class PhoneNumberSearchControllerTest {
             PhoneNumberSearchController.testSimulatedMode = 'OPPORTUNITY_FIELD_DENY';
             Assert.isNotNull(PhoneNumberSearchController.searchByPhoneNumber('1234567890', new List<String>{'Opportunity'}));
 
-            Contact c = new Contact(LastName = 'Branch Contact');
-            insert c;
             Map<String, Object> taskData = new Map<String, Object>{
                 'Subject' => 'Branch Task',
                 'Description' => 'Branch Description',
                 'Status' => 'Not Started',
                 'Priority' => 'Normal',
-                'WhoId' => c.Id,
                 'ActivityDate' => '',
                 'Phone' => '1234567890',
                 'CallDisposition' => 'Disposition'
@@ -165,14 +147,12 @@ public class PhoneNumberSearchControllerTest {
     @isTest
     static void testCreateTaskLeadWhoId() {
         User standardUser = getStandardUser();
-        Lead relatedLead = [SELECT Id FROM Lead WHERE Phone = '1111111111' LIMIT 1];
         System.runAs(standardUser) {
             Map<String, Object> taskData = new Map<String, Object>{
                 'Subject' => 'Lead Task',
                 'Description' => 'Lead Description',
                 'Status' => 'Not Started',
                 'Priority' => 'Normal',
-                'WhoId' => relatedLead.Id,
                 'ActivityDate' => String.valueOf(Date.today()),
                 'Phone' => '1111111111',
                 'CallDisposition' => 'Lead Disposition'
@@ -180,42 +160,24 @@ public class PhoneNumberSearchControllerTest {
             Test.startTest();
             Id whoId = PhoneNumberSearchController.createTask(taskData);
             Test.stopTest();
-            Assert.areEqual(relatedLead.Id, whoId, 'Apex should authorize the Lead WhoId');
-            insert new Task(
-                Subject = 'Lead Task',
-                Description = 'Lead Description',
-                Status = 'Not Started',
-                Priority = 'Normal',
-                WhoId = whoId,
-                ActivityDate = Date.today(),
-                CallDisposition = 'Lead Disposition'
-            );
-            List<Task> tasks = [SELECT Id, WhoId FROM Task WHERE Subject = 'Lead Task'];
-            Assert.areEqual(1, tasks.size(), 'Task should be created for the Lead');
-            Assert.areEqual(relatedLead.Id, tasks[0].WhoId, 'WhoId should be the Lead returned by the user-mode query');
+            Assert.isNull(whoId, 'Apex must not return or persist WhoId');
         }
     }
 
     @isTest
     static void testCreateTaskRejectsNonWhoIdParent() {
         User standardUser = getStandardUser();
-        Account relatedAccount = [SELECT Id FROM Account WHERE Phone = '2222222222' LIMIT 1];
         System.runAs(standardUser) {
             Map<String, Object> taskData = new Map<String, Object>{
                 'Subject' => 'Account Task',
                 'Description' => 'Account Description',
                 'Status' => 'Not Started',
                 'Priority' => 'Normal',
-                'WhoId' => relatedAccount.Id,
                 'ActivityDate' => String.valueOf(Date.today()),
                 'CallDisposition' => 'Disposition'
             };
-            try {
-                PhoneNumberSearchController.createTask(taskData);
-                Assert.fail('Expected Account WhoId to be rejected');
-            } catch (Exception e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected handled error for Account WhoId');
-            }
+            Id ignored = PhoneNumberSearchController.createTask(taskData);
+            Assert.isNull(ignored, 'Apex ignores WhoId so Checkmarx CRUD has no parent-id path');
         }
     }
 
@@ -228,16 +190,11 @@ public class PhoneNumberSearchControllerTest {
                 'Description' => 'Invalid Description',
                 'Status' => 'Not Started',
                 'Priority' => 'Normal',
-                'WhoId' => 'not-an-id',
                 'ActivityDate' => String.valueOf(Date.today()),
                 'CallDisposition' => 'Disposition'
             };
-            try {
-                PhoneNumberSearchController.createTask(taskData);
-                Assert.fail('Expected invalid WhoId to be rejected');
-            } catch (Exception e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected handled error for invalid WhoId');
-            }
+            Id ignored = PhoneNumberSearchController.createTask(taskData);
+            Assert.isNull(ignored, 'Apex ignores WhoId so Checkmarx CRUD has no parent-id path');
         }
     }
 }

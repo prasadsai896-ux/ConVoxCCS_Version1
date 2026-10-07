@@ -8,7 +8,6 @@ import endCall from '@salesforce/apex/CallControlHandler.endCall';
 import { subscribe, unsubscribe, onError, setDebugFlag } from 'lightning/empApi';
 import getSessionData from '@salesforce/apex/FetchProcessDetails.getSessionData';
 import searchByPhoneNumber from '@salesforce/apex/PhoneNumberSearchController.searchByPhoneNumber';
-import createTask from '@salesforce/apex/PhoneNumberSearchController.createTask';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { NavigationMixin } from 'lightning/navigation';
 import { CurrentPageReference } from 'lightning/navigation';
@@ -456,28 +455,26 @@ handleCreateTask(taskData) {
 
   noopLogger('Task Data', JSON.stringify(taskData));
   this.showToast('Task Data', taskData, 'info');
-  createTask({ taskData: taskData })
-      .then((whoId) => {
-          const fields = {
-              Subject: taskData.Subject,
-              Description: taskData.Description,
-              Status: taskData.Status,
-              Priority: taskData.Priority || 'Normal',
-              CallDisposition: taskData.CallDisposition
-          };
-          if (whoId) {
-              fields.WhoId = whoId;
-          }
-          if (taskData.ActivityDate) {
-              fields.ActivityDate = taskData.ActivityDate;
-          }
-          return createRecord({ apiName: 'Task', fields });
-      })
+  const fields = {
+      Subject: taskData.Subject,
+      Description: taskData.Description,
+      Status: taskData.Status,
+      Priority: taskData.Priority || 'Normal',
+      CallDisposition: taskData.CallDisposition
+  };
+  const whoId = taskData && taskData.WhoId ? String(taskData.WhoId) : '';
+  if (whoId.startsWith('003') || whoId.startsWith('00Q')) {
+      fields.WhoId = whoId;
+  }
+  if (taskData.ActivityDate) {
+      fields.ActivityDate = taskData.ActivityDate;
+  }
+  createRecord({ apiName: 'Task', fields })
       .then(() => {
           this.showToast('Success', 'Task updated successfully', 'success');
       })
       .catch(error => {
-          this.showToast('Error', error.body.message, 'error');
+          this.showToast('Error', error.body && error.body.message ? error.body.message : error.message, 'error');
       });
 }
 
