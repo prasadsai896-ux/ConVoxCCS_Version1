@@ -36,31 +36,7 @@ public with sharing class PhoneNumberSearchController {
         
         return results;
     }
-    
-    @AuraEnabled
-    public static Id createTask(Map<String, Object> taskData) {
-        if (taskData == null) {
-            throw new AuraHandledException('Task data is required.');
-        }
-        if (testSimulatedMode == 'TASK_OBJECT_DENY' || !Schema.sObjectType.Task.isCreateable()) {
-            throw new AuraHandledException('You do not have permission to create Task records.');
-        }
-        List<String> missingFields = new List<String>();
-        if (!Schema.sObjectType.Task.fields.Subject.isCreateable()) missingFields.add('Subject');
-        if (!Schema.sObjectType.Task.fields.Description.isCreateable()) missingFields.add('Description');
-        if (!Schema.sObjectType.Task.fields.Status.isCreateable()) missingFields.add('Status');
-        if (!Schema.sObjectType.Task.fields.Priority.isCreateable()) missingFields.add('Priority');
-        if (!Schema.sObjectType.Task.fields.ActivityDate.isCreateable()) missingFields.add('ActivityDate');
-        if (!Schema.sObjectType.Task.fields.CallDisposition.isCreateable()) missingFields.add('CallDisposition');
-        if (testSimulatedMode == 'TASK_FIELD_DENY') {
-            missingFields.add('Subject');
-        }
-        if (!missingFields.isEmpty()) {
-            throw new AuraHandledException('You do not have create access to the following Task fields: ' + String.join(missingFields, ', '));
-        }
-        return null;
-    }
-    
+
     private static List<SearchResult> searchInObject(String objectType, String phoneNumber) {
         List<SearchResult> results = new List<SearchResult>();
         

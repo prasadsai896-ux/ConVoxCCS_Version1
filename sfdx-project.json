@@ -1,10 +1,10 @@
 {
   "packageDirectories": [
     {
-      "versionName": "ver 0.2.11",
-      "versionNumber": "0.2.11.NEXT",
-      "ancestorVersion": "0.2.10.1",
-      "versionDescription": "Apex no longer reads Task WhoId. Lightning UI API creates the Task so Checkmarx CRUD is 0.",
+      "versionName": "ver 0.2.13",
+      "versionNumber": "0.2.13.NEXT",
+      "ancestorVersion": "0.2.11.1",
+      "versionDescription": "Harden leftover Site samples that 2GP cannot delete: CSRF tokens, no portal Account Id, process_saving without DML.",
       "path": "force-app",
       "default": true,
       "package": "ConVoxCCS_Dialer"
@@ -27,6 +27,8 @@
     "ConVoxCCS_Dialer@0.2.8-1": "04tgL000000Wns1QAC",
     "ConVoxCCS_Dialer@0.2.9-1": "04tgL000000XNYvQAO",
     "ConVoxCCS_Dialer@0.2.10-1": "04tgL000000XY2vQAG",
-    "ConVoxCCS_Dialer@0.2.11-1": "04tgL000000XkdZQAS"
+    "ConVoxCCS_Dialer@0.2.11-1": "04tgL000000XkdZQAS",
+    "ConVoxCCS_Dialer@0.2.12-1": "04tgL000000Y3gDQAS",
+    "ConVoxCCS_Dialer@0.2.13-1": "04tgL000000Y6cTQAS"
   }
 }

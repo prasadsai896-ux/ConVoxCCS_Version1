@@ -177,22 +177,6 @@ public with sharing class CallControlHandler {
         }
     }
 
-    @AuraEnabled(cacheable=false)
-    public static String endCallLegacy(String userId, String disposition, String processName,
-            String mobileNumber, Boolean setFollowUp, String callbackDate,
-            String callbackHrs, String callbackMins, String callReferenceId) {
-        EndCallRequest req = new EndCallRequest();
-        req.userId = userId;
-        req.disposition = disposition;
-        req.processName = processName;
-        req.mobileNumber = mobileNumber;
-        req.setFollowUp = setFollowUp;
-        req.callbackDate = callbackDate;
-        req.callbackHrs = callbackHrs;
-        req.callbackMins = callbackMins;
-        req.callReferenceId = callReferenceId;
-        return endCall(req);
-    }
 
     @AuraEnabled
     public static String holdCall(String userId) {

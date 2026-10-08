@@ -1,0 +1,188 @@
+{
+  "runDir": "C:\\Users\\Sai Prasasd\\Videos\\AnyDesk\\Package1.0.6 3\\Package1.0.6 3\\Package1.0.6\\convoxccs-dialer\\convoxccs-dialer\\convoxccs-dialer\\",
+  "violationCounts": {
+    "total": 7,
+    "sev1": 0,
+    "sev2": 0,
+    "sev3": 7,
+    "sev4": 0,
+    "sev5": 0
+  },
+  "versions": {
+    "code-analyzer": "0.53.0",
+    "retire-js": "0.39.0",
+    "regex": "0.40.0",
+    "eslint": "0.47.0",
+    "pmd": "0.46.0"
+  },
+  "violations": [
+    {
+      "rule": "ProtectSensitiveData",
+      "engine": "pmd",
+      "severity": 3,
+      "tags": [
+        "AppExchange",
+        "Security",
+        "XML"
+      ],
+      "primaryLocationIndex": 0,
+      "locations": [
+        {
+          "file": "force-app\\main\\default\\objects\\ConvoxCustomConfig__c\\fields\\ConvoxCCS_Access_token__c.field-meta.xml",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 13,
+          "endColumn": 14
+        }
+      ],
+      "message": "ConvoxCCS_Access_token__c is a potential auth token in a custom object: ConvoxCustomConfig__c",
+      "resources": [
+        "https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/rules-pmd-appexchange.html#protectsensitivedata"
+      ]
+    },
+    {
+      "rule": "ProtectSensitiveData",
+      "engine": "pmd",
+      "severity": 3,
+      "tags": [
+        "AppExchange",
+        "Security",
+        "XML"
+      ],
+      "primaryLocationIndex": 0,
+      "locations": [
+        {
+          "file": "force-app\\main\\default\\objects\\Convox_Break__c\\fields\\Assign_to_process__c.field-meta.xml",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 11,
+          "endColumn": 14
+        }
+      ],
+      "message": "Assign_to_process__c is a potential auth token in a custom object: Convox_Break__c",
+      "resources": [
+        "https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/rules-pmd-appexchange.html#protectsensitivedata"
+      ]
+    },
+    {
+      "rule": "ProtectSensitiveData",
+      "engine": "pmd",
+      "severity": 3,
+      "tags": [
+        "AppExchange",
+        "Security",
+        "XML"
+      ],
+      "primaryLocationIndex": 0,
+      "locations": [
+        {
+          "file": "force-app\\main\\default\\objects\\Convox_User_Session_History__c\\fields\\JWT_accesstoken__c.field-meta.xml",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 13,
+          "endColumn": 14
+        }
+      ],
+      "message": "JWT_accesstoken__c is a potential auth token in a custom object: Convox_User_Session_History__c",
+      "resources": [
+        "https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/rules-pmd-appexchange.html#protectsensitivedata"
+      ]
+    },
+    {
+      "rule": "ProtectSensitiveData",
+      "engine": "pmd",
+      "severity": 3,
+      "tags": [
+        "AppExchange",
+        "Security",
+        "XML"
+      ],
+      "primaryLocationIndex": 0,
+      "locations": [
+        {
+          "file": "force-app\\main\\default\\objects\\Convox_User__c\\fields\\Convox_Password__c.field-meta.xml",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 13,
+          "endColumn": 14
+        }
+      ],
+      "message": "Convox_Password__c is a potential auth token in a custom object: Convox_User__c",
+      "resources": [
+        "https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/rules-pmd-appexchange.html#protectsensitivedata"
+      ]
+    },
+    {
+      "rule": "ProtectSensitiveData",
+      "engine": "pmd",
+      "severity": 3,
+      "tags": [
+        "AppExchange",
+        "Security",
+        "XML"
+      ],
+      "primaryLocationIndex": 0,
+      "locations": [
+        {
+          "file": "force-app\\main\\default\\objects\\Convox_User__c\\fields\\convox_access_token__c.field-meta.xml",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 14,
+          "endColumn": 14
+        }
+      ],
+      "message": "convox_access_token__c is a potential auth token in a custom object: Convox_User__c",
+      "resources": [
+        "https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/rules-pmd-appexchange.html#protectsensitivedata"
+      ]
+    },
+    {
+      "rule": "ProtectSensitiveData",
+      "engine": "pmd",
+      "severity": 3,
+      "tags": [
+        "AppExchange",
+        "Security",
+        "XML"
+      ],
+      "primaryLocationIndex": 0,
+      "locations": [
+        {
+          "file": "force-app\\main\\default\\objects\\Convox_User__c\\fields\\single_sign_on__c.field-meta.xml",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 11,
+          "endColumn": 14
+        }
+      ],
+      "message": "single_sign_on__c is a potential auth token in a custom object: Convox_User__c",
+      "resources": [
+        "https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/rules-pmd-appexchange.html#protectsensitivedata"
+      ]
+    },
+    {
+      "rule": "ProtectSensitiveData",
+      "engine": "pmd",
+      "severity": 3,
+      "tags": [
+        "AppExchange",
+        "Security",
+        "XML"
+      ],
+      "primaryLocationIndex": 0,
+      "locations": [
+        {
+          "file": "force-app\\main\\default\\objects\\convox_user_session__c\\fields\\JWT_accesstoken__c.field-meta.xml",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 13,
+          "endColumn": 14
+        }
+      ],
+      "message": "JWT_accesstoken__c is a potential auth token in a custom object: convox_user_session__c",
+      "resources": [
+        "https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/rules-pmd-appexchange.html#protectsensitivedata"
+      ]
+    }
+  ]
+}

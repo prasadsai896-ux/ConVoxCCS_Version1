@@ -161,7 +161,7 @@ public with sharing class ConvoxSettingsUtil {
         if (cookie != null) {
             setting.Session_Cookie__c = cookie.length() > 255 ? cookie.substring(0, 255) : cookie;
         }
-        upsert setting;
+        Database.upsert(setting, AccessLevel.USER_MODE);
         configLoaded = false;
         cachedConfig = null;
         baseUrl = null;
@@ -198,7 +198,7 @@ public with sharing class ConvoxSettingsUtil {
             && String.isBlank(setting.Session_Cookie__c)) {
             return;
         }
-        upsert setting;
+        Database.upsert(setting, AccessLevel.USER_MODE);
         configLoaded = false;
         cachedConfig = null;
         baseUrl = null;

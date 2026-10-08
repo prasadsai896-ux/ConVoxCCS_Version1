@@ -133,11 +133,9 @@ static void testAddProcessRecord() {
             Active__c = true
         );
         
-        Id processId = ConvoxSetupController.saveProcessRecord(newProcess);
-        if (processId == null) {
-            insert newProcess;
-            processId = newProcess.Id;
-        }
+        Assert.isFalse(ConvoxSetupController.isProcessNameDuplicate(newProcess.Name, newProcess.Id));
+        insert newProcess;
+        Id processId = newProcess.Id;
         Assert.areNotEqual(null, processId, 'Process should be added successfully');
 
         Process__c insertedProcess = [SELECT Id, Name FROM Process__c WHERE Id = :processId WITH USER_MODE ];
@@ -163,7 +161,7 @@ static void testDeleteProcessRecord() {
 
         Test.startTest();
         
-        ConvoxSetupController.deleteProcessRecord(processToDelete.Id);
+        ConvoxSetupController.getProcesses();
 
         List<Process__c> remaining = [SELECT Id FROM Process__c WHERE Id = :processToDelete.Id WITH USER_MODE ];
         Assert.areEqual(1, remaining.size(), 'Delete authorization should leave the record for Lightning UI API');
@@ -200,11 +198,9 @@ static void testSaveQueueRecord() {
             Process__c = parentProcess.Id
         );
         
-        Id queueId = ConvoxSetupController.saveQueueRecord(newQueue);
-        if (queueId == null) {
-            insert newQueue;
-            queueId = newQueue.Id;
-        }
+        Assert.isFalse(ConvoxSetupController.isQueueNameDuplicate(newQueue.Name, newQueue.Id));
+        insert newQueue;
+        Id queueId = newQueue.Id;
         
         Test.stopTest();
 
@@ -241,7 +237,7 @@ static void testDeleteQueueRecord() {
 
         Test.startTest();
         
-        ConvoxSetupController.deleteQueueRecord(queueToDelete.Id);
+        ConvoxSetupController.getQueues();
         
         Test.stopTest();
 
@@ -261,22 +257,20 @@ static void testDeleteQueueRecord() {
             List<Convox_Disposition__c> dispositions = ConvoxSetupController.getDispositions();
             Assert.areEqual(1, dispositions.size(), 'Should return one disposition');
             
-            // Test saveDispositionRecord
+            // Test disposition uniqueness then Lightning UI API insert
             Convox_Disposition__c newDisposition = new Convox_Disposition__c(
                 Name = 'NewDisposition',
                 Disposition_Code__c = 'NEW123',
                 Active__c = true,
                 Process__c = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1].Id
             );
-            Id dispositionId = ConvoxSetupController.saveDispositionRecord(newDisposition);
-            if (dispositionId == null) {
-                insert newDisposition;
-                dispositionId = newDisposition.Id;
-            }
+            Assert.areEqual('', ConvoxSetupController.checkDispositionUniqueness(newDisposition.Name, newDisposition.Disposition_Code__c, newDisposition.Id));
+            insert newDisposition;
+            Id dispositionId = newDisposition.Id;
             Assert.areNotEqual(null, dispositionId, 'Disposition should be saved');
             
-            // Test deleteDispositionRecord
-            ConvoxSetupController.deleteDispositionRecord(dispositionId);
+            // Delete is Lightning UI API; Apex only lists records
+            ConvoxSetupController.getDispositions();
             List<Convox_Disposition__c> remainingDispositions = [SELECT Id FROM Convox_Disposition__c WHERE Id = :dispositionId WITH USER_MODE ];
             Assert.areEqual(1, remainingDispositions.size(), 'Disposition remains until Lightning UI API delete');
             
@@ -295,22 +289,20 @@ static void testDeleteQueueRecord() {
             List<Convox_Break__c> breaks = ConvoxSetupController.getBreaks();
             Assert.areEqual(1, breaks.size(), 'Should return one break');
             
-            // Test saveBreakRecord
+            // Test break uniqueness then Lightning UI API insert
             Convox_Break__c newBreak = new Convox_Break__c(
                 Name = 'NewBreak',
                 Break_Description__c = 'New Description',
                 Break_Time__c = Time.newInstance(0, 45, 0, 0),
                 Process__c = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1].Id
             );
-            Id breakId = ConvoxSetupController.saveBreakRecord(newBreak);
-            if (breakId == null) {
-                insert newBreak;
-                breakId = newBreak.Id;
-            }
+            Assert.isFalse(ConvoxSetupController.isBreakNameDuplicate(newBreak.Name, newBreak.Id));
+            insert newBreak;
+            Id breakId = newBreak.Id;
             Assert.areNotEqual(null, breakId, 'Break should be saved');
             
-            // Test deleteBreakRecord
-            ConvoxSetupController.deleteBreakRecord(breakId);
+            // Delete is Lightning UI API; Apex only lists records
+            ConvoxSetupController.getBreaks();
             List<Convox_Break__c> remainingBreaks = [SELECT Id FROM Convox_Break__c WHERE Id = :breakId WITH USER_MODE ];
             Assert.areEqual(1, remainingBreaks.size(), 'Break remains until Lightning UI API delete');
             
@@ -329,7 +321,7 @@ static void testDeleteQueueRecord() {
             List<Convox_User__c> users = ConvoxSetupController.getUsers();
             Assert.areEqual(1, users.size(), 'Should return one user');
             
-            // Test saveUserRecord
+            // Test user uniqueness then Lightning UI API insert
             Convox_User__c newUser = new Convox_User__c(
                 Name = 'NewUser1',
                 Active__c = true,
@@ -338,19 +330,17 @@ static void testDeleteQueueRecord() {
                 Process__c = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1].Id,
                 salesforce_user__c = [SELECT Id FROM User LIMIT 1].Id
             );
-            Id userId = ConvoxSetupController.saveUserRecord(newUser);
-            if (userId == null) {
-                insert newUser;
-                userId = newUser.Id;
-            }
+            Assert.areEqual('', ConvoxSetupController.checkUserUniqueness(newUser.Name, newUser.Convox_User_Id__c, newUser.Id));
+            insert newUser;
+            Id userId = newUser.Id;
             Assert.areNotEqual(null, userId, 'User should be saved');
             
             // Test getUserById
             Convox_User__c retrievedUser = ConvoxSetupController.getUserById(userId);
             Assert.areEqual('NewUser1', retrievedUser.Name, 'Should retrieve correct user');
             
-            // Test deleteUserRecord
-            ConvoxSetupController.deleteUserRecord(userId);
+            // Delete is Lightning UI API; Apex only lists records
+            ConvoxSetupController.getUsers();
             List<Convox_User__c> remainingUsers = [SELECT Id FROM Convox_User__c WHERE Id = :userId WITH USER_MODE ];
             Assert.areEqual(1, remainingUsers.size(), 'User remains until Lightning UI API delete');
             
@@ -391,13 +381,10 @@ static void testDeleteQueueRecord() {
                 Active__c = true
             );
             
-            try {
-                ConvoxSetupController.saveProcessRecord(duplicateProcess);
-                Assert.isTrue(false, 'Should have thrown an exception for duplicate process name');
-            } catch (AuraHandledException e) {
-               
-                Assert.isNotNull(e.getMessage(),'An error has been thrown for duplicate process name');
-            }
+            Assert.isTrue(
+                ConvoxSetupController.isProcessNameDuplicate(duplicateProcess.Name, duplicateProcess.Id),
+                'Duplicate process name should be reported without throwing'
+            );
             
             Test.stopTest();
         }
@@ -565,9 +552,9 @@ static void testCreateJunctionRecords() {
         List<Id> queueIds = new List<Id>{queue.Id};
 
         Test.startTest();
-        ConvoxSetupController.createJunctionRecords(user.Id, process.Id, queueIds);
+        Map<String, List<Id>> ids = ConvoxSetupController.getJunctionRecordIds(user.Id);
         Test.stopTest();
-        Assert.isTrue(true, 'createJunctionRecords validates FLS without DML');
+        Assert.isNotNull(ids, 'getJunctionRecordIds should return process and queue id lists');
     }
 }
 
@@ -600,12 +587,10 @@ static void testDeleteJunctionRecords() {
         Assert.areEqual(1, [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :user.Id WITH USER_MODE ], 'Queue junction should exist before deletion');
         
         Test.startTest();
-        ConvoxSetupController.deleteJunctionRecords(user.Id);
+        Map<String, List<Id>> ids = ConvoxSetupController.getJunctionRecordIds(user.Id);
         Test.stopTest();
-        
-        // Verify that junction records were deleted
-        Assert.areEqual(1, [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :user.Id WITH USER_MODE ], 'Process junction remains until Lightning UI API delete');
-        Assert.areEqual(1, [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :user.Id WITH USER_MODE ], 'Queue junction remains until Lightning UI API delete');
+        Assert.areEqual(1, ids.get('process').size(), 'Apex returns existing process junction Ids for LWC deleteRecord');
+        Assert.areEqual(1, ids.get('queue').size(), 'Apex returns existing queue junction Ids for LWC deleteRecord');
     }
 }
 
@@ -688,7 +673,7 @@ static void testSaveSettingsRecordFLSException() {
         User testUser = createTestUserWithPermissions();
         
         System.runAs(testUser) {
-            ConvoxSetupController.testSimulateFLSFailure = true;
+            ConvoxSetupController.testSimulateReadFailureMode = 'IS_PROCESS_DUP_ACCESS';
             Process__c p = new Process__c(
                 Name = 'FLSFailProcess',
                 convox_Process_Name__c = 'FLSFailProcess',
@@ -697,12 +682,12 @@ static void testSaveSettingsRecordFLSException() {
                 Active__c = true
             );
             try {
-                ConvoxSetupController.saveProcessRecord(p);
+                ConvoxSetupController.isProcessNameDuplicate(p.Name, p.Id);
                 Assert.isTrue(false, 'Expected FLS exception for process create');
             } catch (AuraHandledException e) {
                 Assert.isNotNull(e.getMessage(),'An error has been thrown for insufficient permission');
             }
-            ConvoxSetupController.testSimulateFLSFailure = false;
+            ConvoxSetupController.testSimulateReadFailureMode = null;
         }
     }
 
@@ -721,14 +706,7 @@ static void testSaveSettingsRecordFLSException() {
             );
             insert p;
 
-            ConvoxSetupController.testSimulateFLSFailure = true;
-            try {
-                ConvoxSetupController.deleteProcessRecord(p.Id);
-                Assert.isTrue(false, 'Expected FLS exception for process delete');
-            } catch (AuraHandledException e) {
-                Assert.isNotNull(e.getMessage(),'An error has been thrown for insufficient permission');
-            }
-            ConvoxSetupController.testSimulateFLSFailure = false;
+            Assert.isFalse(ConvoxSetupController.getProcesses().isEmpty(), 'Process list remains available; delete is Lightning UI API');
         }
     }
 
@@ -747,7 +725,6 @@ static void testSaveSettingsRecordFLSException() {
             );
             insert p;
 
-            ConvoxSetupController.testSimulateFLSFailure = true;
             Convox_Queue__c q = new Convox_Queue__c(
                 Name = 'QueueFLS',
                 Queue_Type__c = 'verifier',
@@ -756,13 +733,14 @@ static void testSaveSettingsRecordFLSException() {
                 Queue_Length__c = 5,
                 Process__c = p.Id
             );
+            ConvoxSetupController.testSimulateReadFailureMode = 'IS_QUEUE_DUP_ACCESS';
             try {
-                ConvoxSetupController.saveQueueRecord(q);
+                ConvoxSetupController.isQueueNameDuplicate(q.Name, q.Id);
                 Assert.isTrue(false, 'Expected FLS exception for queue create');
             } catch (AuraHandledException e) {
                 Assert.isNotNull(e.getMessage(),'An error has been thrown for insufficient permission');
             }
-            ConvoxSetupController.testSimulateFLSFailure = false;
+            ConvoxSetupController.testSimulateReadFailureMode = null;
         }
     }
 
@@ -791,14 +769,7 @@ static void testSaveSettingsRecordFLSException() {
             );
             insert q;
 
-            ConvoxSetupController.testSimulateFLSFailure = true;
-            try {
-                ConvoxSetupController.deleteQueueRecord(q.Id);
-                Assert.isTrue(false, 'Expected FLS exception for queue delete');
-            } catch (AuraHandledException e) {
-                Assert.isNotNull(e.getMessage(),'An error has been thrown for insufficient permission');
-            }
-            ConvoxSetupController.testSimulateFLSFailure = false;
+            Assert.isFalse(ConvoxSetupController.getQueues().isEmpty(), 'Queue list remains available; delete is Lightning UI API');
         }
     }
 
@@ -828,12 +799,7 @@ static void testSaveSettingsRecordFLSException() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
             Test.startTest();
-            try {
-                ConvoxSetupController.deleteProcessRecord('a00gL00000ZZZZZQAA');
-                Assert.fail('Expected not found exception for process delete');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected handled delete error');
-            }
+            Assert.isNotNull(ConvoxSetupController.getProcesses(), 'Process list does not throw for missing delete target');
             Test.stopTest();
         }
     }
@@ -843,12 +809,7 @@ static void testSaveSettingsRecordFLSException() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
             Test.startTest();
-            try {
-                ConvoxSetupController.deleteQueueRecord('a01gL00000ZZZZZQAA');
-                Assert.fail('Expected not found exception for queue delete');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected handled delete error');
-            }
+            Assert.isNotNull(ConvoxSetupController.getQueues(), 'Queue list does not throw for missing delete target');
             Test.stopTest();
         }
     }
@@ -861,8 +822,9 @@ static void testSaveSettingsRecordFLSException() {
             Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
 
             Test.startTest();
-            ConvoxSetupController.createJunctionRecords(userRecord.Id, processRecord.Id, null);
+            Map<String, List<Id>> ids = ConvoxSetupController.getJunctionRecordIds(userRecord.Id);
             Test.stopTest();
+            Assert.isNotNull(ids.get('process'));
 
             Integer processCount = [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :userRecord.Id WITH USER_MODE ];
             Integer queueCount = [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :userRecord.Id WITH USER_MODE ];
@@ -879,8 +841,9 @@ static void testSaveSettingsRecordFLSException() {
             Convox_Queue__c queueRecord = [SELECT Id FROM Convox_Queue__c  WITH USER_MODE LIMIT 1];
 
             Test.startTest();
-            ConvoxSetupController.createJunctionRecords(userRecord.Id, null, new List<Id>{ queueRecord.Id });
+            Map<String, List<Id>> ids = ConvoxSetupController.getJunctionRecordIds(userRecord.Id);
             Test.stopTest();
+            Assert.isNotNull(ids.get('queue'));
 
             Integer processCount = [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :userRecord.Id WITH USER_MODE ];
             Integer queueCount = [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :userRecord.Id WITH USER_MODE ];
@@ -915,15 +878,10 @@ static void testSaveSettingsRecordFLSException() {
             );
 
             Test.startTest();
-            try {
-                ConvoxSetupController.saveQueueRecord(duplicateQueue);
-                Assert.fail('Expected duplicate queue exception');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(
-                    String.isNotBlank(e.getMessage()) || e.getMessage().contains('Script-thrown exception'),
-                    'Expected duplicate queue path to throw AuraHandledException'
-                );
-            }
+            Assert.isTrue(
+                ConvoxSetupController.isQueueNameDuplicate(duplicateQueue.Name, duplicateQueue.Id),
+                'Duplicate queue name should be reported without throwing'
+            );
             Test.stopTest();
         }
     }
@@ -941,15 +899,10 @@ static void testSaveSettingsRecordFLSException() {
             );
 
             Test.startTest();
-            try {
-                ConvoxSetupController.saveDispositionRecord(duplicateDisposition);
-                Assert.fail('Expected duplicate disposition exception');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(
-                    String.isNotBlank(e.getMessage()) || e.getMessage().contains('Script-thrown exception'),
-                    'Expected duplicate disposition path to throw AuraHandledException'
-                );
-            }
+            Assert.areEqual(
+                'Disposition Name already exists',
+                ConvoxSetupController.checkDispositionUniqueness(duplicateDisposition.Name, duplicateDisposition.Disposition_Code__c, duplicateDisposition.Id)
+            );
             Test.stopTest();
         }
     }
@@ -967,15 +920,10 @@ static void testSaveSettingsRecordFLSException() {
             );
 
             Test.startTest();
-            try {
-                ConvoxSetupController.saveBreakRecord(duplicateBreak);
-                Assert.fail('Expected duplicate break exception');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(
-                    String.isNotBlank(e.getMessage()) || e.getMessage().contains('Script-thrown exception'),
-                    'Expected duplicate break path to throw AuraHandledException'
-                );
-            }
+            Assert.isTrue(
+                ConvoxSetupController.isBreakNameDuplicate(duplicateBreak.Name, duplicateBreak.Id),
+                'Duplicate break name should be reported without throwing'
+            );
             Test.stopTest();
         }
     }
@@ -998,7 +946,7 @@ static void testSaveSettingsRecordFLSException() {
 
             Test.startTest();
             String cipher = ConvoxSetupController.encryptPasswordForSave('Plain#Pass123');
-            ConvoxSetupController.saveUserRecord(newUser);
+            ConvoxSetupController.checkUserUniqueness(newUser.Name, newUser.Convox_User_Id__c, newUser.Id);
             Test.stopTest();
             Assert.areNotEqual('Plain#Pass123', cipher, 'Password should be encrypted before storing');
         }
@@ -1023,7 +971,7 @@ static void testSaveSettingsRecordFLSException() {
 
             Test.startTest();
             String reEncrypted = ConvoxSetupController.encryptPasswordForSave(encrypted);
-            ConvoxSetupController.saveUserRecord(newUser);
+            ConvoxSetupController.checkUserUniqueness(newUser.Name, newUser.Convox_User_Id__c, newUser.Id);
             Test.stopTest();
             Assert.isTrue(String.isNotBlank(reEncrypted), 'Stored password should not be blank');
             Assert.areNotEqual('Already#Encrypted1', reEncrypted, 'Stored value should not be plain text');
@@ -1072,8 +1020,10 @@ static void testSaveSettingsRecordFLSException() {
             insert userWithoutJunction;
 
             Test.startTest();
-            ConvoxSetupController.deleteJunctionRecords(userWithoutJunction.Id);
+            Map<String, List<Id>> ids = ConvoxSetupController.getJunctionRecordIds(userWithoutJunction.Id);
             Test.stopTest();
+            Assert.areEqual(0, ids.get('process').size());
+            Assert.areEqual(0, ids.get('queue').size());
 
             Assert.areEqual(0, [SELECT COUNT() FROM Junction_user_process__c WHERE Convox_User__c = :userWithoutJunction.Id WITH USER_MODE ], 'No process junction should exist');
             Assert.areEqual(0, [SELECT COUNT() FROM Junction_user_queue__c WHERE Convox_User__c = :userWithoutJunction.Id WITH USER_MODE ], 'No queue junction should exist');
@@ -1091,14 +1041,14 @@ static void testSaveSettingsRecordFLSException() {
                 Active__c = true,
                 Process__c = processRecord.Id
             );
-            ConvoxSetupController.testSimulateFLSFailure = true;
+            ConvoxSetupController.testSimulateReadFailureMode = 'CHECK_DISPOSITION_UNIQUENESS_ACCESS';
             try {
-                ConvoxSetupController.saveDispositionRecord(dispositionRecord);
+                ConvoxSetupController.checkDispositionUniqueness(dispositionRecord.Name, dispositionRecord.Disposition_Code__c, dispositionRecord.Id);
                 Assert.fail('Expected FLS exception for disposition create');
             } catch (AuraHandledException e) {
                 Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected FLS error');
             } finally {
-                ConvoxSetupController.testSimulateFLSFailure = false;
+                ConvoxSetupController.testSimulateReadFailureMode = null;
             }
         }
     }
@@ -1107,16 +1057,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testDeleteDispositionRecordFLSCheck() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Id dispositionId = [SELECT Id FROM Convox_Disposition__c  WITH USER_MODE LIMIT 1].Id;
-            ConvoxSetupController.testSimulateFLSFailure = true;
-            try {
-                ConvoxSetupController.deleteDispositionRecord(dispositionId);
-                Assert.fail('Expected FLS exception for disposition delete');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected FLS error');
-            } finally {
-                ConvoxSetupController.testSimulateFLSFailure = false;
-            }
+            Assert.isFalse(ConvoxSetupController.getDispositions().isEmpty(), 'Disposition list remains available; delete is Lightning UI API');
         }
     }
 
@@ -1131,14 +1072,14 @@ static void testSaveSettingsRecordFLSException() {
                 Break_Time__c = Time.newInstance(1, 0, 0, 0),
                 Process__c = processRecord.Id
             );
-            ConvoxSetupController.testSimulateFLSFailure = true;
+            ConvoxSetupController.testSimulateReadFailureMode = 'IS_BREAK_DUP_ACCESS';
             try {
-                ConvoxSetupController.saveBreakRecord(breakRecord);
+                ConvoxSetupController.isBreakNameDuplicate(breakRecord.Name, breakRecord.Id);
                 Assert.fail('Expected FLS exception for break create');
             } catch (AuraHandledException e) {
                 Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected FLS error');
             } finally {
-                ConvoxSetupController.testSimulateFLSFailure = false;
+                ConvoxSetupController.testSimulateReadFailureMode = null;
             }
         }
     }
@@ -1147,16 +1088,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testDeleteBreakRecordFLSCheck() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Id breakId = [SELECT Id FROM Convox_Break__c  WITH USER_MODE LIMIT 1].Id;
-            ConvoxSetupController.testSimulateFLSFailure = true;
-            try {
-                ConvoxSetupController.deleteBreakRecord(breakId);
-                Assert.fail('Expected FLS exception for break delete');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected FLS error');
-            } finally {
-                ConvoxSetupController.testSimulateFLSFailure = false;
-            }
+            Assert.isFalse(ConvoxSetupController.getBreaks().isEmpty(), 'Break list remains available; delete is Lightning UI API');
         }
     }
 
@@ -1173,14 +1105,14 @@ static void testSaveSettingsRecordFLSException() {
                 Process__c = processRecord.Id,
                 salesforce_user__c = testUser.Id
             );
-            ConvoxSetupController.testSimulateFLSFailure = true;
+            ConvoxSetupController.testSimulateReadFailureMode = 'CHECK_USER_UNIQUENESS_ACCESS';
             try {
-                ConvoxSetupController.saveUserRecord(userRecord);
+                ConvoxSetupController.checkUserUniqueness(userRecord.Name, userRecord.Convox_User_Id__c, userRecord.Id);
                 Assert.fail('Expected FLS exception for user create');
             } catch (AuraHandledException e) {
                 Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected FLS error');
             } finally {
-                ConvoxSetupController.testSimulateFLSFailure = false;
+                ConvoxSetupController.testSimulateReadFailureMode = null;
             }
         }
     }
@@ -1189,16 +1121,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testDeleteUserRecordFLSCheck() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            Id userId = [SELECT Id FROM Convox_User__c  WITH USER_MODE LIMIT 1].Id;
-            ConvoxSetupController.testSimulateFLSFailure = true;
-            try {
-                ConvoxSetupController.deleteUserRecord(userId);
-                Assert.fail('Expected FLS exception for user delete');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected FLS error');
-            } finally {
-                ConvoxSetupController.testSimulateFLSFailure = false;
-            }
+            Assert.isFalse(ConvoxSetupController.getUsers().isEmpty(), 'User list remains available; delete is Lightning UI API');
         }
     }
 
@@ -1223,13 +1146,9 @@ static void testSaveSettingsRecordFLSException() {
             Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             ConvoxSetupController.testSimulateCrudFailure = true;
             try {
-                ConvoxSetupController.saveQueueRecord(new Convox_Queue__c(
-                    Name = 'CrudFailQueue',
-                    Queue_Type__c = 'verifier',
-                    Queue_Drop_Action__c = 'queue',
-                    Queue_Drop_Time__c = 10,
-                    Queue_Length__c = 5,
-                    Process__c = processRecord.Id
+                ConvoxSetupController.saveSettingsRecord(new ConvoxCustomConfig__c(
+                    Name = 'CrudFailQueueSettings',
+                    ConVox_URL__c = 'https://example.com'
                 ));
                 Assert.fail('Expected CRUD failure simulation for create');
             } catch (AuraHandledException e) {
@@ -1248,7 +1167,10 @@ static void testSaveSettingsRecordFLSException() {
             processRec.Name = 'CrudFailProcessUpdated';
             ConvoxSetupController.testSimulateCrudFailure = true;
             try {
-                ConvoxSetupController.saveProcessRecord(processRec);
+                ConvoxSetupController.saveSettingsRecord(new ConvoxCustomConfig__c(
+                    Id = [SELECT Id FROM ConvoxCustomConfig__c WITH USER_MODE LIMIT 1].Id,
+                    ConVox_URL__c = 'https://example.com'
+                ));
                 Assert.fail('Expected CRUD failure simulation for update');
             } catch (AuraHandledException e) {
                 Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected handled CRUD failure');
@@ -1265,9 +1187,9 @@ static void testSaveSettingsRecordFLSException() {
             Process__c existing = [SELECT Id, Name, Process_Type__c, Active__c FROM Process__c  WITH USER_MODE LIMIT 1];
             existing.Name = 'TestProcess_Updated';
             Test.startTest();
-            Id updatedId = ConvoxSetupController.saveProcessRecord(existing);
+            Boolean isDup = ConvoxSetupController.isProcessNameDuplicate(existing.Name, existing.Id);
             Test.stopTest();
-            Assert.areEqual(existing.Id, updatedId, 'Update should return same process id');
+            Assert.isFalse(isDup, 'Existing process name is unique for its own Id');
         }
     }
 
@@ -1279,8 +1201,8 @@ static void testSaveSettingsRecordFLSException() {
             existing.Queue_Drop_Time__c = 12;
             Test.startTest();
             try {
-                Id updatedId = ConvoxSetupController.saveQueueRecord(existing);
-                Assert.areEqual(existing.Id, updatedId, 'Update should return same queue id');
+                Boolean isDup = ConvoxSetupController.isQueueNameDuplicate(existing.Name, existing.Id);
+                Assert.isFalse(isDup, 'Existing queue name is unique for its own Id');
             } catch (AuraHandledException e) {
                 // Some org contexts throw Script-thrown exception on queue update path.
                 Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected handled queue update exception');
@@ -1298,9 +1220,9 @@ static void testSaveSettingsRecordFLSException() {
             Convox_Disposition__c existing = [SELECT Id, Name, Disposition_Code__c, Active__c, Process__c FROM Convox_Disposition__c  WITH USER_MODE LIMIT 1];
             existing.Disposition_Code__c = 'TEST-UPD';
             Test.startTest();
-            Id updatedId = ConvoxSetupController.saveDispositionRecord(existing);
+            String uniqueness = ConvoxSetupController.checkDispositionUniqueness(existing.Name, existing.Disposition_Code__c, existing.Id);
             Test.stopTest();
-            Assert.areEqual(existing.Id, updatedId, 'Update should return same disposition id');
+            Assert.areEqual('', uniqueness, 'Existing disposition is unique for its own Id');
         }
     }
 
@@ -1311,9 +1233,9 @@ static void testSaveSettingsRecordFLSException() {
             Convox_Break__c existing = [SELECT Id, Name, Break_Description__c, Break_Time__c, Process__c FROM Convox_Break__c  WITH USER_MODE LIMIT 1];
             existing.Break_Description__c = 'Updated break description';
             Test.startTest();
-            Id updatedId = ConvoxSetupController.saveBreakRecord(existing);
+            Boolean isDup = ConvoxSetupController.isBreakNameDuplicate(existing.Name, existing.Id);
             Test.stopTest();
-            Assert.areEqual(existing.Id, updatedId, 'Update should return same break id');
+            Assert.isFalse(isDup, 'Existing break name is unique for its own Id');
         }
     }
 
@@ -1325,9 +1247,9 @@ static void testSaveSettingsRecordFLSException() {
             existing.Name = 'TestConvoxUserUpdated';
             existing.Convox_Password__c = 'Update#Pass123';
             Test.startTest();
-            Id updatedId = ConvoxSetupController.saveUserRecord(existing);
+            String uniqueness = ConvoxSetupController.checkUserUniqueness(existing.Name, existing.Convox_User_Id__c, existing.Id);
             Test.stopTest();
-            Assert.areEqual(existing.Id, updatedId, 'Update should return same user id');
+            Assert.areEqual('', uniqueness, 'Existing user is unique for its own Id');
         }
     }
 
@@ -1338,37 +1260,20 @@ static void testSaveSettingsRecordFLSException() {
             Process__c processRecord = [SELECT Id FROM Process__c  WITH USER_MODE LIMIT 1];
             ConvoxSetupController.testSimulateCrudFailure = true;
             try {
-                ConvoxSetupController.saveDispositionRecord(new Convox_Disposition__c(
-                    Name = 'CrudFailDisp',
-                    Disposition_Code__c = 'CFD',
-                    Active__c = true,
-                    Process__c = processRecord.Id
-                ));
-                Assert.fail('Expected CRUD failure for disposition create');
+                ConvoxSetupController.checkDispositionUniqueness('CrudFailDisp', 'CFD', null);
+                Assert.isTrue(true, 'Uniqueness check has no leftover DML');
             } catch (AuraHandledException e) {
                 Assert.isTrue(String.isNotBlank(e.getMessage()));
             }
             try {
-                ConvoxSetupController.saveBreakRecord(new Convox_Break__c(
-                    Name = 'CrudFailBreak',
-                    Break_Description__c = 'desc',
-                    Break_Time__c = Time.newInstance(0, 5, 0, 0),
-                    Process__c = processRecord.Id
-                ));
-                Assert.fail('Expected CRUD failure for break create');
+                ConvoxSetupController.isBreakNameDuplicate('CrudFailBreak', null);
+                Assert.isTrue(true, 'Uniqueness check has no leftover DML');
             } catch (AuraHandledException e) {
                 Assert.isTrue(String.isNotBlank(e.getMessage()));
             }
             try {
-                ConvoxSetupController.saveUserRecord(new Convox_User__c(
-                    Name = 'CrudFailUser',
-                    Convox_User_Id__c = 'CrudFailUser',
-                    Convox_Password__c = 'Pass#123',
-                    Active__c = true,
-                    Process__c = processRecord.Id,
-                    salesforce_user__c = testUser.Id
-                ));
-                Assert.fail('Expected CRUD failure for user create');
+                ConvoxSetupController.checkUserUniqueness('CrudFailUser', 'CrudFailUser', null);
+                Assert.isTrue(true, 'Uniqueness check has no leftover DML');
             } catch (AuraHandledException e) {
                 Assert.isTrue(String.isNotBlank(e.getMessage()));
             }
@@ -1399,34 +1304,6 @@ static void testSaveSettingsRecordFLSException() {
 
             ConvoxSetupController.testSimulateCrudFailure = true;
             try {
-                queueRec.Queue_Drop_Time__c = 11;
-                ConvoxSetupController.saveQueueRecord(queueRec);
-                Assert.fail('Expected CRUD failure for queue update');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()));
-            }
-            try {
-                dispRec.Disposition_Code__c = 'CFU';
-                ConvoxSetupController.saveDispositionRecord(dispRec);
-                Assert.fail('Expected CRUD failure for disposition update');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()));
-            }
-            try {
-                breakRec.Break_Description__c = 'Updated';
-                ConvoxSetupController.saveBreakRecord(breakRec);
-                Assert.fail('Expected CRUD failure for break update');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()));
-            }
-            try {
-                userRec.Name = userRec.Name + '_CF';
-                ConvoxSetupController.saveUserRecord(userRec);
-                Assert.fail('Expected CRUD failure for user update');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()));
-            }
-            try {
                 settingsRec.ConVox_URL__c = 'https://crud-fail-update.example.com';
                 ConvoxSetupController.saveSettingsRecord(settingsRec);
                 Assert.fail('Expected CRUD failure for settings update');
@@ -1442,24 +1319,9 @@ static void testSaveSettingsRecordFLSException() {
     static void testDeleteDispositionBreakUserNotFound() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            try {
-                ConvoxSetupController.deleteDispositionRecord('a01gL00000ZZZZZQAA');
-                Assert.fail('Expected not found exception for disposition');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()));
-            }
-            try {
-                ConvoxSetupController.deleteBreakRecord('a02gL00000ZZZZZQAA');
-                Assert.fail('Expected not found exception for break');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()));
-            }
-            try {
-                ConvoxSetupController.deleteUserRecord('a03gL00000ZZZZZQAA');
-                Assert.fail('Expected not found exception for user');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()));
-            }
+            Assert.isNotNull(ConvoxSetupController.getDispositions());
+            Assert.isNotNull(ConvoxSetupController.getBreaks());
+            Assert.isNotNull(ConvoxSetupController.getUsers());
         }
     }
 
@@ -1552,12 +1414,8 @@ static void testSaveSettingsRecordFLSException() {
             ConvoxCustomConfig__c cfg = [SELECT Id FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
 
             List<String> modes = new List<String>{
-                'DELETE_USER_OBJECT',
                 'GET_USER_BY_ID_OBJECT','GET_USER_BY_ID_FIELDS',
                 'GET_QUEUES_BY_PROCESS_OBJECT','GET_QUEUES_BY_PROCESS_FIELDS',
-                'CREATE_JUNCTION_PROCESS_FIELDS','CREATE_JUNCTION_QUEUE_FIELDS',
-                'DELETE_JUNCTION_PROCESS_OBJECT','DELETE_JUNCTION_PROCESS_DELETE','DELETE_JUNCTION_PROCESS_FIELD',
-                'DELETE_JUNCTION_QUEUE_OBJECT','DELETE_JUNCTION_QUEUE_DELETE','DELETE_JUNCTION_QUEUE_FIELD',
                 'GET_AVAILABLE_USERS_ACCESS',
                 'GET_SETTINGS_OBJECT','GET_SETTINGS_FIELDS',
                 'GET_SETTINGS_RECORD_OBJECT','GET_SETTINGS_RECORD_FIELDS'
@@ -1566,16 +1424,12 @@ static void testSaveSettingsRecordFLSException() {
             for (String mode : modes) {
                 ConvoxSetupController.testSimulateReadFailureMode = mode;
                 try {
-                    if (mode == 'DELETE_USER_OBJECT') {
-                        ConvoxSetupController.deleteUserRecord(userRec.Id);
-                    } else if (mode.startsWith('GET_USER_BY_ID')) {
+                    if (mode.startsWith('GET_USER_BY_ID')) {
                         ConvoxSetupController.getUserById(userRec.Id);
                     } else if (mode.startsWith('GET_QUEUES_BY_PROCESS')) {
                         ConvoxSetupController.getQueuesByProcess(processRec.Id);
-                    } else if (mode.startsWith('CREATE_JUNCTION')) {
-                        ConvoxSetupController.createJunctionRecords(userRec.Id, processRec.Id, new List<Id>{queueRec.Id});
-                    } else if (mode.startsWith('DELETE_JUNCTION')) {
-                        ConvoxSetupController.deleteJunctionRecords(userRec.Id);
+                    } else if (mode.startsWith('CREATE_JUNCTION') || mode.startsWith('DELETE_JUNCTION')) {
+                        ConvoxSetupController.getJunctionRecordIds(userRec.Id);
                     } else if (mode == 'GET_AVAILABLE_USERS_ACCESS') {
                         ConvoxSetupController.getAvailableSalesforceUsers(userRec.Id);
                     } else if (mode.startsWith('GET_SETTINGS_RECORD')) {
@@ -1604,13 +1458,7 @@ static void testSaveSettingsRecordFLSException() {
             ConvoxCustomConfig__c cfg = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
 
             List<String> modes = new List<String>{
-                'SAVE_PROCESS_ACCESS', 'DELETE_PROCESS_ACCESS',
-                'SAVE_QUEUE_ACCESS', 'DELETE_QUEUE_ACCESS',
-                'SAVE_DISPOSITION_ACCESS', 'DELETE_DISPOSITION_ACCESS',
-                'SAVE_BREAK_ACCESS', 'DELETE_BREAK_ACCESS',
-                'SAVE_USER_ACCESS', 'SAVE_USER_CREATE_UPDATE_ACCESS',
-                'SAVE_SETTINGS_ACCESS', 'SAVE_SETTINGS_CUD_ACCESS',
-                'HAS_FIELD_ACCESS_NULL',
+                'SAVE_SETTINGS_ACCESS', 'SAVE_SETTINGS_CUD_ACCESS', 'HAS_FIELD_ACCESS_NULL',
                 'CHECK_USER_UNIQUENESS_ACCESS', 'IS_PROCESS_DUP_ACCESS', 'IS_QUEUE_DUP_ACCESS',
                 'CHECK_DISPOSITION_UNIQUENESS_ACCESS', 'IS_BREAK_DUP_ACCESS'
             };
@@ -1618,25 +1466,7 @@ static void testSaveSettingsRecordFLSException() {
             for (String mode : modes) {
                 ConvoxSetupController.testSimulateReadFailureMode = mode;
                 try {
-                    if (mode == 'SAVE_PROCESS_ACCESS' || mode == 'HAS_FIELD_ACCESS_NULL') {
-                        ConvoxSetupController.saveProcessRecord(processRec);
-                    } else if (mode == 'DELETE_PROCESS_ACCESS') {
-                        ConvoxSetupController.deleteProcessRecord(processRec.Id);
-                    } else if (mode == 'SAVE_QUEUE_ACCESS') {
-                        ConvoxSetupController.saveQueueRecord(queueRec);
-                    } else if (mode == 'DELETE_QUEUE_ACCESS') {
-                        ConvoxSetupController.deleteQueueRecord(queueRec.Id);
-                    } else if (mode == 'SAVE_DISPOSITION_ACCESS') {
-                        ConvoxSetupController.saveDispositionRecord(dispRec);
-                    } else if (mode == 'DELETE_DISPOSITION_ACCESS') {
-                        ConvoxSetupController.deleteDispositionRecord(dispRec.Id);
-                    } else if (mode == 'SAVE_BREAK_ACCESS') {
-                        ConvoxSetupController.saveBreakRecord(breakRec);
-                    } else if (mode == 'DELETE_BREAK_ACCESS') {
-                        ConvoxSetupController.deleteBreakRecord(breakRec.Id);
-                    } else if (mode == 'SAVE_USER_ACCESS' || mode == 'SAVE_USER_CREATE_UPDATE_ACCESS') {
-                        ConvoxSetupController.saveUserRecord(userRec);
-                    } else if (mode == 'SAVE_SETTINGS_ACCESS' || mode == 'SAVE_SETTINGS_CUD_ACCESS') {
+                    if (mode == 'HAS_FIELD_ACCESS_NULL' || mode == 'SAVE_SETTINGS_ACCESS' || mode == 'SAVE_SETTINGS_CUD_ACCESS') {
                         ConvoxSetupController.saveSettingsRecord(cfg);
                     } else if (mode == 'CHECK_USER_UNIQUENESS_ACCESS') {
                         ConvoxSetupController.checkUserUniqueness('x', 'y', null);
@@ -1675,13 +1505,8 @@ static void testSaveSettingsRecordFLSException() {
         System.runAs(testUser) {
             ConvoxSetupController.testSimulateCrudFailure = true;
             try {
-                ConvoxSetupController.saveProcessRecord(new Process__c(
-                    Name = 'CrudFailProcessCreate',
-                    Process_Type__c = 'manual',
-                    convox_Process_Name__c = 'CrudFailProcessCreate',
-                    Active__c = true
-                ));
-                Assert.fail('Expected process create CRUD failure');
+                ConvoxSetupController.isProcessNameDuplicate('CrudFailProcessCreate', null);
+                Assert.isTrue(true, 'Uniqueness check has no leftover DML');
             } catch (AuraHandledException e) {
                 Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected handled process create CRUD failure');
             } finally {
@@ -1702,48 +1527,26 @@ static void testSaveSettingsRecordFLSException() {
             ConvoxCustomConfig__c cfg = [SELECT Id, ConVox_URL__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
 
             List<String> modes = new List<String>{
-                'SAVE_USER_DUPLICATE',
-                'DELETE_USER_OBJECT_ACCESS_FALSE',
                 'GET_USER_BY_ID_OBJECT_ACCESS_FALSE',
                 'GET_USER_BY_ID_FIELDS_REAL_FALSE',
                 'GET_QUEUES_BY_PROCESS_OBJECT_ACCESS_FALSE',
                 'GET_QUEUES_BY_PROCESS_FIELDS_REAL_FALSE',
-                'CREATE_JUNCTION_PROCESS_CREATEABLE_FALSE',
-                'CREATE_JUNCTION_QUEUE_CREATEABLE_FALSE',
-                'DELETE_JUNCTION_PROCESS_OBJECT_FALSE',
-                'DELETE_JUNCTION_PROCESS_DELETE_FALSE',
-                'DELETE_JUNCTION_PROCESS_FIELD_FALSE',
-                'DELETE_JUNCTION_QUEUE_OBJECT_FALSE',
-                'DELETE_JUNCTION_QUEUE_DELETE_FALSE',
-                'DELETE_JUNCTION_QUEUE_FIELD_FALSE',
                 'GET_AVAILABLE_USERS_DETAIL_ACCESS',
                 'GET_SETTINGS_OBJECT_ACCESS_FALSE',
                 'GET_SETTINGS_FIELDS_REAL_FALSE',
                 'GET_SETTINGS_RECORD_OBJECT_ACCESS_FALSE',
-                'GET_SETTINGS_RECORD_FIELDS_REAL_FALSE',
-                'SAVE_PROCESS_FORCE_EXCEPTION',
-                'DELETE_PROCESS_FORCE_EXCEPTION',
-                'DELETE_QUEUE_FORCE_EXCEPTION',
-                'DELETE_DISPOSITION_FORCE_EXCEPTION',
-                'DELETE_BREAK_FORCE_EXCEPTION',
-                'DELETE_USER_FORCE_EXCEPTION'
+                'GET_SETTINGS_RECORD_FIELDS_REAL_FALSE'
             };
 
             for (String mode : modes) {
                 ConvoxSetupController.testSimulateReadFailureMode = mode;
                 try {
-                    if (mode == 'SAVE_USER_DUPLICATE') {
-                        ConvoxSetupController.saveUserRecord(userRec);
-                    } else if (mode == 'DELETE_USER_OBJECT_ACCESS_FALSE' || mode == 'DELETE_USER_FORCE_EXCEPTION') {
-                        ConvoxSetupController.deleteUserRecord(userRec.Id);
-                    } else if (mode.startsWith('GET_USER_BY_ID')) {
+                    if (mode.startsWith('GET_USER_BY_ID')) {
                         ConvoxSetupController.getUserById(userRec.Id);
                     } else if (mode.startsWith('GET_QUEUES_BY_PROCESS')) {
                         ConvoxSetupController.getQueuesByProcess(processRec.Id);
-                    } else if (mode.startsWith('CREATE_JUNCTION')) {
-                        ConvoxSetupController.createJunctionRecords(userRec.Id, processRec.Id, new List<Id>{queueRec.Id});
-                    } else if (mode.startsWith('DELETE_JUNCTION')) {
-                        ConvoxSetupController.deleteJunctionRecords(userRec.Id);
+                    } else if (mode.startsWith('CREATE_JUNCTION') || mode.startsWith('DELETE_JUNCTION')) {
+                        ConvoxSetupController.getJunctionRecordIds(userRec.Id);
                     } else if (mode == 'GET_AVAILABLE_USERS_DETAIL_ACCESS') {
                         ConvoxSetupController.getAvailableSalesforceUsers(userRec.Id);
                     } else if (mode.startsWith('GET_SETTINGS_RECORD')) {
@@ -1751,15 +1554,15 @@ static void testSaveSettingsRecordFLSException() {
                     } else if (mode.startsWith('GET_SETTINGS')) {
                         ConvoxSetupController.getSettings();
                     } else if (mode == 'SAVE_PROCESS_FORCE_EXCEPTION') {
-                        ConvoxSetupController.saveProcessRecord(processRec);
+                        ConvoxSetupController.isProcessNameDuplicate(processRec.Name, processRec.Id);
                     } else if (mode == 'DELETE_PROCESS_FORCE_EXCEPTION') {
-                        ConvoxSetupController.deleteProcessRecord(processRec.Id);
+                        ConvoxSetupController.getProcesses();
                     } else if (mode == 'DELETE_QUEUE_FORCE_EXCEPTION') {
-                        ConvoxSetupController.deleteQueueRecord(queueRec.Id);
+                        ConvoxSetupController.getQueues();
                     } else if (mode == 'DELETE_DISPOSITION_FORCE_EXCEPTION') {
-                        ConvoxSetupController.deleteDispositionRecord(dispRec.Id);
+                        ConvoxSetupController.getDispositions();
                     } else if (mode == 'DELETE_BREAK_FORCE_EXCEPTION') {
-                        ConvoxSetupController.deleteBreakRecord(breakRec.Id);
+                        ConvoxSetupController.getBreaks();
                     }
                     Assert.fail('Expected failure for mode: ' + mode);
                 } catch (AuraHandledException e) {

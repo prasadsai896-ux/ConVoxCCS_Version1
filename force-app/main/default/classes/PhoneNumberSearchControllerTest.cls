@@ -61,39 +61,6 @@ public class PhoneNumberSearchControllerTest {
     }
 
     @isTest
-    static void testCreateTaskSuccess() {
-        User standardUser = getStandardUser();
-        System.runAs(standardUser) {
-            Map<String, Object> taskData = new Map<String, Object>{
-                'Subject' => 'Test Task', 'Description' => 'Test Description', 'Status' => 'Not Started', 'Priority' => 'Normal',
-                'ActivityDate' => String.valueOf(Date.today()), 'Phone' => '1234567890', 'CallDisposition' => 'Test Disposition'
-            };
-            Test.startTest();
-            Id whoId = PhoneNumberSearchController.createTask(taskData);
-            Test.stopTest();
-            Assert.isNull(whoId, 'Apex must not return or persist WhoId');
-        }
-    }
-
-    @isTest
-    static void testCreateTaskFLSObject() {
-        User standardUser = getStandardUser();
-        System.runAs(standardUser) {
-            Map<String, Object> taskData = new Map<String, Object>{
-                'Subject' => 'Test Task', 'Description' => 'Test Description', 'Status' => 'Not Started', 'Priority' => 'Normal',
-                'ActivityDate' => String.valueOf(Date.today()), 'Phone' => '1234567890', 'CallDisposition' => 'Test Disposition'
-            };
-            try {
-                Test.startTest();
-                PhoneNumberSearchController.createTask(taskData);
-                Test.stopTest();
-            } catch (Exception e) {
-                Assert.isTrue(e.getMessage().contains('permission'), 'Should throw permission error');
-            }
-        }
-    }
-
-    @isTest
     static void testAdditionalDeniedBranchesCoverage() {
         User standardUser = getStandardUser();
         System.runAs(standardUser) {
@@ -114,87 +81,7 @@ public class PhoneNumberSearchControllerTest {
             PhoneNumberSearchController.testSimulatedMode = 'OPPORTUNITY_FIELD_DENY';
             Assert.isNotNull(PhoneNumberSearchController.searchByPhoneNumber('1234567890', new List<String>{'Opportunity'}));
 
-            Map<String, Object> taskData = new Map<String, Object>{
-                'Subject' => 'Branch Task',
-                'Description' => 'Branch Description',
-                'Status' => 'Not Started',
-                'Priority' => 'Normal',
-                'ActivityDate' => '',
-                'Phone' => '1234567890',
-                'CallDisposition' => 'Disposition'
-            };
-
-            try {
-                PhoneNumberSearchController.testSimulatedMode = 'TASK_OBJECT_DENY';
-                PhoneNumberSearchController.createTask(taskData);
-                Assert.fail('Expected task object deny exception');
-            } catch (Exception e) {
-                Assert.isNotNull(e.getMessage());
-            }
-
-            try {
-                PhoneNumberSearchController.testSimulatedMode = 'TASK_FIELD_DENY';
-                PhoneNumberSearchController.createTask(taskData);
-                Assert.fail('Expected task field deny exception');
-            } catch (Exception e) {
-                Assert.isNotNull(e.getMessage());
-            }
-
             PhoneNumberSearchController.testSimulatedMode = null;
-        }
-    }
-
-    @isTest
-    static void testCreateTaskLeadWhoId() {
-        User standardUser = getStandardUser();
-        System.runAs(standardUser) {
-            Map<String, Object> taskData = new Map<String, Object>{
-                'Subject' => 'Lead Task',
-                'Description' => 'Lead Description',
-                'Status' => 'Not Started',
-                'Priority' => 'Normal',
-                'ActivityDate' => String.valueOf(Date.today()),
-                'Phone' => '1111111111',
-                'CallDisposition' => 'Lead Disposition'
-            };
-            Test.startTest();
-            Id whoId = PhoneNumberSearchController.createTask(taskData);
-            Test.stopTest();
-            Assert.isNull(whoId, 'Apex must not return or persist WhoId');
-        }
-    }
-
-    @isTest
-    static void testCreateTaskRejectsNonWhoIdParent() {
-        User standardUser = getStandardUser();
-        System.runAs(standardUser) {
-            Map<String, Object> taskData = new Map<String, Object>{
-                'Subject' => 'Account Task',
-                'Description' => 'Account Description',
-                'Status' => 'Not Started',
-                'Priority' => 'Normal',
-                'ActivityDate' => String.valueOf(Date.today()),
-                'CallDisposition' => 'Disposition'
-            };
-            Id ignored = PhoneNumberSearchController.createTask(taskData);
-            Assert.isNull(ignored, 'Apex ignores WhoId so Checkmarx CRUD has no parent-id path');
-        }
-    }
-
-    @isTest
-    static void testCreateTaskRejectsInvalidWhoId() {
-        User standardUser = getStandardUser();
-        System.runAs(standardUser) {
-            Map<String, Object> taskData = new Map<String, Object>{
-                'Subject' => 'Invalid Task',
-                'Description' => 'Invalid Description',
-                'Status' => 'Not Started',
-                'Priority' => 'Normal',
-                'ActivityDate' => String.valueOf(Date.today()),
-                'CallDisposition' => 'Disposition'
-            };
-            Id ignored = PhoneNumberSearchController.createTask(taskData);
-            Assert.isNull(ignored, 'Apex ignores WhoId so Checkmarx CRUD has no parent-id path');
         }
     }
 }

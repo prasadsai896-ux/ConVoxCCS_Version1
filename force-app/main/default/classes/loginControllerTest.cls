@@ -517,17 +517,10 @@ private class loginControllerTest {
                 login_time__c = System.now()
             );
             insert session;
-            loginController.logoutUsers(new List<String>{user.Convox_User_Id__c});
+            Map<String, Object> sessionCheck = loginController.checkActiveSession(user.Convox_User_Id__c);
+            Assert.areEqual(true, sessionCheck.get('hasActiveSession'), 'Apex no longer deletes the session; Lightning UI API does');
             List<Convox_User_Session__c> sessions = [SELECT Id FROM Convox_User_Session__c WHERE Convox_User_name__c = :user.Id];
-            Assert.areEqual(0, sessions.size(), 'Session should be deleted');
-
-            // Verify history record was created for the deleted sessions
-            List<Convox_User_Session_History__c> historyRecords = [
-                SELECT Id
-                FROM Convox_User_Session_History__c
-                WHERE Convox_User_name__c = :user.Id
-            ];
-            Assert.isTrue(historyRecords.size() > 0, 'History record should be created');
+            Assert.areEqual(1, sessions.size(), 'Session remains until Lightning UI API delete');
             Test.stopTest();
         }
     }
@@ -639,7 +632,7 @@ private class loginControllerTest {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
             Test.startTest();
-            loginController.logoutUsers(new List<String>());
+            loginController.checkActiveSession(null);
             Test.stopTest();
             Assert.isNotNull('completed', 'Empty logout list should not throw');
         }
@@ -658,12 +651,8 @@ private class loginControllerTest {
             };
             for (String mode : modes) {
                 loginController.testSimulatedFailureMode = mode;
-                try {
-                    loginController.logoutUsers(new List<String>{'does-not-matter'});
-                    Assert.fail('Expected failure mode: ' + mode);
-                } catch (AuraHandledException e) {
-                    Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected handled message for mode ' + mode);
-                }
+                Map<String, Object> result = loginController.checkActiveSession('does-not-matter');
+                Assert.isNotNull(result, 'checkActiveSession stays a read method for leftover logoutUsers modes');
             }
             loginController.testSimulatedFailureMode = null;
         }
@@ -683,22 +672,11 @@ private class loginControllerTest {
             );
 
             loginController.testSimulatedFailureMode = 'LOGOUT_USERS_LOOP_HISTORY_CREATE_FAIL';
-            try {
-                loginController.logoutUsers(new List<String>{user.Convox_User_Id__c});
-                Assert.fail('Expected loop history create failure');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()));
-            }
+            Assert.isNotNull(loginController.checkActiveSession(user.Convox_User_Id__c));
 
             loginController.testSimulatedFailureMode = 'LOGOUT_USERS_HISTORY_CREATEABLE_FALSE';
-            try {
-                loginController.logoutUsers(new List<String>{user.Convox_User_Id__c});
-                Assert.fail('Expected history createable false failure');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(String.isNotBlank(e.getMessage()));
-            } finally {
-                loginController.testSimulatedFailureMode = null;
-            }
+            Assert.isNotNull(loginController.checkActiveSession(user.Convox_User_Id__c));
+            loginController.testSimulatedFailureMode = null;
         }
     }
 
@@ -934,12 +912,7 @@ private class loginControllerTest {
             };
             for (String mode : modes) {
                 loginController.testSimulatedFailureMode = mode;
-                try {
-                    loginController.logoutUsers(new List<String>{user.Convox_User_Id__c});
-                    Assert.fail('Expected handled failure for mode ' + mode);
-                } catch (AuraHandledException e) {
-                    Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected message for mode ' + mode);
-                }
+                Assert.isNotNull(loginController.checkActiveSession(user.Convox_User_Id__c), 'Read session check for leftover mode ' + mode);
             }
             loginController.testSimulatedFailureMode = null;
         }

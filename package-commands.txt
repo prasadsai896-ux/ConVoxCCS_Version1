@@ -1,0 +1,56 @@
+ConVoxCCS_Dialer package commands
+Dev Hub: PkgOrg
+Install key (0.2.4+): C0nV0xCCS@2026!X7#Secure$K9
+PowerShell: keep the key in SINGLE quotes so $K9 is not a variable.
+Do not use --skip-validation.
+Run from the project folder.
+
+Last released: 0.2.13.1   04tgL000000Y6cTQAS
+
+
+======== BETA VERSION (create, not released) ========
+
+1) Set version in sfdx-project.json first
+   versionName:     ver 0.2.14
+   versionNumber:   0.2.14.NEXT
+   ancestorVersion: 0.2.13.1
+
+2) Create beta
+sf package version create --package ConVoxCCS_Dialer --target-dev-hub PkgOrg --code-coverage --installation-key 'C0nV0xCCS@2026!X7#Secure$K9' --wait 0
+
+3) Poll status (replace 08c with the id from step 2)
+sf package version create report -i 08cXXXXXXXXXXXXXXX --target-dev-hub PkgOrg
+
+4) After Status = Success, get coverage and 04t id
+sf package version report --package 04tXXXXXXXXXXXXXXX --target-dev-hub PkgOrg
+
+Beta = Released false. Install URL:
+https://login.salesforce.com/packaging/installPackage.apexp?p0=04tXXXXXXXXXXXXXXX
+
+
+======== MAIN / RELEASED VERSION (promote) ========
+
+Promote the SUCCESS 04t from the beta step. This is the listing version.
+
+sf package version promote --package 04tXXXXXXXXXXXXXXX --target-dev-hub PkgOrg --no-prompt
+
+Confirm Released true:
+sf package version report --package 04tXXXXXXXXXXXXXXX --target-dev-hub PkgOrg
+
+Released 0.2.13.1:
+sf package version promote --package 04tgL000000Y6cTQAS --target-dev-hub PkgOrg --no-prompt
+sf package version report --package 04tgL000000Y6cTQAS --target-dev-hub PkgOrg
+
+
+======== OTHER USEFUL ========
+
+List versions:
+sf package version list --package ConVoxCCS_Dialer --target-dev-hub PkgOrg
+
+Code Analyzer v5 (Hemant):
+sf code-analyzer run --rule-selector AppExchange --rule-selector Recommended:Security --output-file CodeAnalyzerReport.html --workspace force-app
+
+Git push this repo (not GitHub main):
+git push origin HEAD:fresh-main
+
+Daily limit: max 6 Package2VersionCreates per day.

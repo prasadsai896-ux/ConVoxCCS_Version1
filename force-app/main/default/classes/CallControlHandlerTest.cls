@@ -160,17 +160,17 @@ Convox_User__c convoxUser = new Convox_User__c(
             String userId = testUserObj.Convox_User_Id__c;
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
-            String response = CallControlHandler.endCallLegacy(
-                userId,
-                'Test Disposition',
-                'Test Process',
-                '1234567890',
-                true,
-                '2024-03-20',
-                '10',
-                '30',
-                'CALL123'
-            );
+            CallControlHandler.EndCallRequest req = new CallControlHandler.EndCallRequest();
+            req.userId = userId;
+            req.disposition = 'Test Disposition';
+            req.processName = 'Test Process';
+            req.mobileNumber = '1234567890';
+            req.setFollowUp = true;
+            req.callbackDate = '2024-03-20';
+            req.callbackHrs = '10';
+            req.callbackMins = '30';
+            req.callReferenceId = 'CALL123';
+            String response = CallControlHandler.endCall(req);
             Test.stopTest();
 
             if (response != null && response.startsWith('{')) {
@@ -194,17 +194,17 @@ Convox_User__c convoxUser = new Convox_User__c(
             // Delete the session
             delete [SELECT Id FROM Convox_User_Session__c];
             
-            String response = CallControlHandler.endCallLegacy(
-                userId,
-                'Test Disposition',
-                'Test Process',
-                '1234567890',
-                true,
-                '2024-03-20',
-                '10',
-                '30',
-                'CALL123'
-            );
+            CallControlHandler.EndCallRequest req = new CallControlHandler.EndCallRequest();
+            req.userId = userId;
+            req.disposition = 'Test Disposition';
+            req.processName = 'Test Process';
+            req.mobileNumber = '1234567890';
+            req.setFollowUp = true;
+            req.callbackDate = '2024-03-20';
+            req.callbackHrs = '10';
+            req.callbackMins = '30';
+            req.callReferenceId = 'CALL123';
+            String response = CallControlHandler.endCall(req);
             
             Test.stopTest();
             

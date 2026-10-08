@@ -7,9 +7,8 @@
         <members>BreakControllerTest</members>
         <members>CallControlHandler</members>
         <members>CallControlHandlerTest</members>
-        <members>ChangePasswordController</members>
-        <members>ConvoxCustomSettingsTriggerHandler</members>
-        <members>ConvoxCustomSettingsTriggerHandlerTest</members>
+        <members>ConvoxSchemaUtil</members>
+        <members>ConvoxSchemaUtilTest</members>
         <members>ConvoxSettingsUtil</members>
         <members>ConvoxSettingsUtilTest</members>
         <members>ConvoxSetupController</members>
@@ -20,10 +19,6 @@
         <members>DispositionControllerTest</members>
         <members>FetchProcessDetails</members>
         <members>FetchProcessDetailsTest</members>
-        <members>ForgotPasswordController</members>
-        <members>ForgotPasswordControllerTest</members>
-        <members>MyProfilePageController</members>
-        <members>MyProfilePageControllerTest</members>
         <members>PasswordEncryptionUtil</members>
         <members>PasswordEncryptionUtilTest</members>
         <members>PhoneNumberSearchController</members>
@@ -32,29 +27,9 @@
         <members>ProcessControllerTest</members>
         <members>QueueController</members>
         <members>QueueControllerTest</members>
-        <members>SiteLoginController</members>
-        <members>SiteRegisterController</members>
-        <members>SiteRegisterControllerTest</members>
         <members>loginController</members>
         <members>loginControllerTest</members>
-        <members>process_saving</members>
-        <members>process_savingTest</members>
         <name>ApexClass</name>
-    </types>
-    <types>
-        <members>SiteFooter</members>
-        <members>SiteLogin</members>
-        <members>SitePoweredBy</members>
-        <name>ApexComponent</name>
-    </types>
-    <types>
-        <members>ChangePassword</members>
-        <members>ForgotPassword</members>
-        <members>ForgotPasswordConfirm</members>
-        <members>SiteLogin</members>
-        <members>SiteRegister</members>
-        <members>SiteRegisterConfirm</members>
-        <name>ApexPage</name>
     </types>
     <types>
         <members>ConvoxBreak</members>
@@ -249,6 +224,7 @@
         <members>breaksFormComponent</members>
         <members>conferencePanel</members>
         <members>contactDialer</members>
+        <members>convoxNs</members>
         <members>convoxSetupComponent</members>
         <members>dialerFooter</members>
         <members>dialerHeader</members>
@@ -257,9 +233,7 @@
         <members>generalInfoForm</members>
         <members>index</members>
         <members>loginPage</members>
-        <members>processCreateComponent</members>
         <members>processFormComponent</members>
-        <members>processSetupComponent</members>
         <members>queueFormComponent</members>
         <members>settingsFormComponent</members>
         <members>userFormComponent</members>
@@ -291,31 +265,13 @@
     </types>
     <types>
         <members>SFDC_APP_CONVOX_LOGO</members>
-        <members>SiteSamples</members>
-        <members>bootstrap</members>
-        <members>call</members>
-        <members>call_icon</members>
-        <members>call_waiting</members>
-        <members>call_waiting_icon</members>
-        <members>conference_call</members>
         <members>conference_img</members>
-        <members>convox_call</members>
         <members>convox_logo</members>
-        <members>demoAdapterLogo</members>
         <members>hold_call</members>
         <members>logout</members>
         <members>mute_img</members>
-        <members>phone</members>
         <members>phone_waiting_img</members>
-        <members>profile</members>
-        <members>profilePic</members>
-        <members>profile_img</members>
-        <members>slds</members>
-        <members>softphone_icon</members>
-        <members>user</members>
         <members>user_icon</members>
-        <members>wait_call_img</members>
-        <members>waiting_call</members>
         <name>StaticResource</name>
     </types>
     <types>
