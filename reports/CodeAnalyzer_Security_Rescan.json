@@ -1,0 +1,158 @@
+﻿[
+    {
+        "engine":  "pmd",
+        "fileName":  "C:\\Users\\Sai Prasasd\\Videos\\AnyDesk\\Package1.0.6 3\\Package1.0.6 3\\Package1.0.6\\convoxccs-dialer\\convoxccs-dialer\\convoxccs-dialer\\force-app\\main\\default\\classes\\ConvoxSettingsUtil.cls",
+        "violations":  [
+                           {
+                               "line":  164,
+                               "column":  9,
+                               "endLine":  164,
+                               "endColumn":  24,
+                               "severity":  3,
+                               "ruleName":  "ApexCRUDViolation",
+                               "category":  "Security",
+                               "url":  "https://docs.pmd-code.org/pmd-doc-7.11.0/pmd_rules_apex_security.html#apexcrudviolation",
+                               "message":  "\r\nValidate CRUD permission before SOQL/DML operation or enforce user mode\r\n",
+                               "normalizedSeverity":  3
+                           },
+                           {
+                               "line":  164,
+                               "column":  9,
+                               "endLine":  164,
+                               "endColumn":  24,
+                               "severity":  3,
+                               "ruleName":  "ApexCRUDViolation",
+                               "category":  "Security",
+                               "url":  "https://docs.pmd-code.org/pmd-doc-7.11.0/pmd_rules_apex_security.html#apexcrudviolation",
+                               "message":  "\r\nValidate CRUD permission before SOQL/DML operation or enforce user mode\r\n",
+                               "normalizedSeverity":  3
+                           }
+                       ]
+    },
+    {
+        "engine":  "pmd-appexchange",
+        "fileName":  "C:\\Users\\Sai Prasasd\\Videos\\AnyDesk\\Package1.0.6 3\\Package1.0.6 3\\Package1.0.6\\convoxccs-dialer\\convoxccs-dialer\\convoxccs-dialer\\force-app\\main\\default\\objects\\ConvoxCustomConfig__c\\fields\\ConvoxCCS_Access_token__c.field-meta.xml",
+        "violations":  [
+                           {
+                               "line":  1,
+                               "column":  1,
+                               "endLine":  13,
+                               "endColumn":  14,
+                               "severity":  3,
+                               "ruleName":  "ProtectSensitiveData",
+                               "category":  "AppExchange Security Review",
+                               "url":  "https://github.com/forcedotcom/sfdx-scanner/blob/dev/pmd-appexchange/docs/ProtectSensitiveData.md",
+                               "message":  "\r\nConvoxCCS_Access_token__c is a potential auth token in a custom object: ConvoxCustomConfig__c\r\n",
+                               "normalizedSeverity":  3
+                           }
+                       ]
+    },
+    {
+        "engine":  "pmd-appexchange",
+        "fileName":  "C:\\Users\\Sai Prasasd\\Videos\\AnyDesk\\Package1.0.6 3\\Package1.0.6 3\\Package1.0.6\\convoxccs-dialer\\convoxccs-dialer\\convoxccs-dialer\\force-app\\main\\default\\objects\\Convox_Break__c\\fields\\Assign_to_process__c.field-meta.xml",
+        "violations":  [
+                           {
+                               "line":  1,
+                               "column":  1,
+                               "endLine":  11,
+                               "endColumn":  14,
+                               "severity":  3,
+                               "ruleName":  "ProtectSensitiveData",
+                               "category":  "AppExchange Security Review",
+                               "url":  "https://github.com/forcedotcom/sfdx-scanner/blob/dev/pmd-appexchange/docs/ProtectSensitiveData.md",
+                               "message":  "\r\nAssign_to_process__c is a potential auth token in a custom object: Convox_Break__c\r\n",
+                               "normalizedSeverity":  3
+                           }
+                       ]
+    },
+    {
+        "engine":  "pmd-appexchange",
+        "fileName":  "C:\\Users\\Sai Prasasd\\Videos\\AnyDesk\\Package1.0.6 3\\Package1.0.6 3\\Package1.0.6\\convoxccs-dialer\\convoxccs-dialer\\convoxccs-dialer\\force-app\\main\\default\\objects\\Convox_User_Session_History__c\\fields\\JWT_accesstoken__c.field-meta.xml",
+        "violations":  [
+                           {
+                               "line":  1,
+                               "column":  1,
+                               "endLine":  13,
+                               "endColumn":  14,
+                               "severity":  3,
+                               "ruleName":  "ProtectSensitiveData",
+                               "category":  "AppExchange Security Review",
+                               "url":  "https://github.com/forcedotcom/sfdx-scanner/blob/dev/pmd-appexchange/docs/ProtectSensitiveData.md",
+                               "message":  "\r\nJWT_accesstoken__c is a potential auth token in a custom object: Convox_User_Session_History__c\r\n",
+                               "normalizedSeverity":  3
+                           }
+                       ]
+    },
+    {
+        "engine":  "pmd-appexchange",
+        "fileName":  "C:\\Users\\Sai Prasasd\\Videos\\AnyDesk\\Package1.0.6 3\\Package1.0.6 3\\Package1.0.6\\convoxccs-dialer\\convoxccs-dialer\\convoxccs-dialer\\force-app\\main\\default\\objects\\Convox_User__c\\fields\\Convox_Password__c.field-meta.xml",
+        "violations":  [
+                           {
+                               "line":  1,
+                               "column":  1,
+                               "endLine":  13,
+                               "endColumn":  14,
+                               "severity":  3,
+                               "ruleName":  "ProtectSensitiveData",
+                               "category":  "AppExchange Security Review",
+                               "url":  "https://github.com/forcedotcom/sfdx-scanner/blob/dev/pmd-appexchange/docs/ProtectSensitiveData.md",
+                               "message":  "\r\nConvox_Password__c is a potential auth token in a custom object: Convox_User__c\r\n",
+                               "normalizedSeverity":  3
+                           }
+                       ]
+    },
+    {
+        "engine":  "pmd-appexchange",
+        "fileName":  "C:\\Users\\Sai Prasasd\\Videos\\AnyDesk\\Package1.0.6 3\\Package1.0.6 3\\Package1.0.6\\convoxccs-dialer\\convoxccs-dialer\\convoxccs-dialer\\force-app\\main\\default\\objects\\Convox_User__c\\fields\\convox_access_token__c.field-meta.xml",
+        "violations":  [
+                           {
+                               "line":  1,
+                               "column":  1,
+                               "endLine":  14,
+                               "endColumn":  14,
+                               "severity":  3,
+                               "ruleName":  "ProtectSensitiveData",
+                               "category":  "AppExchange Security Review",
+                               "url":  "https://github.com/forcedotcom/sfdx-scanner/blob/dev/pmd-appexchange/docs/ProtectSensitiveData.md",
+                               "message":  "\r\nconvox_access_token__c is a potential auth token in a custom object: Convox_User__c\r\n",
+                               "normalizedSeverity":  3
+                           }
+                       ]
+    },
+    {
+        "engine":  "pmd-appexchange",
+        "fileName":  "C:\\Users\\Sai Prasasd\\Videos\\AnyDesk\\Package1.0.6 3\\Package1.0.6 3\\Package1.0.6\\convoxccs-dialer\\convoxccs-dialer\\convoxccs-dialer\\force-app\\main\\default\\objects\\Convox_User__c\\fields\\single_sign_on__c.field-meta.xml",
+        "violations":  [
+                           {
+                               "line":  1,
+                               "column":  1,
+                               "endLine":  11,
+                               "endColumn":  14,
+                               "severity":  3,
+                               "ruleName":  "ProtectSensitiveData",
+                               "category":  "AppExchange Security Review",
+                               "url":  "https://github.com/forcedotcom/sfdx-scanner/blob/dev/pmd-appexchange/docs/ProtectSensitiveData.md",
+                               "message":  "\r\nsingle_sign_on__c is a potential auth token in a custom object: Convox_User__c\r\n",
+                               "normalizedSeverity":  3
+                           }
+                       ]
+    },
+    {
+        "engine":  "pmd-appexchange",
+        "fileName":  "C:\\Users\\Sai Prasasd\\Videos\\AnyDesk\\Package1.0.6 3\\Package1.0.6 3\\Package1.0.6\\convoxccs-dialer\\convoxccs-dialer\\convoxccs-dialer\\force-app\\main\\default\\objects\\convox_user_session__c\\fields\\JWT_accesstoken__c.field-meta.xml",
+        "violations":  [
+                           {
+                               "line":  1,
+                               "column":  1,
+                               "endLine":  13,
+                               "endColumn":  14,
+                               "severity":  3,
+                               "ruleName":  "ProtectSensitiveData",
+                               "category":  "AppExchange Security Review",
+                               "url":  "https://github.com/forcedotcom/sfdx-scanner/blob/dev/pmd-appexchange/docs/ProtectSensitiveData.md",
+                               "message":  "\r\nJWT_accesstoken__c is a potential auth token in a custom object: convox_user_session__c\r\n",
+                               "normalizedSeverity":  3
+                           }
+                       ]
+    }
+]

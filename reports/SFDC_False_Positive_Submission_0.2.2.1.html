@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>False Positive Documentation — ConVoxCCS Dialer 0.2.2.1</title>
+<style>
+body { font-family: Calibri, Segoe UI, Arial, sans-serif; margin: 28px auto; max-width: 980px; color: #1a1a1a; line-height: 1.45; }
+h1 { font-size: 22px; margin-bottom: 2px; }
+h2 { font-size: 16px; margin-top: 28px; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; }
+th, td { border: 1px solid #666; padding: 8px; text-align: left; vertical-align: top; font-size: 12.5px; }
+th { background: #e8eef5; }
+.meta th { width: 220px; background: #f4f6f8; }
+code { font-family: Consolas, monospace; font-size: 12px; }
+p { margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>False Positive Documentation</h1>
+<p>For the Salesforce Security Review team. This document follows the ISVforce Guide format for Checkmarx false positives: reported vulnerability, location, and response.</p>
+<p>Guide: <a href="https://developer.salesforce.com/docs/atlas.en-us.packagingGuide.meta/packagingGuide/security_review_false_positives.htm">False Positives</a> and <a href="https://developer.salesforce.com/docs/atlas.en-us.packagingGuide.meta/packagingGuide/security_review_example_checkmarx_scan.htm">Example responses to Checkmarx scan results</a>.</p>
+
+<h2>Solution</h2>
+<table class="meta">
+<tr><th>App name</th><td>ConVoxCCS Dialer</td></tr>
+<tr><th>Namespace</th><td>ConVoxCCS</td></tr>
+<tr><th>Subscriber package Id</th><td>033gL000000T2fxQAC</td></tr>
+<tr><th>Package version</th><td>0.2.2.1</td></tr>
+<tr><th>Package version Id</th><td>04tgL000000WGsrQAG</td></tr>
+<tr><th>Scanner</th><td>Salesforce Source Code Scanner (Checkmarx), preset PortalSecurity, engine 9.7</td></tr>
+<tr><th>Scan Id</th><td>a0OKX000001JSch2AG</td></tr>
+<tr><th>Scan report</th><td>report_phxcxmanwp001_41652.html</td></tr>
+<tr><th>Scan window</th><td>2026-09-28 02:10:34 to 2026-09-28 07:16:50</td></tr>
+<tr><th>Findings in this scan</th><td>28 security (1 high, 27 medium). Quality: 0. Critical: 0.</td></tr>
+<tr><th>Disposition</th><td>All 28 are false positives. None is an exploitable vulnerability.</td></tr>
+</table>
+<p>The first scan of this package reported 96 issues. 68 are absent from this scan: 67 SOQL queries that did not use user mode, and 1 hard-coded value that reached a callout header. Those were fixed in the package. This document covers only the 28 that remain.</p>
+
+<h2>Responses</h2>
+<table>
+<tr>
+<th>Reported vulnerability</th>
+<th>Location</th>
+<th>Response</th>
+</tr>
+<tr>
+<td>Apex CRUD Violation<br>Severity: High<br>Similarity Id: 11747227</td>
+<td>Path 1<br><code>PhoneNumberSearchController.cls</code><br>Method <code>createTask</code>, line 41<br>Insert at line 134</td>
+<td>False positive. The agent creates a Task after ending a call. <code>WhoId</code> may point at a Contact or a Lead. Before the insert, the method checks <code>Task.isCreateable()</code> and create access on Subject, Description, Status, Priority, WhoId, ActivityDate, and CallDisposition. If <code>WhoId</code> is present, it must be a Contact or Lead id. The method checks <code>Contact.isAccessible()</code> or <code>Lead.isAccessible()</code>, then reads that parent with <code>SELECT Id FROM Contact/Lead WHERE Id = :relatedId WITH USER_MODE</code>. An empty result throws and the insert does not run. <code>newTask.WhoId</code> is set from the id returned by that query (<code>contacts[0].Id</code> or <code>leads[0].Id</code>), not from the raw request string. The insert is <code>Database.insert(newTask, AccessLevel.USER_MODE)</code>. The scanner still traces the request id because that id is the bind variable in the parent query. At runtime a user who cannot read the parent cannot create the Task against it.</td>
+</tr>
+<tr>
+<td>Apex CSRF In Aura LWC<br>Severity: Medium<br>Similarity Ids:<br>-1050705471<br>-1670500191<br>1180177754<br>1862925271<br>-1376166857<br>-443195536</td>
+<td>Paths 1–6<br><code>generalInfoForm.js</code> lines 232, 249, 289, 306<br><code>CallControlHandler.cls</code> lines 212, 254, 301, 347</td>
+<td>False positive. These six paths are the Hold and Mute buttons on the live call panel. <code>handleHold</code> calls <code>holdCall</code> or <code>unholdCall</code>. The mute handler calls <code>muteCall</code> or <code>unmuteCall</code>. Hold and Unmute each update the agent session twice, so one click is stored as two paths. None of these calls is in <code>connectedCallback</code>, <code>renderedCallback</code>, or an Aura init handler. Lightning attaches a CSRF token to the Apex call, so another website cannot invoke it with the user’s session. Each <code>Database.update</code> uses <code>AccessLevel.USER_MODE</code>, and the session row is the logged-in agent’s own session. Salesforce documents this rule as a possible false positive when DML runs only after a user action. Reference: secure coding, request forgery.</td>
+</tr>
+<tr>
+<td>Apex CSRF In Aura LWC<br>Severity: Medium<br>Similarity Ids:<br>-306172951<br>2019612459</td>
+<td>Paths 7–8<br><code>dialerHeader.js</code> line 287 <code>handleReadyClick</code> → <code>readyAgent</code><br><code>dialerHeader.js</code> line 236 <code>handleBreakClick</code> → <code>agentBreak</code><br><code>CallControlHandler.cls</code> lines 389 and 435</td>
+<td>False positive. Path 7 runs when the agent clicks Ready. Path 8 runs when the agent clicks a break reason. Both update only that agent’s session with <code>Database.update(..., AccessLevel.USER_MODE)</code>. They are not called when the header loads.</td>
+</tr>
+<tr>
+<td>Apex CSRF In Aura LWC<br>Severity: Medium<br>Similarity Ids:<br>-1128999658<br>228967433<br>1670201572<br>-480198775<br>1446215756<br>-1544905591<br>1930726967<br>-1715948215<br>1569531787<br>-1292980517<br>-1380861367<br>-2049833115<br>-2051984698<br>1959182225</td>
+<td>Paths 9–22<br>Save: <code>processFormComponent.js</code> 349, <code>queueFormComponent.js</code> 370, <code>dispositionFormComponent.js</code> 186, <code>breaksFormComponent.js</code> 161, <code>userFormComponent.js</code> 309 and 313, <code>settingsFormComponent.js</code> 101<br>Delete after confirm: <code>convoxSetupComponent.js</code> 349, 417, 485, 553, 695<br>Process change: <code>userFormComponent.js</code> 208<br>Apex: <code>ConvoxSetupController.cls</code> lines 296, 323, 366, 391, 440, 465, 514, 539, 611, 639, 719, 772, 1015</td>
+<td>False positive. These are the administrator setup screens for process, queue, disposition, break, user, and settings. Save runs from the form Save button. Delete runs only after <code>confirm()</code>. Path 19 creates the user’s queue links after that same Save succeeds. Path 20 is the catch block next to that call (“Error in createJunctionRecords”); it is the same Save, not a second write. Path 21 deletes old queue links only when an admin changes the Process picklist on an existing user. Opening settings calls the read method <code>getSettingsRecord</code>; the flagged line is the Save button. Every write uses <code>AccessLevel.USER_MODE</code> after object and field checks. No path runs on page load. Lightning supplies the CSRF token.</td>
+</tr>
+<tr>
+<td>Apex CSRF In Aura LWC<br>Severity: Medium<br>Similarity Id: -869188199</td>
+<td>Path 23<br><code>dialerHeader.js</code> line 327, <code>handleLogout</code><br><code>loginController.cls</code> <code>logoutUser</code>, line 438</td>
+<td>False positive. The agent clicks Logout. <code>logoutUser</code> first calls <code>ConvoxSchemaUtil.isOwnAgent</code>, so the Convox user id must belong to the logged-in Salesforce user. Logout is refused while status is wrap-up, on call, dialing, or ringing. The session update uses user mode. The method is not called when the header loads.</td>
+</tr>
+<tr>
+<td>Apex CSRF In Aura LWC<br>Severity: Medium<br>Similarity Ids:<br>-1552794706<br>-644648995<br>1194029355</td>
+<td>Paths 24–26<br><code>dialerWidget.js</code> lines 354, 454, and 458<br><code>PhoneNumberSearchController.createTask</code> line 134</td>
+<td>False positive. One action, three scanner lines. After the agent ends the call and submits the disposition, <code>endCall</code> calls <code>handleCreateTask</code>, which calls <code>createTask</code>. Line 354 is that call. Line 454 is the JavaScript function declaration. Line 458 is the Apex invocation inside it. The insert is the same user-mode Task insert described in the CRUD row, including the Contact or Lead check. It does not run when the widget loads.</td>
+</tr>
+<tr>
+<td>Apex CSRF In Aura LWC<br>Severity: Medium<br>Similarity Id: 1223348761</td>
+<td>Path 27<br><code>processCreateComponent.js</code> line 137<br><code>process_saving.cls</code> line 18</td>
+<td>False positive. The administrator clicks Save on the create-process screen. <code>saveProcessRecord</code> checks that Process is readable and createable, strips fields the user cannot create, and inserts with <code>Database.insert(records[0], AccessLevel.USER_MODE)</code>. The screen does not insert a record on load.</td>
+</tr>
+</table>
+
+<h2>Path index</h2>
+<p>Every result in scan a0OKX000001JSch2AG is listed below so a reviewer can match the similarity id in the Checkmarx report.</p>
+<table>
+<tr><th>Path</th><th>Similarity Id</th><th>Rule</th><th>Source</th><th>User action</th></tr>
+<tr><td>CRUD 1</td><td>11747227</td><td>CRUD</td><td>PhoneNumberSearchController.cls:134</td><td>Agent submits the call disposition. Parent Contact or Lead is re-read in user mode before insert.</td></tr>
+<tr><td>1</td><td>-1050705471</td><td>CSRF</td><td>generalInfoForm.js:232 → CallControlHandler.cls:212</td><td>Agent clicks Unhold.</td></tr>
+<tr><td>2</td><td>-1670500191</td><td>CSRF</td><td>generalInfoForm.js:249 → CallControlHandler.cls:212</td><td>Agent clicks Hold.</td></tr>
+<tr><td>3</td><td>1180177754</td><td>CSRF</td><td>generalInfoForm.js:232 → CallControlHandler.cls:254</td><td>Same Unhold click, second session update.</td></tr>
+<tr><td>4</td><td>1862925271</td><td>CSRF</td><td>generalInfoForm.js:289 → CallControlHandler.cls:301</td><td>Agent clicks Unmute.</td></tr>
+<tr><td>5</td><td>-1376166857</td><td>CSRF</td><td>generalInfoForm.js:306 → CallControlHandler.cls:301</td><td>Agent clicks Mute.</td></tr>
+<tr><td>6</td><td>-443195536</td><td>CSRF</td><td>generalInfoForm.js:289 → CallControlHandler.cls:347</td><td>Same Unmute click, second session update.</td></tr>
+<tr><td>7</td><td>-306172951</td><td>CSRF</td><td>dialerHeader.js:287 → CallControlHandler.cls:389</td><td>Agent clicks Ready.</td></tr>
+<tr><td>8</td><td>2019612459</td><td>CSRF</td><td>dialerHeader.js:236 → CallControlHandler.cls:435</td><td>Agent clicks a break reason.</td></tr>
+<tr><td>9</td><td>-1128999658</td><td>CSRF</td><td>processFormComponent.js:349 → ConvoxSetupController.cls:296</td><td>Admin clicks Save on the process form.</td></tr>
+<tr><td>10</td><td>228967433</td><td>CSRF</td><td>convoxSetupComponent.js:349 → ConvoxSetupController.cls:323</td><td>Admin confirms Delete on a process.</td></tr>
+<tr><td>11</td><td>1670201572</td><td>CSRF</td><td>queueFormComponent.js:370 → ConvoxSetupController.cls:366</td><td>Admin clicks Save on the queue form.</td></tr>
+<tr><td>12</td><td>-480198775</td><td>CSRF</td><td>convoxSetupComponent.js:417 → ConvoxSetupController.cls:391</td><td>Admin confirms Delete on a queue.</td></tr>
+<tr><td>13</td><td>1446215756</td><td>CSRF</td><td>dispositionFormComponent.js:186 → ConvoxSetupController.cls:440</td><td>Admin clicks Save on the disposition form.</td></tr>
+<tr><td>14</td><td>-1544905591</td><td>CSRF</td><td>convoxSetupComponent.js:485 → ConvoxSetupController.cls:465</td><td>Admin confirms Delete on a disposition.</td></tr>
+<tr><td>15</td><td>1930726967</td><td>CSRF</td><td>breaksFormComponent.js:161 → ConvoxSetupController.cls:514</td><td>Admin clicks Save on the break form.</td></tr>
+<tr><td>16</td><td>-1715948215</td><td>CSRF</td><td>convoxSetupComponent.js:553 → ConvoxSetupController.cls:539</td><td>Admin confirms Delete on a break.</td></tr>
+<tr><td>17</td><td>1569531787</td><td>CSRF</td><td>userFormComponent.js:309 → ConvoxSetupController.cls:611</td><td>Admin clicks Save on the user form.</td></tr>
+<tr><td>18</td><td>-1292980517</td><td>CSRF</td><td>convoxSetupComponent.js:695 → ConvoxSetupController.cls:639</td><td>Admin confirms Delete on a user.</td></tr>
+<tr><td>19</td><td>-1380861367</td><td>CSRF</td><td>userFormComponent.js:313 → ConvoxSetupController.cls:719</td><td>Same user Save. Queue links are written after the user row is saved.</td></tr>
+<tr><td>20</td><td>-2049833115</td><td>CSRF</td><td>userFormComponent.js:344 → ConvoxSetupController.cls:719</td><td>Same user Save. Scanner followed the error log in the catch block.</td></tr>
+<tr><td>21</td><td>-2051984698</td><td>CSRF</td><td>userFormComponent.js:208 → ConvoxSetupController.cls:772</td><td>Admin changes the Process picklist on an existing user.</td></tr>
+<tr><td>22</td><td>1959182225</td><td>CSRF</td><td>settingsFormComponent.js:101 → ConvoxSetupController.cls:1015</td><td>Admin clicks Save on Convox settings.</td></tr>
+<tr><td>23</td><td>-869188199</td><td>CSRF</td><td>dialerHeader.js:327 → loginController.cls:438</td><td>Agent clicks Logout. Own-agent check runs first.</td></tr>
+<tr><td>24</td><td>-1552794706</td><td>CSRF</td><td>dialerWidget.js:354 → PhoneNumberSearchController.cls:134</td><td>Agent ends the call and submits the disposition.</td></tr>
+<tr><td>25</td><td>-644648995</td><td>CSRF</td><td>dialerWidget.js:454 → PhoneNumberSearchController.cls:134</td><td>Same disposition submit. Function declaration.</td></tr>
+<tr><td>26</td><td>1194029355</td><td>CSRF</td><td>dialerWidget.js:458 → PhoneNumberSearchController.cls:134</td><td>Same disposition submit. Apex call inside that function.</td></tr>
+<tr><td>27</td><td>1223348761</td><td>CSRF</td><td>processCreateComponent.js:137 → process_saving.cls:18</td><td>Admin clicks Save on create process.</td></tr>
+</table>
+
+<h2>Controls the reviewer can verify in the package</h2>
+<table>
+<tr><th>Control</th><th>Where</th></tr>
+<tr><td>No flagged method runs on page load</td><td>None of the 27 JavaScript calls is in <code>connectedCallback</code>, <code>renderedCallback</code>, or an Aura <code>init</code> handler.</td></tr>
+<tr><td>Lightning CSRF token</td><td>Every flagged method is <code>@AuraEnabled</code> and is called from Lightning. A page on another site does not have the Lightning CSRF token.</td></tr>
+<tr><td>User-mode DML</td><td>Every flagged insert, update, upsert, and delete uses <code>AccessLevel.USER_MODE</code>.</td></tr>
+<tr><td>Task parent check</td><td><code>PhoneNumberSearchController.createTask</code> checks Task create access, Contact or Lead read access, re-queries the parent <code>WITH USER_MODE</code>, and assigns only the returned id.</td></tr>
+<tr><td>Own session</td><td>Call-control updates load the session for the logged-in user. <code>logoutUser</code> calls <code>ConvoxSchemaUtil.isOwnAgent</code> before it changes the session.</td></tr>
+</table>
+<p>Request: mark these 28 results as false positives. They are required product actions (call control, logout, setup save and delete, and the post-call Task). Removing the methods would remove those actions. The Lightning platform token and user-mode enforcement are the protection, and both are present in version 0.2.2.1.</p>
+</body>
+</html>
