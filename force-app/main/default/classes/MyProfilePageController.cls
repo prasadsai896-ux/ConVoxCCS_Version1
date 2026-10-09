@@ -48,7 +48,7 @@ public with sharing class MyProfilePageController {
     }
 
     public PageReference changePassword() {
-        return Page.ChangePassword;
+        return null;
     }
 
     public void cancel() {

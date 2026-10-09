@@ -14,7 +14,6 @@
                   <br/>
                   <apex:outputText styleClass="title" value="{!$Label.site.login}"/>
                   <br/>
-                  <c:SiteLogin id="siteLogin"/>
                   <br/>
                 </apex:panelGroup>
               </apex:panelGrid> 
