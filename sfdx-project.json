@@ -1,34 +1,22 @@
 {
   "packageDirectories": [
     {
-      "versionName": "ver 0.2.13",
-      "versionNumber": "0.2.13.NEXT",
-      "ancestorVersion": "0.2.11.1",
-      "versionDescription": "Harden leftover Site samples that 2GP cannot delete: CSRF tokens, no portal Account Id, process_saving without DML.",
+      "versionName": "ver 1.3.0",
+      "versionNumber": "1.3.0.NEXT",
       "path": "force-app",
       "default": true,
-      "package": "ConVoxCCS_Dialer"
+      "package": "ConVox_Dialer",
+      "versionDescription": "ConVox_Dialer 1.3.0: every Settings save enqueues CTIConfig callout. No AuraEnabled DML."
     }
   ],
   "namespace": "ConVoxCCS",
   "sfdcLoginUrl": "https://login.salesforce.com",
   "sourceApiVersion": "63.0",
   "packageAliases": {
-    "ConVoxCCS_Dialer": "0HogL0000004akrSAA",
-    "ConVoxCCS_Dialer@0.1.0-1": "04tgL000000UuPlQAK",
-    "ConVoxCCS_Dialer@0.2.0-1": "04tgL000000W52zQAC",
-    "ConVoxCCS_Dialer@0.2.1-1": "04tgL000000WDYPQA4",
-    "ConVoxCCS_Dialer@0.2.2-1": "04tgL000000WGsrQAG",
-    "ConVoxCCS_Dialer@0.2.3-1": "04tgL000000WP4vQAG",
-    "ConVoxCCS_Dialer@0.2.4-1": "04tgL000000WPBNQA4",
-    "ConVoxCCS_Dialer@0.2.5-1": "04tgL000000WPXxQAO",
-    "ConVoxCCS_Dialer@0.2.6-1": "04tgL000000Wli9QAC",
-    "ConVoxCCS_Dialer@0.2.7-1": "04tgL000000WlrpQAC",
-    "ConVoxCCS_Dialer@0.2.8-1": "04tgL000000Wns1QAC",
-    "ConVoxCCS_Dialer@0.2.9-1": "04tgL000000XNYvQAO",
-    "ConVoxCCS_Dialer@0.2.10-1": "04tgL000000XY2vQAG",
-    "ConVoxCCS_Dialer@0.2.11-1": "04tgL000000XkdZQAS",
-    "ConVoxCCS_Dialer@0.2.12-1": "04tgL000000Y3gDQAS",
-    "ConVoxCCS_Dialer@0.2.13-1": "04tgL000000Y6cTQAS"
+    "ConVox_Dialer": "0HogL0000004hxdSAA",
+    "ConVox_Dialer@1.0.0-1": "04tgL000000YyBRQA0",
+    "ConVox_Dialer@1.1.0-1": "04tgL000000YzSTQA0",
+    "ConVox_Dialer@1.2.0-1": "04tgL000000Z08PQAS",
+    "ConVox_Dialer@1.3.0-1": "04tgL000000Z0GTQA0"
   }
 }

@@ -36,6 +36,7 @@
         <members>ConvoxDisposition</members>
         <members>ConvoxProcess</members>
         <members>ConvoxQueue</members>
+        <members>ConvoxSettings</members>
         <members>ConvoxUserTrigger</members>
         <name>ApexTrigger</name>
     </types>
