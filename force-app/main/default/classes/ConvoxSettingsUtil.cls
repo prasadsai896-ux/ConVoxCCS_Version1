@@ -1,7 +1,6 @@
 /**
  * Convox integration settings (URL, access token, session cookie).
- * Security: For production, prefer Named Credentials / External Credentials for callouts.
- * Store tokens in protected custom metadata or encrypt before storing where applicable.
+ * Callout host comes from subscriber ConVox_URL__c. This package does not ship a Named Credential.
  */
 public with sharing class ConvoxSettingsUtil {
     private static String baseUrl;
@@ -95,7 +94,6 @@ public with sharing class ConvoxSettingsUtil {
     /**
      * Returns optional session cookie for Convox API callouts.
      * Configure on Convox Custom Config (Session Cookie) instead of hardcoding in Apex.
-     * For production, prefer Named Credentials / External Credentials where possible.
      */
     public static String getSessionCookie() {
         try {

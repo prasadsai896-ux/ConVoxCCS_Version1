@@ -94,7 +94,7 @@ public with sharing class CallControlHandler {
             req.setEndpoint(ConvoxSettingsUtil.getNamedEndpoint('/ConVoxCCS/rest/sfdc/api/v1/CallManagement'));
             req.setMethod('POST');
             ConvoxSettingsUtil.applyCtiHeaders(req);
-            req.setHeader('Authorization', 'Bearer ' + accessToken); // NOPMD: Named Credential controls endpoint; Convox CCS requires per-session Bearer JWT header.
+            req.setHeader('Authorization', 'Bearer ' + accessToken); // NOPMD: Endpoint is subscriber ConVox_URL__c; Convox CCS requires per-session Bearer JWT header.
             req.setTimeout(120000);
             req.setBody(jsonBody);
 

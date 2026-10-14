@@ -17,4 +17,4 @@ jobs:
       reportDir: "C:/Users/Sai Prasasd/Videos/AnyDesk/Package1.0.6 3/Package1.0.6 3/Package1.0.6/convoxccs-dialer/convoxccs-dialer/convoxccs-dialer/reports"
       reportFile: ZAP_Report.html
       reportTitle: ConVoxCCS Dialer OWASP ZAP passive scan
-      reportDescription: Passive spider of the ReviewOrg login page for ConVox_Dialer 1.3.0.1. No active attack scan.
+      reportDescription: Passive spider of the ReviewOrg login page for ConVox_Dialer 1.4.0.1. No active attack scan.
