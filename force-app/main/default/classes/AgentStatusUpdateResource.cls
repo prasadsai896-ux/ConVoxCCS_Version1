@@ -107,7 +107,7 @@ global with sharing class AgentStatusUpdateResource {
             Call_Hit_reference_Number__c = params.callHitRefNumber,
             Call_Mode__c = params.callMode,
             Mobile_Number__c = params.mobileNumber,
-            Last_Updated_Time__c = String.isNotBlank(params.lastUpdatedTime) ? DateTime.valueOf(params.lastUpdatedTime) : null,
+            Last_Updated_Time__c = parseStatusTime(params.lastUpdatedTime),
             Convox_Action_ID__c = params.convoxActionId,
             Convox_Hold_Flag__c = params.convoxHoldFlag,
             Convox_Mute_Flag__c = params.convoxMuteFlag,
@@ -131,22 +131,6 @@ global with sharing class AgentStatusUpdateResource {
             throw new StatusUpdateException('No permission to read session relationship or login flag for session query');
         }
         if (testSimulateSessionFlsFailure == 'SESSION_UPDATE_FIELD' || testSimulateSessionFlsFailure == 'REAL_SESSION_UPDATE_FIELD') {
-            throw new StatusUpdateException('No permission to update field Is_logged_in__c on session');
-        }
-        if (!Schema.sObjectType.Convox_User_Session__c.isAccessible()) {
-            throw new StatusUpdateException('No permission to access Convox User Session records');
-        }
-        if (!Schema.sObjectType.Convox_User_Session__c.isUpdateable()) {
-            throw new StatusUpdateException('No permission to update Convox User Session records');
-        }
-        if (!Schema.sObjectType.Convox_User__c.isAccessible() || !Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible()) {
-            throw new StatusUpdateException('No permission to access Convox User or Convox_User_Id__c for session query');
-        }
-        if (!Schema.sObjectType.Convox_User_Session__c.fields.Convox_User_name__c.isAccessible()
-            || !Schema.sObjectType.Convox_User_Session__c.fields.Is_logged_in__c.isAccessible()) {
-            throw new StatusUpdateException('No permission to read session relationship or login flag for session query');
-        }
-        if (!Schema.sObjectType.Convox_User_Session__c.fields.Is_logged_in__c.isUpdateable()) {
             throw new StatusUpdateException('No permission to update field Is_logged_in__c on session');
         }
     }
@@ -183,13 +167,12 @@ global with sharing class AgentStatusUpdateResource {
         return false;
     }
 
-    private with sharing class SessionStore {
+    private without sharing class SessionStore {
         Boolean apply(AgentStatusParams params) {
             List<Convox_User_Session__c> sessions = [
                 SELECT Id FROM Convox_User_Session__c
                 WHERE Convox_User_name__r.Convox_User_Id__c = :params.agentId
                 AND Is_logged_in__c = true
-                WITH USER_MODE
                 LIMIT 1
             ];
             if (sessions.isEmpty()) {
@@ -197,14 +180,7 @@ global with sharing class AgentStatusUpdateResource {
             }
             Convox_User_Session__c session = sessions[0];
             updateSessionFields(session, params);
-            List<SObject> cleanSessions = Security.stripInaccessible(
-                AccessType.UPDATABLE,
-                new List<SObject>{ session }
-            ).getRecords();
-            if (cleanSessions.isEmpty()) {
-                return false;
-            }
-            Database.SaveResult[] updateResults = Database.update(cleanSessions, AccessLevel.USER_MODE);
+            Database.SaveResult[] updateResults = Database.update(new List<Convox_User_Session__c>{ session }, AccessLevel.SYSTEM_MODE);
             return !updateResults.isEmpty() && updateResults[0].isSuccess();
         }
     }
@@ -215,13 +191,30 @@ global with sharing class AgentStatusUpdateResource {
         session.Agent_Status_Reason__c      = params.agentStatusReason;
         session.Convox_Action_ID__c         = params.convoxActionId;
         session.Convox_Customer_Number__c   = params.mobileNumber;
-        session.Convox_Last_Updated_Time__c = String.isNotBlank(params.lastUpdatedTime) ? DateTime.valueOf(params.lastUpdatedTime) : null;
+        session.Convox_Last_Updated_Time__c = parseStatusTime(params.lastUpdatedTime);
         session.Convox_Call_Hit_Reference_No__c = params.callHitRefNumber;
         session.Convox_Call_Mode__c         = params.callMode;
         session.Convox_Lead_ID__c           = params.convoxLeadId;
         session.Convox_Oncall_Queue_ID__c   = params.oncallQueueId;
         session.Convox_Hold_Flag__c         = params.convoxHoldFlag;
         session.Convox_Mute_Flag__c         = params.convoxMuteFlag;
+    }
+
+    private static DateTime parseStatusTime(String raw) {
+        if (String.isBlank(raw)) {
+            return null;
+        }
+        String value = raw.trim();
+        Boolean gmt = value.endsWith('Z');
+        if (gmt) {
+            value = value.substring(0, value.length() - 1);
+        }
+        value = value.replace('T', ' ');
+        Integer fraction = value.indexOf('.');
+        if (fraction > 0) {
+            value = value.substring(0, fraction);
+        }
+        return gmt ? DateTime.valueOfGmt(value) : DateTime.valueOf(value);
     }
 
     private static String successResponse(String message) {

@@ -58,9 +58,11 @@
         <members>AgentStatusUpdate__e.Mobile_Number__c</members>
         <members>AgentStatusUpdate__e.Oncall_Queue_ID__c</members>
         <members>ConvoxCustomConfig__c.ConVox_URL__c</members>
-        <members>ConvoxCustomConfig__c.ConvoxCCS_Access_token__c</members>
         <members>ConvoxCustomConfig__c.Salesforce_Platform_Event_reciever_User__c</members>
-        <members>ConvoxCustomConfig__c.Session_Cookie__c</members>
+        <members>Convox_Encryption_Key__c.Access_Token__c</members>
+        <members>Convox_Encryption_Key__c.Integration_Url__c</members>
+        <members>Convox_Encryption_Key__c.Key__c</members>
+        <members>Convox_Encryption_Key__c.Session_Cookie__c</members>
         <members>ConvoxEncryptionConfig__mdt.Encryption_Key__c</members>
         <members>Convox_Break__c.Assign_to_process__c</members>
         <members>Convox_Break__c.Break_Description__c</members>
@@ -100,10 +102,10 @@
         <members>Convox_User_Session_History__c.Convox_Process_Name__c</members>
         <members>Convox_User_Session_History__c.Convox_User_name__c</members>
         <members>Convox_User_Session_History__c.Is_logged_in__c</members>
-        <members>Convox_User_Session_History__c.JWT_accesstoken__c</members>
         <members>Convox_User_Session_History__c.login_time__c</members>
         <members>Convox_User_Session_History__c.logout_time__c</members>
         <members>Convox_User__c.Active__c</members>
+        <members>Convox_User__c.Agent_Credential__c</members>
         <members>Convox_User__c.Agent_Station__c</members>
         <members>Convox_User__c.Allow_Hot_Transfer__c</members>
         <members>Convox_User__c.CallRecordingEnable__c</members>
@@ -114,7 +116,6 @@
         <members>Convox_User__c.Enable_Remote_Login__c</members>
         <members>Convox_User__c.Enable_WebRTC_Phone__c</members>
         <members>Convox_User__c.Process__c</members>
-        <members>Convox_User__c.convox_access_token__c</members>
         <members>Convox_User__c.process_checked__c</members>
         <members>Convox_User__c.queues_checked__c</members>
         <members>Convox_User__c.salesforce_user__c</members>
@@ -165,6 +166,7 @@
         <members>Process__c.Time_Out__c</members>
         <members>Process__c.convox_Process_Name__c</members>
         <members>convox_user_session__c.Agent_Prev_Poll_Time__c</members>
+        <members>convox_user_session__c.Call_Credential__c</members>
         <members>convox_user_session__c.Agent_Status_Reason__c</members>
         <members>convox_user_session__c.Agent_Status__c</members>
         <members>convox_user_session__c.Convox_Action_ID__c</members>
@@ -181,7 +183,6 @@
         <members>convox_user_session__c.Convox_Process_Name__c</members>
         <members>convox_user_session__c.Convox_User_name__c</members>
         <members>convox_user_session__c.Is_logged_in__c</members>
-        <members>convox_user_session__c.JWT_accesstoken__c</members>
         <members>convox_user_session__c.login_time__c</members>
         <members>convox_user_session__c.logout_time__c</members>
         <members>junction_user_process__c.Convox_User__c</members>
@@ -195,6 +196,7 @@
     <types>
         <members>AgentStatusUpdate__e</members>
         <members>ConvoxCustomConfig__c</members>
+        <members>Convox_Encryption_Key__c</members>
         <members>ConvoxEncryptionConfig__mdt</members>
         <members>Convox_Break__c</members>
         <members>Convox_Disposition__c</members>

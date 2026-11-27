@@ -14,15 +14,16 @@ public with sharing class PhoneNumberSearchController {
         // Query each object once, before the result loop. Lead, Account, and Opportunity
         // cannot share one SOQL statement.
         Set<String> requested = new Set<String>(objectTypes);
+        List<List<SObject>> indexed = indexedPhoneMatches(formattedPhone);
         Map<String, List<SearchResult>> matchesByType = new Map<String, List<SearchResult>>();
         if (requested.contains('Lead')) {
-            matchesByType.put('Lead', searchInObject('Lead', formattedPhone));
+            matchesByType.put('Lead', searchInObject('Lead', formattedPhone, indexed));
         }
         if (requested.contains('Account')) {
-            matchesByType.put('Account', searchInObject('Account', formattedPhone));
+            matchesByType.put('Account', searchInObject('Account', formattedPhone, indexed));
         }
         if (requested.contains('Opportunity')) {
-            matchesByType.put('Opportunity', searchInObject('Opportunity', formattedPhone));
+            matchesByType.put('Opportunity', searchInObject('Opportunity', formattedPhone, indexed));
         }
 
         for (String objType : objectTypes) {
@@ -37,7 +38,32 @@ public with sharing class PhoneNumberSearchController {
         return results;
     }
 
-    private static List<SearchResult> searchInObject(String objectType, String phoneNumber) {
+    private static List<List<SObject>> indexedPhoneMatches(String phoneNumber) {
+        if (String.isBlank(phoneNumber)) {
+            return new List<List<SObject>>();
+        }
+        try {
+            return [
+                FIND :phoneNumber IN PHONE FIELDS
+                RETURNING
+                    Lead(Id, Name, Phone, MobilePhone LIMIT 25),
+                    Account(Id, Name, Phone LIMIT 25),
+                    Opportunity(Id, Name, Account.Phone LIMIT 25)
+                WITH USER_MODE
+            ];
+        } catch (Exception e) {
+            return new List<List<SObject>>();
+        }
+    }
+
+    private static List<SObject> indexedRows(List<List<SObject>> indexed, Integer index) {
+        if (indexed == null || indexed.size() <= index || indexed[index] == null) {
+            return new List<SObject>();
+        }
+        return indexed[index];
+    }
+
+    private static List<SearchResult> searchInObject(String objectType, String phoneNumber, List<List<SObject>> indexed) {
         List<SearchResult> results = new List<SearchResult>();
         
         switch on objectType {
@@ -52,17 +78,8 @@ public with sharing class PhoneNumberSearchController {
                     !Schema.sObjectType.Lead.fields.CreatedDate.isAccessible()) {
                     return results;
                 }
-                List<Lead> leads = [
-                    SELECT Id, Name, Phone, MobilePhone, CreatedDate 
-                    FROM Lead
-                    WHERE Phone != null
-                    OR MobilePhone != null
-                    WITH USER_MODE
-                    ORDER BY CreatedDate DESC
-                    LIMIT 2000
-                ];
-
-                for(Lead lead : leads) {
+                for (SObject row : indexedRows(indexed, 0)) {
+                    Lead lead = (Lead) row;
                     String phone = formatPhoneNumber(lead.Phone);
                     String mobile = formatPhoneNumber(lead.MobilePhone);
                     if (phone == phoneNumber || mobile == phoneNumber) {
@@ -80,16 +97,8 @@ public with sharing class PhoneNumberSearchController {
                     !Schema.sObjectType.Account.fields.CreatedDate.isAccessible()) {
                     return results;
                 }
-                List<Account> accounts = [
-                    SELECT Id, Name, Phone, CreatedDate 
-                    FROM Account
-                    WHERE Phone != null
-                    WITH USER_MODE
-                    ORDER BY CreatedDate DESC
-                    LIMIT 2000
-                ];
-
-                for(Account acc : accounts) {
+                for (SObject row : indexedRows(indexed, 1)) {
+                    Account acc = (Account) row;
                     if (formatPhoneNumber(acc.Phone) == phoneNumber) {
                         results.add(new SearchResult(acc.Id, acc.Name, 'Account'));
                     }
@@ -105,16 +114,8 @@ public with sharing class PhoneNumberSearchController {
                     !Schema.sObjectType.Account.fields.Phone.isAccessible()) {
                     return results;
                 }
-                List<Opportunity> opportunities = [
-                    SELECT Id, Name, Account.Phone, CreatedDate
-                    FROM Opportunity
-                    WHERE Account.Phone != null
-                    WITH USER_MODE
-                    ORDER BY CreatedDate DESC
-                    LIMIT 2000
-                ];
-
-                for(Opportunity opp : opportunities) {
+                for (SObject row : indexedRows(indexed, 2)) {
+                    Opportunity opp = (Opportunity) row;
                     if (formatPhoneNumber(opp.Account.Phone) == phoneNumber) {
                         results.add(new SearchResult(opp.Id, opp.Name, 'Opportunity'));
                     }
@@ -133,6 +134,13 @@ public with sharing class PhoneNumberSearchController {
         return phoneNumber.replaceAll('[^0-9]', '');
     }
     
+    public static String transferLegReference(String callReference, String agentId) {
+        if (String.isBlank(callReference) || String.isBlank(agentId)) {
+            return callReference;
+        }
+        return callReference + '-' + agentId;
+    }
+
     public class SearchResult {
         @AuraEnabled public String Id;
         @AuraEnabled public String Name;

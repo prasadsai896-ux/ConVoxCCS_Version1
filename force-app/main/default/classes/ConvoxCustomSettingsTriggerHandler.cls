@@ -31,7 +31,7 @@ public with sharing class ConvoxCustomSettingsTriggerHandler {
                 throw new AuraHandledException('No permission to access ConVox_URL__c field');
             }
             List<ConvoxCustomConfig__c> settingsRecords = [
-                SELECT Salesforce_Platform_Event_reciever_User__c, ConVox_URL__c, ConvoxCCS_Access_token__c, Session_Cookie__c
+                SELECT Salesforce_Platform_Event_reciever_User__c, ConVox_URL__c
                 FROM ConvoxCustomConfig__c
                 WHERE Id IN :settingsIds
                 WITH USER_MODE
@@ -70,8 +70,8 @@ public with sharing class ConvoxCustomSettingsTriggerHandler {
             for (ConvoxCustomConfig__c settingsRecord : settingsRecords) {
                 ConvoxSettingsUtil.rememberIntegrationConfig(
                     settingsRecord.ConVox_URL__c,
-                    settingsRecord.ConvoxCCS_Access_token__c,
-                    settingsRecord.Session_Cookie__c
+                    null,
+                    null
                 );
             }
         } catch (Exception e) {

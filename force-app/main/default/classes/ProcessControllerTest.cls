@@ -5,14 +5,13 @@ private class ProcessControllerTest {
         // Create test config
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
-            ConVox_URL__c = 'https://test.convox.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
+            ConVox_URL__c = 'https://test.convox.com'
         );
         insert settings;
         ConvoxSettingsUtil.rememberOrgDefaultsForTests(
             settings.ConVox_URL__c,
-            settings.ConvoxCCS_Access_token__c,
-            settings.Session_Cookie__c
+            'Test Access Token',
+            null
         );
         
         // Create 

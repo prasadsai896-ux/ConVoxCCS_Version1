@@ -19,6 +19,7 @@ public with sharing class ConvoxSettingsUtil {
     @TestVisible private static Boolean testForceBaseUrlException = false;
     @TestVisible private static Boolean testForceAccessTokenException = false;
     @TestVisible private static Boolean testForceSessionCookieException = false;
+    @TestVisible private static String testAccessToken;
 
     public static String getBaseUrl() {
         if (baseUrl == null) {
@@ -62,30 +63,33 @@ public with sharing class ConvoxSettingsUtil {
     }
 
     public static String getAccessToken() {
+        if (Test.isRunningTest() && String.isNotBlank(testAccessToken)) {
+            return testAccessToken;
+        }
         if (accessToken == null) {
             try {
                 if (testForceAccessTokenException) {
-                    throw new AuraHandledException('Forced access token exception');
+                    throw new AuraHandledException('Forced settings exception');
                 }
                 if (Test.isRunningTest() && testSimulateNoConfigAccess) {
                     throw new AuraHandledException('No permission to access ConvoxCustomConfig__c records');
                 }
                 if (Test.isRunningTest() && testSimulateNoTokenFieldAccess) {
-                    throw new AuraHandledException('No permission to access ConvoxCCS_Access_token__c field');
+                    throw new AuraHandledException('No permission to read the integration setting');
                 }
-                ConvoxCustomConfig__c cfg = latestConfig();
-                if (cfg != null && cfg.ConvoxCCS_Access_token__c != null) {
-                    accessToken = cfg.ConvoxCCS_Access_token__c;
+                Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
+                if (setting != null && String.isNotBlank(setting.Access_Token__c)) {
+                    accessToken = revealStoredSecret(setting.Access_Token__c);
                 }
             } catch (ConvoxSettingsException e) {
                 throw e;
             } catch (Exception e) {
                 if (!(Test.isRunningTest() && (testForceAccessTokenException || testSimulateNoConfigAccess || testSimulateNoTokenFieldAccess))) {
-                    throw new ConvoxSettingsException('Access Token is not configured. Please set it in Convox Settings.');
+                    throw new ConvoxSettingsException('Integration settings are incomplete. Open Convox Settings and save them again.');
                 }
             }
             if (accessToken == null) {
-                throw new ConvoxSettingsException('Access Token is not configured. Please set it in Convox Settings.');
+                throw new ConvoxSettingsException('Integration settings are incomplete. Open Convox Settings and save them again.');
             }
         }
         return accessToken;
@@ -98,14 +102,14 @@ public with sharing class ConvoxSettingsUtil {
     public static String getSessionCookie() {
         try {
             if (testForceSessionCookieException) {
-                throw new AuraHandledException('Forced session cookie exception');
+                throw new AuraHandledException('Forced settings exception');
             }
             if (Test.isRunningTest() && (testSimulateNoConfigAccess || testSimulateNoCookieFieldAccess)) {
                 return '';
             }
-            ConvoxCustomConfig__c cfg = latestConfig();
-            if (cfg != null && String.isNotBlank(cfg.Session_Cookie__c)) {
-                return cfg.Session_Cookie__c;
+            Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
+            if (setting != null && String.isNotBlank(setting.Session_Cookie__c)) {
+                return revealStoredSecret(setting.Session_Cookie__c);
             }
         } catch (Exception e) {
             return '';
@@ -159,11 +163,51 @@ public with sharing class ConvoxSettingsUtil {
         if (cookie != null) {
             setting.Session_Cookie__c = cookie.length() > 255 ? cookie.substring(0, 255) : cookie;
         }
-        Database.upsert(setting, AccessLevel.USER_MODE);
+        Database.upsert(setting, AccessLevel.SYSTEM_MODE);
         configLoaded = false;
         cachedConfig = null;
         baseUrl = null;
         accessToken = null;
+    }
+
+    public static void storeProtectedCalloutSecret(String url, String plainSecret, String plainCookie) {
+        String cipher = cipherForStorage(plainSecret);
+        String cookieCipher = cipherForStorage(plainCookie);
+        if (cipher == null && cookieCipher == null && String.isBlank(url)) {
+            return;
+        }
+        Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
+        if (setting == null) {
+            setting = new Convox_Encryption_Key__c();
+        }
+        if (String.isNotBlank(url)) {
+            String trimmed = url.trim();
+            setting.Integration_Url__c = trimmed.length() > 255 ? trimmed.substring(0, 255) : trimmed;
+        }
+        if (cipher != null) {
+            setting.Access_Token__c = cipher;
+        }
+        if (cookieCipher != null) {
+            setting.Session_Cookie__c = cookieCipher;
+        }
+        Database.upsert(setting, AccessLevel.SYSTEM_MODE);
+        configLoaded = false;
+        cachedConfig = null;
+        baseUrl = null;
+        accessToken = null;
+    }
+
+    private static String cipherForStorage(String value) {
+        if (!isStorableSecret(value)) {
+            return null;
+        }
+        String cipher = (value.startsWith('v2:') || value.startsWith('v3:'))
+            ? value
+            : PasswordEncryptionUtil.encryptPassword(value);
+        if (cipher.length() > 255) {
+            throw new ConvoxSettingsException('The saved value is too long for protected storage.');
+        }
+        return cipher;
     }
 
     public static void rememberIntegrationConfig(String url, String token, String cookie) {
@@ -203,6 +247,16 @@ public with sharing class ConvoxSettingsUtil {
         accessToken = null;
     }
 
+    private static String revealStoredSecret(String stored) {
+        if (String.isBlank(stored)) {
+            return stored;
+        }
+        if (stored.startsWith('v2:') || stored.startsWith('v3:')) {
+            return PasswordEncryptionUtil.decryptPassword(stored);
+        }
+        return stored;
+    }
+
     private static Boolean isStorableSecret(String value) {
         return String.isNotBlank(value) && value.replace('*', '').length() > 0;
     }
@@ -213,11 +267,9 @@ public with sharing class ConvoxSettingsUtil {
         }
         ConvoxCustomConfig__c loaded;
         if (Schema.sObjectType.ConvoxCustomConfig__c.isAccessible()
-            && Schema.sObjectType.ConvoxCustomConfig__c.fields.ConVox_URL__c.isAccessible()
-            && Schema.sObjectType.ConvoxCustomConfig__c.fields.ConvoxCCS_Access_token__c.isAccessible()
-            && Schema.sObjectType.ConvoxCustomConfig__c.fields.Session_Cookie__c.isAccessible()) {
+            && Schema.sObjectType.ConvoxCustomConfig__c.fields.ConVox_URL__c.isAccessible()) {
             List<ConvoxCustomConfig__c> rows = [
-                SELECT ConVox_URL__c, ConvoxCCS_Access_token__c, Session_Cookie__c
+                SELECT ConVox_URL__c
                 FROM ConvoxCustomConfig__c
                 WITH USER_MODE
                 ORDER BY LastModifiedDate DESC
@@ -225,8 +277,11 @@ public with sharing class ConvoxSettingsUtil {
             ];
             loaded = rows.isEmpty() ? null : rows[0];
         }
-        if (loaded == null) {
-            loaded = configFromProtectedSetting();
+        if (loaded == null || String.isBlank(loaded.ConVox_URL__c)) {
+            ConvoxCustomConfig__c hidden = configFromProtectedSetting();
+            if (hidden != null) {
+                loaded = hidden;
+            }
         }
         if (bulkCallout) {
             cachedConfig = loaded;
@@ -242,8 +297,6 @@ public with sharing class ConvoxSettingsUtil {
         }
         ConvoxCustomConfig__c cfg = new ConvoxCustomConfig__c();
         cfg.ConVox_URL__c = setting.Integration_Url__c;
-        cfg.ConvoxCCS_Access_token__c = setting.Access_Token__c;
-        cfg.Session_Cookie__c = setting.Session_Cookie__c;
         return cfg;
     }
 

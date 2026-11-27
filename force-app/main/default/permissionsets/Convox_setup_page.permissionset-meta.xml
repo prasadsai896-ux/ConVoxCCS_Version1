@@ -32,14 +32,33 @@
         <object>Convox_User__c</object>
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
+    <objectPermissions>
+        <allowCreate>false</allowCreate>
+        <allowDelete>false</allowDelete>
+        <allowEdit>false</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
+        <object>convox_user_session__c</object>
+        <viewAllRecords>false</viewAllRecords>
+    </objectPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>Convox_User__c.salesforce_user__c</field>
+        <field>Convox_User__c.Agent_Credential__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>Convox_User__c.convox_access_token__c</field>
+        <field>Convox_User__c.Convox_Password__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>convox_user_session__c.Call_Credential__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Convox_User__c.salesforce_user__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
@@ -65,16 +84,6 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>ConvoxCustomConfig__c.Salesforce_Platform_Event_reciever_User__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>true</editable>
-        <field>ConvoxCustomConfig__c.ConvoxCCS_Access_token__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>true</editable>
-        <field>ConvoxCustomConfig__c.Session_Cookie__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <tabSettings>

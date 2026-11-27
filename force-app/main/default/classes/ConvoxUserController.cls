@@ -138,8 +138,11 @@ public with sharing class ConvoxUserController {
             if (userId == null) {
                 throw new AuraHandledException('User ID cannot be null');
             }
-            Map<Id, String> tokens = callAddUserCore(new List<Id>{ userId });
-            return tokens == null ? null : tokens.get(userId);
+            callAddUserCore(new List<Id>{ userId });
+            if (!isProvisioned(userId)) {
+                throw new AuraHandledException('Unable to create Convox user. Contact your administrator.');
+            }
+            return null;
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
@@ -149,21 +152,40 @@ public with sharing class ConvoxUserController {
 
     @AuraEnabled
     public static void handleUserModification(Id userId, String oldUserId) {
+        if (userId == null) {
+            throw new AuraHandledException('User ID cannot be null');
+        }
+        if (oldUserId == null) {
+            throw new AuraHandledException('Old User ID cannot be null');
+        }
         try {
-            if (userId == null) {
-                throw new AuraHandledException('User ID cannot be null');
-            }
-            if (oldUserId == null) {
-                throw new AuraHandledException('Old User ID cannot be null');
+            if (!isProvisioned(userId)) {
+                callAddUserCore(new List<Id>{ userId });
+                if (!isProvisioned(userId)) {
+                    throw new AuraHandledException('Unable to create Convox user. Contact your administrator.');
+                }
+                return;
             }
             Map<String, Object> modifyData = new Map<String, Object>{
                 'recordId' => userId,
                 'oldUserId' => oldUserId
             };
             callModifyUserAsync(new List<String>{ JSON.serialize(modifyData) });
+        } catch (AuraHandledException ahe) {
+            throw ahe;
         } catch (Exception e) {
             throw new AuraHandledException('Unable to update Convox user. Contact your administrator.');
         }
+    }
+
+    private static Boolean isProvisioned(Id userId) {
+        List<Convox_User__c> rows = [
+            SELECT Agent_Credential__c
+            FROM Convox_User__c
+            WHERE Id = :userId
+            LIMIT 1
+        ];
+        return !rows.isEmpty() && String.isNotBlank(rows[0].Agent_Credential__c);
     }
 
     @future(callout=true)
@@ -260,7 +282,7 @@ public with sharing class ConvoxUserController {
 
         // Ensure update permissions on token field before any updates
         if (isTestMode('ADD_TOKEN_UPDATE_DENIED')) {
-            throw new AuraHandledException('No permission to update Convox User access token.');
+            throw new AuraHandledException('Unable to create Convox user. Contact your administrator.');
         }
 
         for (Id recordId : recordIds) {
@@ -302,9 +324,11 @@ public with sharing class ConvoxUserController {
                 if (accessToken != null &&
                     !isTestMode('ADD_FORCE_CONTINUE_LINE') &&
                     !isTestMode('ADD_TOKEN_FIELD_UPDATE_DENIED') &&
-                    !isTestMode('ADD_TOKEN_FIELD_UPDATE_DENIED_BY_FLS') &&
-                    Schema.sObjectType.Convox_User__c.fields.convox_access_token__c.isUpdateable()) {
-                    tokensByUser.put(user.Id, accessToken);
+                    !isTestMode('ADD_TOKEN_FIELD_UPDATE_DENIED_BY_FLS')) {
+                    update new Convox_User__c(
+                        Id = user.Id,
+                        Agent_Credential__c = PasswordEncryptionUtil.encryptPassword(accessToken)
+                    );
                 }
             }
         }
@@ -500,16 +524,10 @@ public with sharing class ConvoxUserController {
                 // Parse the response as a Map
                 Map<String, Object> apiResponse = (Map<String, Object>)JSON.deserializeUntyped(response.getBody());
                 String status = (String)apiResponse.get('STATUS');
-                Integer key = (Integer)apiResponse.get('KEY');
-                
-                // Check if this response corresponds to our user
+                Object keyValue = apiResponse.get('KEY');
+                Integer key = keyValue == null ? null : Integer.valueOf(String.valueOf(keyValue));
                 if (status == 'AU000' && key == 0) {
-                    String accessToken = (String)apiResponse.get('access_token');
-                    return accessToken;
-                }
-                else{
-                  
-                    return (String)apiResponse.get('MESSAGE');
+                    return (String)apiResponse.get('access_token');
                 }
             }
         } catch (Exception e) {

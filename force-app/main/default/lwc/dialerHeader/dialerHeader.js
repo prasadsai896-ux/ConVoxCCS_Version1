@@ -11,7 +11,7 @@ import waitingCallIcon from '@salesforce/resourceUrl/phone_waiting_img';
 import profile_img from '@salesforce/resourceUrl/user_icon';
 import getSessionData from '@salesforce/apex/FetchProcessDetails.getSessionData';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import { parseApiResponse, applyLogoutSessionWrites, patchSession } from 'c/convoxNs';
+import { parseApiResponse, patchSession } from 'c/convoxNs';
 
 const noopLogger = () => {};
 export default class dialerHeader extends LightningElement {
@@ -288,14 +288,11 @@ export default class dialerHeader extends LightningElement {
         }
         try {
             const result = await readyAgent({ userId: sessionStorage.getItem('userId') });
-            let parsedResult;
-            try {
-                parsedResult = result && String(result).trim().startsWith('{') ? JSON.parse(result) : null;
-            } catch (parseErr) {
-                parsedResult = null;
-            }
+            const parsedResult = parseApiResponse(result);
             if (parsedResult && parsedResult.STATUS === 'RA000') {
-                await patchSession(parsedResult.sfdcSessionId, { Agent_Status__c: 'IDLE' });
+                if (parsedResult.sfdcSessionId) {
+                    await patchSession(parsedResult.sfdcSessionId, { Agent_Status__c: 'IDLE' });
+                }
                 this.agentStatus = 'IDLE';
                 sessionStorage.setItem('agentStatus', 'IDLE');
                 this.isOnBreak = false;
@@ -306,7 +303,10 @@ export default class dialerHeader extends LightningElement {
                     detail: { status: 'IDLE' }
                 }));
             } else {
-                const message = (parsedResult && (parsedResult.MESSAGE || parsedResult.message)) || result || 'Ready request failed';
+                let message = (parsedResult && (parsedResult.MESSAGE || parsedResult.message)) || result || 'Ready request failed';
+                if (parsedResult && parsedResult.ERRORS && typeof parsedResult.ERRORS === 'object') {
+                    message += ' ' + Object.values(parsedResult.ERRORS).join(' ');
+                }
                 this.dispatchEvent(new ShowToastEvent({
                     title: 'Ready failed',
                     message: String(message).substring(0, 250),
@@ -314,9 +314,12 @@ export default class dialerHeader extends LightningElement {
                 }));
             }
         } catch (err) {
+            const detail = err && err.body && err.body.message
+                ? err.body.message
+                : (err && err.message ? err.message : 'Could not set agent to Ready');
             this.dispatchEvent(new ShowToastEvent({
                 title: 'Ready failed',
-                message: 'Could not set agent to Ready',
+                message: String(detail).substring(0, 250),
                 variant: 'error'
             }));
         }
@@ -331,7 +334,6 @@ export default class dialerHeader extends LightningElement {
             const response = await logoutUser({ userId: sessionStorage.getItem('userId') });
             const parsedResult = parseApiResponse(response);
             if (parsedResult && parsedResult.STATUS === 'LO000') {
-                await applyLogoutSessionWrites(parsedResult.sfdcLogoutWrites);
                 sessionStorage.removeItem('isLoggedIn');
                 sessionStorage.removeItem('process');
                 sessionStorage.removeItem('station');

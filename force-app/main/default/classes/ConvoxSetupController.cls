@@ -39,9 +39,6 @@ public with sharing class ConvoxSetupController {
             if (testSimulateFLSFailure || !hasFieldAccess(Schema.sObjectType.ConvoxCustomConfig__c.fields.Salesforce_Platform_Event_reciever_User__c, operation)) {
                 missingFields.add('Platform Event Receiver User');
             }
-            if (testSimulateFLSFailure || !hasFieldAccess(Schema.sObjectType.ConvoxCustomConfig__c.fields.ConvoxCCS_Access_token__c, operation)) {
-                missingFields.add('Access Token');
-            }
         }
         
         if (!missingFields.isEmpty()) {
@@ -307,7 +304,6 @@ public with sharing class ConvoxSetupController {
         }
         if (isTestReadFailureMode('GET_SETTINGS_FIELDS_REAL_FALSE') ||
             !Schema.sObjectType.ConvoxCustomConfig__c.fields.ConVox_URL__c.isAccessible() ||
-            !Schema.sObjectType.ConvoxCustomConfig__c.fields.ConvoxCCS_Access_token__c.isAccessible() ||
             !Schema.sObjectType.ConvoxCustomConfig__c.fields.Salesforce_Platform_Event_reciever_User__c.isAccessible() ||
             !Schema.sObjectType.ConvoxCustomConfig__c.fields.LastModifiedDate.isAccessible() ||
             !Schema.sObjectType.ConvoxCustomConfig__c.fields.LastModifiedById.isAccessible() ||
@@ -334,7 +330,6 @@ public with sharing class ConvoxSetupController {
         }
         if (isTestReadFailureMode('GET_SETTINGS_RECORD_FIELDS_REAL_FALSE') ||
             !Schema.sObjectType.ConvoxCustomConfig__c.fields.ConVox_URL__c.isAccessible() ||
-            !Schema.sObjectType.ConvoxCustomConfig__c.fields.ConvoxCCS_Access_token__c.isAccessible() ||
             !Schema.sObjectType.ConvoxCustomConfig__c.fields.Salesforce_Platform_Event_reciever_User__c.isAccessible()) {
             throw new AuraHandledException('Insufficient field-level security for Settings fields');
         }
@@ -345,8 +340,12 @@ public with sharing class ConvoxSetupController {
                 LIMIT 1];
     }
 
-    @AuraEnabled
     public static Id saveSettingsRecord(ConvoxCustomConfig__c settings) {
+        return saveSettingsRecord(settings, null);
+    }
+
+    @AuraEnabled
+    public static Id saveSettingsRecord(ConvoxCustomConfig__c settings, String integrationSecret) {
         try {
             if (settings == null) {
                 throw setupException('Settings record is required.');
@@ -380,10 +379,7 @@ public with sharing class ConvoxSetupController {
             if (incomingReceiver == null) {
                 incomingReceiver = asString(safeGet(settings, 'Salesforce_Platform_Event_reciever_User__c'));
             }
-            String incomingToken = asString(readIncomingField(incoming, 'ConvoxCCS_Access_token__c'));
-            if (incomingToken == null) {
-                incomingToken = asString(safeGet(settings, 'ConvoxCCS_Access_token__c'));
-            }
+            String incomingToken = integrationSecret;
 
             if (toSave.Id == null) {
                 List<ConvoxCustomConfig__c> existingRecords = [
@@ -399,28 +395,16 @@ public with sharing class ConvoxSetupController {
             } else if (String.isNotBlank(incomingName)) {
                 toSave.Name = incomingName;
             }
-            if (String.isBlank(incomingToken)) {
-                if (toSave.Id == null) {
-                    throw setupException('Access Token is required.');
-                }
-                List<ConvoxCustomConfig__c> currentTokens = [
-                    SELECT ConvoxCCS_Access_token__c
-                    FROM ConvoxCustomConfig__c
-                    WHERE Id = :toSave.Id
-                    WITH USER_MODE
-                    LIMIT 1
-                ];
-                incomingToken = currentTokens.isEmpty() ? null : currentTokens[0].ConvoxCCS_Access_token__c;
-            }
-            if (String.isNotBlank(incomingToken) && incomingToken.length() > 175) {
-                throw setupException('Access Token is too long. Encrypted token fields allow a maximum of 175 characters.');
+            if (String.isBlank(incomingToken) && toSave.Id == null) {
+                throw setupException('A setup secret is required.');
             }
             toSave.ConVox_URL__c = incomingUrl;
             toSave.Salesforce_Platform_Event_reciever_User__c = incomingReceiver;
-            toSave.ConvoxCCS_Access_token__c = incomingToken;
 
             checkSettingsFLS(toSave.Id == null ? 'create' : 'update');
-            // Lightning UI API performs the write after this validation.
+            if (String.isNotBlank(incomingToken)) {
+                ConvoxSettingsUtil.storeProtectedCalloutSecret(incomingUrl, incomingToken, null);
+            }
             return toSave.Id;
         } catch (AuraHandledException ahe) {
             throw ahe;
@@ -607,12 +591,29 @@ public with sharing class ConvoxSetupController {
         return count > 0;
     }
 
-    @AuraEnabled
     public static String encryptPasswordForSave(String plainPassword) {
         if (String.isBlank(plainPassword)) {
             return null;
         }
         return PasswordEncryptionUtil.encryptPassword(plainPassword);
+    }
+
+    @AuraEnabled
+    public static void storeUserSecret(Id userId, String plainValue) {
+        if (userId == null || String.isBlank(plainValue)) {
+            return;
+        }
+        try {
+            Database.update(
+                new Convox_User__c(
+                    Id = userId,
+                    Convox_Password__c = PasswordEncryptionUtil.encryptPassword(plainValue)
+                ),
+                AccessLevel.SYSTEM_MODE
+            );
+        } catch (Exception e) {
+            throw new AuraHandledException('Unable to save the user. Contact your administrator.');
+        }
     }
 
     @AuraEnabled(cacheable=true)

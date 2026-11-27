@@ -5,14 +5,13 @@ private class CallControlHandlerTest {
         // Create test config
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
-            ConVox_URL__c = 'https://test.convox.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
+            ConVox_URL__c = 'https://test.convox.com'
         );
         insert settings;
         ConvoxSettingsUtil.rememberOrgDefaultsForTests(
             settings.ConVox_URL__c,
-            settings.ConvoxCCS_Access_token__c,
-            settings.Session_Cookie__c
+            'Test Access Token',
+            null
         );
         
         // Create test process
@@ -58,7 +57,7 @@ Convox_User__c convoxUser = new Convox_User__c(
         // Create test session
         Convox_User_Session__c session = new Convox_User_Session__c(
             Convox_User_name__c = convoxUser.Id,
-            JWT_accesstoken__c = 'test-token',
+            Call_Credential__c = PasswordEncryptionUtil.encryptPassword('test-token'),
             Is_logged_in__c = true,
             login_time__c = System.now()
         );
@@ -107,7 +106,7 @@ Convox_User__c convoxUser = new Convox_User__c(
         delete [SELECT Id FROM Convox_User_Session__c WHERE Convox_User_name__c = :convoxUser.Id];
         insert new Convox_User_Session__c(
             Convox_User_name__c = convoxUser.Id,
-            JWT_accesstoken__c = 'bind-token-' + System.currentTimeMillis(),
+            Call_Credential__c = PasswordEncryptionUtil.encryptPassword('bind-token'),
             Is_logged_in__c = true,
             login_time__c = System.now()
         );
@@ -741,7 +740,7 @@ Convox_User__c convoxUser = new Convox_User__c(
             delete [SELECT Id FROM Convox_User_Session__c WHERE Convox_User_name__c = :convoxUser.Id];
             insert new Convox_User_Session__c(
                 Convox_User_name__c = convoxUser.Id,
-                JWT_accesstoken__c = 'status-happy-token',
+                Call_Credential__c = PasswordEncryptionUtil.encryptPassword('status-happy-token'),
                 Is_logged_in__c = true,
                 login_time__c = System.now()
             );

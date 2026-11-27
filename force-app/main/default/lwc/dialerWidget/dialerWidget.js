@@ -281,7 +281,11 @@ makeCall(event){
           this.callHitReferenceNo = parsedResult.convoxid;
           this.selectedSection = 'generalinfo';
       } else {
-          this.showToast('Call failed', parsedResult?.MESSAGE || parsedResult?.message || 'Could not place the call', 'error');
+          let message = parsedResult?.MESSAGE || parsedResult?.message || 'Could not place the call';
+          if (parsedResult?.ERRORS && typeof parsedResult.ERRORS === 'object') {
+              message += ' ' + Object.values(parsedResult.ERRORS).join(' ');
+          }
+          this.showToast('Call failed', String(message).substring(0, 250), 'error');
       }
   }).catch(error => {
       this.showToast('Call failed', error?.body?.message || 'Could not place the call', 'error');
@@ -292,24 +296,37 @@ makeCall(event){
 
 endCall(event){
     noopLogger('endCall');
-    
-    const followupHour = event.detail.callData.followupHour;
-    const selectedBreak=event.detail.callData.selectedBreak;
-    const followupDate = event.detail.callData.followupDate;
+    const callData = (event && event.detail && event.detail.callData) ? event.detail.callData : {};
+    const followupHour = callData.followupHour;
+    const selectedBreak = callData.selectedBreak || '';
     // Split the time into hours and minutes
     const [hours, minutes] = followupHour ? followupHour.split(':') : ['00', '00'];
+    const followupRequired = callData.followupRequired;
+    const setFollowUp = followupRequired === true
+        || followupRequired === 'true'
+        || followupRequired === 'Yes'
+        || followupRequired === 'Y';
+    const userId = sessionStorage.getItem('userId') || this.userId;
+    const processName = sessionStorage.getItem('process') || this.process;
+    const callReferenceId = callData.callHitReferenceNo || this.callHitReferenceNo || '';
+    const mobileNumber = callData.customerNumber || this.activeCallNumber || '';
+
+    if (!userId) {
+        this.showToast('End call failed', 'Agent session is missing. Log in again.', 'error');
+        return;
+    }
   
     endCall({
         req: {
-            userId: this.userId,
-            processName: this.process,
-            callReferenceId: event.detail.callData.callHitReferenceNo,
-            disposition: event.detail.callData.disposition,
-            setFollowUp: event.detail.callData.followupRequired,
-            callbackDate: event.detail.callData.followupDate,
+            userId,
+            processName,
+            callReferenceId,
+            disposition: callData.disposition || 'AUTOWRAPUP',
+            setFollowUp,
+            callbackDate: callData.followupDate || '',
             callbackHrs: hours,
             callbackMins: minutes,
-            mobileNumber: event.detail.callData.customerNumber
+            mobileNumber
         }
     }).then(result => {
       const parsedResult = parseApiResponse(result);
@@ -340,12 +357,12 @@ endCall(event){
               Status: 'Completed',
               Activitydate:formattedDate,
               Priority: 'Normal',
-              Description: event.detail.callData.comment,
+              Description: callData.comment,
               // CallObject: '2025-05-28 12:22:22',
-              Phone: event.detail.callData.customerNumber,
+              Phone: mobileNumber,
               WhoId: sfObjectId,
               // OwnerId: this.userId,
-              CallDisposition: event.detail.callData.disposition,
+              CallDisposition: callData.disposition,
           };
           sessionStorage.setItem('sfObjectId','');
 
@@ -377,7 +394,11 @@ endCall(event){
 
             
         }else{
-            this.showToast('End call failed', parsedResult?.MESSAGE || parsedResult?.message || 'Could not end the call', 'error');
+            let message = parsedResult?.MESSAGE || parsedResult?.message || 'Could not end the call';
+            if (parsedResult?.ERRORS && typeof parsedResult.ERRORS === 'object') {
+                message += ' ' + Object.values(parsedResult.ERRORS).join(' ');
+            }
+            this.showToast('End call failed', String(message).substring(0, 250), 'error');
         }
     }).catch(error => {
         this.showToast('End call failed', error?.body?.message || 'Could not end the call', 'error');

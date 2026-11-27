@@ -6,14 +6,13 @@ private class loginControllerTest {
 
          ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
-            ConVox_URL__c = 'https://test.convox.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
+            ConVox_URL__c = 'https://test.convox.com'
         );
         insert settings;
         ConvoxSettingsUtil.rememberOrgDefaultsForTests(
             settings.ConVox_URL__c,
-            settings.ConvoxCCS_Access_token__c,
-            settings.Session_Cookie__c
+            'Test Access Token',
+            null
         );
         // Create test user
         Profile p = [SELECT Id FROM Profile WHERE Name='Standard User'];
@@ -48,7 +47,6 @@ private class loginControllerTest {
             Agent_Station__c = '1001',
             Enable_WebRTC_Phone__c = true,
             single_sign_on__c = false,
-            Convox_Access_Token__c = 'test-token',
             Salesforce_User__c = currentUser.Id
         );
         insert testConvoxUser;
@@ -61,7 +59,6 @@ private class loginControllerTest {
             Agent_Station__c = '1002',
             Enable_WebRTC_Phone__c = true,
             single_sign_on__c = true,
-            Convox_Access_Token__c = 'test-token-sso',
             Salesforce_User__c = currentUser.Id
         );
         insert testConvoxUserSSO;
@@ -155,7 +152,6 @@ private class loginControllerTest {
                 Agent_Station__c = '2001',
                 Enable_WebRTC_Phone__c = true,
                 single_sign_on__c = false,
-                Convox_Access_Token__c = 'mapped-token',
                 Salesforce_User__c = testUser.Id
             );
             insert mappedUser;
@@ -260,7 +256,6 @@ private class loginControllerTest {
                 Convox_User_name__c = user.Id,
                 Name = 'Session_' + System.currentTimeMillis(),
                 Is_logged_in__c = true,
-                JWT_accesstoken__c = 'old-token',
                 login_time__c = System.now()
             );
             insert session;
@@ -273,7 +268,16 @@ private class loginControllerTest {
             Assert.areNotEqual(null, response, 'Login response should not be null');
             Assert.isTrue(!response.startsWith('Error:'), 'Login should not return an error: ' + response);
 
-            Assert.isTrue(response.contains('sfdcSessionWrites'), 'Login should return session write payload for LWC: ' + response);
+            Assert.isTrue(!response.contains('sfdcSessionWrites'), 'Login must not return the session credential: ' + response);
+            Assert.isTrue(!response.contains('auth_token'), 'Login must not return the call credential: ' + response);
+            List<Convox_User_Session__c> createdSessions = [
+                SELECT Call_Credential__c
+                FROM Convox_User_Session__c
+                WHERE Convox_User_name__c = :user.Id
+                AND Is_logged_in__c = true
+            ];
+            Assert.areEqual(1, createdSessions.size(), 'Apex should store the new session');
+            Assert.isTrue(createdSessions[0].Call_Credential__c.startsWith('v3:'), 'Stored call credential should be encrypted');
             Test.stopTest();
         }
     }
@@ -335,7 +339,6 @@ private class loginControllerTest {
                 Convox_User_name__c = user.Id,
                 Name = 'Session_' + System.currentTimeMillis(),
                 Is_logged_in__c = true,
-                JWT_accesstoken__c = 'token',
                 login_time__c = System.now()
             );
             insert session;
@@ -347,8 +350,9 @@ private class loginControllerTest {
             String response = loginController.logoutUser(user.Convox_User_Id__c);
             Assert.areNotEqual(null, response, 'Logout response should not be null');
 
-            Assert.isTrue(response.contains('sfdcLogoutWrites') || response.startsWith('Error:') || response.contains('LO000'),
-                'Logout should return session write payload or API body: ' + response);
+            Assert.isTrue(!response.startsWith('Error:'), 'Logout should succeed: ' + response);
+            Assert.isTrue(!response.contains('sfdcLogoutWrites'), 'Logout must not return session writes: ' + response);
+            Assert.isTrue(!response.contains('auth_token'), 'Logout must not return a call credential: ' + response);
 
             Test.stopTest();
         }
@@ -402,7 +406,6 @@ private class loginControllerTest {
                 Agent_Station__c = '1002',
                 Enable_WebRTC_Phone__c = true,
                 single_sign_on__c = true,
-                Convox_Access_Token__c = 'test-token-sso',
                 Salesforce_User__c = testUser.Id
             );
             insert testConvoxUserSSO;
@@ -462,7 +465,6 @@ private class loginControllerTest {
                 Agent_Station__c = '1003',
                 Enable_WebRTC_Phone__c = true,
                 single_sign_on__c = false,
-                Convox_Access_Token__c = 'test-token-nosso',
                 Salesforce_User__c = testUser.Id
             );
             insert testConvoxUserNoSSO;
@@ -513,7 +515,6 @@ private class loginControllerTest {
                 Convox_User_name__c = user.Id,
                 Name = 'Session_' + System.currentTimeMillis(),
                 Is_logged_in__c = true,
-                JWT_accesstoken__c = 'token',
                 login_time__c = System.now()
             );
             insert session;
@@ -573,7 +574,6 @@ private class loginControllerTest {
                 Agent_Station__c = '1011',
                 Enable_WebRTC_Phone__c = true,
                 single_sign_on__c = true,
-                Convox_Access_Token__c = 'encrypted-token',
                 Salesforce_User__c = testUser.Id
             );
             insert encryptedUser;
@@ -667,7 +667,6 @@ private class loginControllerTest {
                 Convox_User_name__c = user.Id,
                 Name = 'Session_Mode_' + System.currentTimeMillis(),
                 Is_logged_in__c = true,
-                JWT_accesstoken__c = 'token',
                 login_time__c = System.now()
             );
 
@@ -802,7 +801,6 @@ private class loginControllerTest {
                 Convox_User_name__c = user.Id,
                 Name = 'Session_Mode_Base_' + System.currentTimeMillis(),
                 Is_logged_in__c = true,
-                JWT_accesstoken__c = 'token',
                 login_time__c = System.now()
             );
             for (String mode : loginModes) {
@@ -824,7 +822,6 @@ private class loginControllerTest {
                 Convox_User_name__c = user.Id,
                 Name = 'Logout_Mode_Base_' + System.currentTimeMillis(),
                 Is_logged_in__c = true,
-                JWT_accesstoken__c = 'token',
                 login_time__c = System.now(),
                 Agent_Status__c = 'BREAK',
                 Agent_Status_Reason__c = 'TEST'
@@ -870,7 +867,6 @@ private class loginControllerTest {
                 Convox_User_name__c = user.Id,
                 Name = 'LogoutExtra_Base_' + System.currentTimeMillis(),
                 Is_logged_in__c = true,
-                JWT_accesstoken__c = 'token',
                 login_time__c = System.now(),
                 Agent_Status__c = 'BREAK',
                 Agent_Status_Reason__c = 'TEST'
@@ -895,7 +891,6 @@ private class loginControllerTest {
                 Convox_User_name__c = user.Id,
                 Name = 'Session_ExtraModes_' + System.currentTimeMillis(),
                 Is_logged_in__c = true,
-                JWT_accesstoken__c = 'token',
                 login_time__c = System.now()
             );
 
@@ -928,7 +923,6 @@ private class loginControllerTest {
                 Convox_User_name__c = user.Id,
                 Name = 'Session_' + System.currentTimeMillis(),
                 Is_logged_in__c = true,
-                JWT_accesstoken__c = 'token',
                 login_time__c = System.now(),
                 Agent_Status__c = 'IDLE'
             );
@@ -945,9 +939,8 @@ private class loginControllerTest {
     static void testLoginUserIncludesCookieHeaderWhenConfigured() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            ConvoxCustomConfig__c cfg = [SELECT Id, Session_Cookie__c FROM ConvoxCustomConfig__c LIMIT 1];
-            cfg.Session_Cookie__c = 'sid=test-cookie-login';
-            update cfg;
+            ConvoxCustomConfig__c cfg = [SELECT ConVox_URL__c FROM ConvoxCustomConfig__c LIMIT 1];
+            ConvoxSettingsUtil.rememberOrgDefaultsForTests(cfg.ConVox_URL__c, null, 'sid=test-cookie-login');
 
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new CookieAssertingLoginMock());
@@ -962,9 +955,8 @@ private class loginControllerTest {
     static void testLogoutUserIncludesCookieHeaderWhenConfigured() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            ConvoxCustomConfig__c cfg = [SELECT Id, Session_Cookie__c FROM ConvoxCustomConfig__c LIMIT 1];
-            cfg.Session_Cookie__c = 'sid=test-cookie-logout';
-            update cfg;
+            ConvoxCustomConfig__c cfg = [SELECT ConVox_URL__c FROM ConvoxCustomConfig__c LIMIT 1];
+            ConvoxSettingsUtil.rememberOrgDefaultsForTests(cfg.ConVox_URL__c, null, 'sid=test-cookie-logout');
 
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new CookieAssertingLogoutMock());
@@ -985,7 +977,6 @@ private class loginControllerTest {
                 Convox_User_name__c = user.Id,
                 Name = 'Session_Targeted_' + System.currentTimeMillis(),
                 Is_logged_in__c = true,
-                JWT_accesstoken__c = 'token',
                 login_time__c = System.now()
             );
 
@@ -1034,7 +1025,6 @@ private class loginControllerTest {
                 Convox_User_name__c = user.Id,
                 Name = 'Logout_Targeted_Base_' + System.currentTimeMillis(),
                 Is_logged_in__c = true,
-                JWT_accesstoken__c = 'token',
                 login_time__c = System.now(),
                 Agent_Status__c = 'BREAK',
                 Agent_Status_Reason__c = 'TEST'

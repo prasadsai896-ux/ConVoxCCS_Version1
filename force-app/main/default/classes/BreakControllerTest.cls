@@ -13,14 +13,13 @@ private class BreakControllerTest {
 
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
-            ConVox_URL__c = 'https://test.convox.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
+            ConVox_URL__c = 'https://test.convox.com'
         );
         insert settings;
         ConvoxSettingsUtil.rememberOrgDefaultsForTests(
             settings.ConVox_URL__c,
-            settings.ConvoxCCS_Access_token__c,
-            settings.Session_Cookie__c
+            'Test Access Token',
+            null
         );
         
         // Create test break
@@ -169,9 +168,8 @@ private class BreakControllerTest {
 
     @isTest
     static void testCookieHeaderAndHttpErrorPath() {
-        ConvoxCustomConfig__c cfg = [SELECT Id, Session_Cookie__c FROM ConvoxCustomConfig__c LIMIT 1];
-        cfg.Session_Cookie__c = 'SESSIONID=break-cookie';
-        update cfg;
+        ConvoxCustomConfig__c cfg = [SELECT ConVox_URL__c FROM ConvoxCustomConfig__c LIMIT 1];
+        ConvoxSettingsUtil.rememberOrgDefaultsForTests(cfg.ConVox_URL__c, null, 'SESSIONID=break-cookie');
         User standardUser = getStandardUser();
         System.runAs(standardUser) {
             Convox_Break__c breakRecord = [SELECT Id FROM Convox_Break__c LIMIT 1];

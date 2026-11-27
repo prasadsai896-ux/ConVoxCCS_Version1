@@ -25,6 +25,10 @@ public with sharing class ConvoxSchemaUtil {
         return null;
     }
 
+    public static Schema.SObjectField resolveField(Map<String, Schema.SObjectField> fieldMap, String apiName) {
+        return token(fieldMap, apiName);
+    }
+
     public static SObject copyIncoming(SObject incoming) {
         if (incoming == null) {
             return null;

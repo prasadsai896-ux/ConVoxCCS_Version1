@@ -42,6 +42,7 @@ public with sharing class loginController {
         String station,
         Convox_User__c userRecord,
         String processName,
+        String agentSecret,
         Integer webrtcEnabledParam
     ) {
         Map<String, Object> requestBody = new Map<String, Object>();
@@ -52,7 +53,7 @@ public with sharing class loginController {
         requestBody.put('process', processName);
         requestBody.put('station', station);
         requestBody.put('password', password);
-        requestBody.put('access_token', userRecord.Convox_Access_Token__c);
+        requestBody.put('access_token', agentSecret);
         requestBody.put('check_webrtc_phone', webrtcEnabledParam);
         requestBody.put('refno', String.valueOf(Crypto.getRandomLong()));
         return requestBody;
@@ -155,7 +156,7 @@ public with sharing class loginController {
             Convox_User_name__c = convoxUserId,
             Name = 'Session_' + System.currentTimeMillis(),
             Is_logged_in__c = true,
-            JWT_accesstoken__c = authToken,
+            Call_Credential__c = PasswordEncryptionUtil.encryptPassword(authToken),
             Agent_Status__c = 'BREAK',
             Agent_Status_Reason__c = 'FIRSTLOGIN',
             login_time__c = System.now()
@@ -185,9 +186,6 @@ public with sharing class loginController {
         if (!Schema.sObjectType.Convox_User_Session__c.fields.login_time__c.isCreateable()) {
             missingFields.add('login_time__c');
         }
-        if (!Schema.sObjectType.Convox_User_Session__c.fields.JWT_accesstoken__c.isCreateable()) {
-            missingFields.add('JWT_accesstoken__c');
-        }
         if (isTestFailureMode('LOGIN_SESSION_FIELD_CREATE_DENIED')) {
             missingFields.add('Name');
         }
@@ -200,20 +198,47 @@ public with sharing class loginController {
         }
     }
 
+    private static String clientSafeBody(String body) {
+        if (String.isBlank(body)) {
+            return body;
+        }
+        try {
+            Object parsed = JSON.deserializeUntyped(body);
+            if (parsed instanceof Map<String, Object>) {
+                Map<String, Object> payload = (Map<String, Object>) parsed;
+                payload.remove('auth_token');
+                payload.remove('access_token');
+                payload.remove('password');
+                payload.remove('token');
+                payload.remove('jwtToken');
+                payload.remove('sessionKey');
+                return JSON.serialize(payload);
+            }
+        } catch (Exception ignored) {
+            return body;
+        }
+        return body;
+    }
+
     private static String readOwnAccessToken(Id convoxUserId) {
-        if (convoxUserId == null
-            || !Schema.sObjectType.Convox_User__c.fields.Convox_Access_Token__c.isAccessible()) {
+        if (convoxUserId == null) {
             return null;
         }
         List<Convox_User__c> owned = [
-            SELECT Convox_Access_Token__c
+            SELECT Agent_Credential__c
             FROM Convox_User__c
             WHERE Id = :convoxUserId
             AND salesforce_user__c = :UserInfo.getUserId()
-            WITH USER_MODE
             LIMIT 1
         ];
-        return owned.isEmpty() ? null : owned[0].Convox_Access_Token__c;
+        if (owned.isEmpty() || String.isBlank(owned[0].Agent_Credential__c)) {
+            return null;
+        }
+        String stored = owned[0].Agent_Credential__c;
+        if (stored.startsWith('v2:') || stored.startsWith('v3:')) {
+            return PasswordEncryptionUtil.decryptPassword(stored);
+        }
+        return null;
     }
 
     private static String handleSuccessfulLogin(
@@ -237,34 +262,15 @@ public with sharing class loginController {
         }
         Convox_User_Session__c newSession = buildNewLoginSession(userRecord.Id, authToken);
         assertLoginSessionCreatable(newSession);
-        List<Map<String, Object>> archive = new List<Map<String, Object>>();
-        for (Convox_User_Session__c existingSession : existingSessions) {
-            archive.add(new Map<String, Object>{
-                'sessionId' => existingSession.Id,
-                'history' => new Map<String, Object>{
-                    'Name' => existingSession.Name,
-                    'Convox_User_name__c' => existingSession.Convox_User_name__c,
-                    'login_time__c' => existingSession.login_time__c,
-                    'logout_time__c' => System.now(),
-                    'Is_logged_in__c' => false
-                }
-            });
+        List<Convox_User_Session_History__c> historyRecords = buildSessionHistoryRecords(existingSessions);
+        if (!historyRecords.isEmpty()) {
+            insert historyRecords;
+            delete existingSessions;
         }
+        insert newSession;
         responseBody.remove('auth_token');
         responseBody.put('userId', userRecord.Convox_User_Id__c);
         responseBody.put('process', processName);
-        responseBody.put('sfdcSessionWrites', new Map<String, Object>{
-            'archive' => archive,
-            'newSession' => new Map<String, Object>{
-                'Convox_User_name__c' => newSession.Convox_User_name__c,
-                'Name' => newSession.Name,
-                'Is_logged_in__c' => newSession.Is_logged_in__c,
-                'JWT_accesstoken__c' => newSession.JWT_accesstoken__c,
-                'Agent_Status__c' => newSession.Agent_Status__c,
-                'Agent_Status_Reason__c' => newSession.Agent_Status_Reason__c,
-                'login_time__c' => newSession.login_time__c
-            }
-        });
         return JSON.serialize(responseBody);
     }
 
@@ -344,8 +350,6 @@ public with sharing class loginController {
                WITH USER_MODE
                LIMIT 1
             ];
-            userRecord.Convox_Access_Token__c = readOwnAccessToken(userRecord.Id);
-            
             if (isTestFailureMode('AUTO_LOGIN_USER_NOT_FOUND') || userRecord == null) {
                 throw new AuraHandledException('Convox User record not found');
             }
@@ -396,7 +400,7 @@ public with sharing class loginController {
                LIMIT 1
             ];
             if (visibleUsers.isEmpty()) {
-                throw new AuraHandledException('Invalid username or password');
+                throw new AuraHandledException('Sign-in failed.');
             }
             if (!Schema.sObjectType.Convox_User__c.isAccessible()
                 || !Schema.sObjectType.Convox_User__c.fields.Convox_Password__c.isAccessible()) {
@@ -410,7 +414,7 @@ public with sharing class loginController {
                LIMIT 1
             ];
             Convox_User__c userRecord = userList[0];
-            userRecord.Convox_Access_Token__c = readOwnAccessToken(userRecord.Id);
+            String agentSecret = readOwnAccessToken(userRecord.Id);
             if (isTestFailureMode('LOGIN_JUNCTION_FIELD_FAIL') ||
                 !Schema.sObjectType.junction_user_process__c.isAccessible() ||
                 !allFieldsAccessible(new List<Schema.DescribeFieldResult>{
@@ -438,20 +442,34 @@ public with sharing class loginController {
 
             Integer webrtcEnabledParam = resolveWebrtcEnabledParam(webrtcEnabled, userRecord);
             Map<String, Object> requestBody = buildLoginRequestBody(
-                username, password, station, userRecord, processName, webrtcEnabledParam
+                username, password, station, userRecord, processName, agentSecret, webrtcEnabledParam
             );
             Http http = new Http();
             HTTPResponse res = http.send(buildLoginHttpRequest(endpoint, JSON.serialize(requestBody)));
 
             if (res.getStatusCode() == 200) {
                 Map<String, Object> responseBody = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+                String status = (String) responseBody.get('STATUS');
                 String authToken = (String) responseBody.get('auth_token');
-                return handleSuccessfulLogin(responseBody, userRecord, processName, authToken);
+                if (status == 'LI000' || String.isNotBlank(authToken)) {
+                    return handleSuccessfulLogin(responseBody, userRecord, processName, authToken);
+                }
+                return clientSafeBody(res.getBody());
             }
 
-            return 'Error: Login failed. Contact your administrator.';
+            String failureBody = res.getBody();
+            if (String.isNotBlank(failureBody) && failureBody.trim().startsWith('{')) {
+                return clientSafeBody(failureBody);
+            }
+            return JSON.serialize(new Map<String, Object>{
+                'STATUS' => 'LI001',
+                'MESSAGE' => 'Login failed. Contact your administrator.'
+            });
         } catch (Exception e) {
-            return 'Error: Login failed. Contact your administrator.';
+            return JSON.serialize(new Map<String, Object>{
+                'STATUS' => 'LI001',
+                'MESSAGE' => 'Login failed. Contact your administrator.'
+            });
         }
     }
 
@@ -461,7 +479,7 @@ public with sharing class loginController {
             if (!ConvoxSchemaUtil.isOwnAgent(userId)) {
                 return 'Error: Logout failed. Contact your administrator.';
             }
-            // HTTP logout, then return session fields for Lightning UI API writes.
+            // HTTP logout. Session archive stays in Apex and is not returned to the page.
             String endpoint = ConvoxSettingsUtil.getNamedEndpoint('/ConVoxCCS/rest/sfdc/api/v1/users');
             
             Map<String, Object> requestBody = new Map<String, Object>{
@@ -565,27 +583,16 @@ public with sharing class loginController {
                     if (isTestFailureMode('LOGOUT_USER_SESSION_DELETE_DENIED') || !Schema.sObjectType.Convox_User_Session__c.isDeletable()) {
                         throw new AuraHandledException('No permission to delete Convox User Session records');
                     }
-                    Map<String, Object> logoutBody = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
-                    logoutBody.put('sfdcLogoutWrites', new Map<String, Object>{
-                        'sessionId' => activeSessions[0].Id,
-                        'history' => new Map<String, Object>{
-                            'Name' => historyRecord.Name,
-                            'Convox_User_name__c' => historyRecord.Convox_User_name__c,
-                            'login_time__c' => historyRecord.login_time__c,
-                            'logout_time__c' => historyRecord.logout_time__c,
-                            'Is_logged_in__c' => historyRecord.Is_logged_in__c,
-                            'Agent_Status__c' => historyRecord.Agent_Status__c,
-                            'Agent_Status_Reason__c' => historyRecord.Agent_Status_Reason__c
-                        }
-                    });
-                    return JSON.serialize(logoutBody);
+                    insert historyRecord;
+                    delete activeSessions[0];
+                    return clientSafeBody(res.getBody());
                 }
             }
             
             if (res.getStatusCode() != 200) {
                 return 'Error: Logout failed. Contact your administrator.';
             }
-            return res.getBody();
+            return clientSafeBody(res.getBody());
         } catch (Exception e) {
             return 'Error: Logout failed. Contact your administrator.';
         }

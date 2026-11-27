@@ -1,0 +1,184 @@
+<template>
+    <div class="shell">
+        <header class="hero">
+            <div class="brand-lockup">
+                <span class="brand-tile salesforce"><img src={salesforceLogoUrl} alt="Salesforce" /></span>
+                <span class="integration-link">↔</span>
+                <span class="brand-tile"><img src={logoUrl} alt="ConVox" /></span>
+            </div>
+            <div class="hero-copy">
+                <p class="kicker">SALESFORCE + CONVOX</p>
+                <h1>SFDC Setup Guide</h1>
+                <p>Set up the connection, agents, calling, and optional features in order.</p>
+            </div>
+            <span class="version">Check version in Installed Packages</span>
+        </header>
+
+        <div class="toolbar">
+            <button class={guideTabClass} onclick={showGuide}>Setup Guide</button>
+            <button class={diagnosticsTabClass} onclick={showDiagnostics}>Diagnostics &amp; Logs</button>
+            <small>Salesforce Setup links open in a separate tab.</small>
+        </div>
+
+        <template lwc:if={guide}>
+            <div class="workspace">
+                <nav aria-label="Setup steps">
+                    <template for:each={steps} for:item="item">
+                        <button key={item.key} class={item.className} data-step={item.key} onclick={selectStep}>
+                            <i>{item.marker}</i><span><b>{item.label}</b><small>{item.detail}</small></span>
+                        </button>
+                    </template>
+                </nav>
+                <main>
+                    <template lwc:if={s0}>
+                        <p class="kicker">STEP 1 OF 7</p>
+                        <h2>Install the package and assign access</h2>
+                        <p class="lead">Use the version approved for this org. Assign only the access each person needs.</p>
+                        <article><i>1</i><div><h3>Confirm the package</h3><p>Open Setup → Installed Packages. Confirm <b>ConVoxCCS2026</b> and record the installed version for the handover.</p></div><a href="/lightning/setup/ImportedPackage/home" target="_blank" rel="noopener noreferrer">Installed Packages</a></article>
+                        <article><i>2</i><div><h3>Assign agent access</h3><p>Setup → Permission Sets → <b>Convox_User</b> → Manage Assignments. Assign it to each calling agent. It provides the packaged CTI and call-history access.</p></div><a href="/lightning/setup/PermSets/home" target="_blank" rel="noopener noreferrer">Permission Sets</a></article>
+                        <article><i>3</i><div><h3>Assign administrator access</h3><p>Assign <b>Convox_setup_page</b> to configuration admins. Assign <b>Convox_Permisssions</b> only to admins who also need the extra reports and configuration permissions.</p></div><em>Admins only</em></article>
+                        <article><i>4</i><div><h3>Check View Encrypted Data</h3><p>Setup → Permission Sets → <b>Convox_User</b> (agents) or <b>Convox_setup_page</b> (configuration admins) → System Permissions. Confirm <b>View Encrypted Data</b> is enabled. These two packaged permission sets already include it. Open <b>Manage Assignments</b> and confirm the Salesforce user performing the ConVox API action is assigned the appropriate set.</p><p>The ConVox Access Token is stored in an encrypted field. Also confirm the user has Read access to Convox Custom Configuration and its Access Token field. <b>Convox_Permisssions</b> alone does not include View Encrypted Data. If your organization uses a custom permission set, have the Salesforce administrator review and enable this permission there for the required integration users.</p></div><a href="/lightning/setup/PermSets/home" target="_blank" rel="noopener noreferrer">Check permissions</a></article>
+                        <div class="summary"><b>Next:</b> keep the package version, Salesforce org URL, and client ConVox endpoint details in the client-approved handover record. Never put tokens or passwords in screenshots.</div>
+                    </template>
+
+                    <template lwc:if={s1}>
+                        <p class="kicker">STEP 2 OF 7</p>
+                        <h2>Allow the required network connections</h2>
+                        <p class="lead">Use the exact hosts supplied by the Salesforce and ConVox administrators.</p>
+                        <article><i>1</i><div><h3>Remote Site Settings — Salesforce to ConVox</h3><p>Setup → Remote Site Settings → New. Add the HTTPS base host used by the ConVox API, mark it Active, keep secure protocol enabled, and Save. This is required for Apex callouts.</p></div><a href="/lightning/setup/SecurityRemoteProxy/home" target="_blank" rel="noopener noreferrer">Remote Sites</a></article>
+                        <article><i>2</i><div><h3>Trusted URL — browser softphone</h3><p>If agents use WebRTC, Setup → Trusted URLs → New. Add the WebSocket URL supplied for the phone (wss://…); enable <b>connect-src</b> and the Salesforce CSP context used by the app. Do not guess the host or port.</p></div><a href="/lightning/setup/SecurityCspTrustedSite/home" target="_blank" rel="noopener noreferrer">Trusted URLs</a></article>
+                        <article><i>3</i><div><h3>Microphone permission — WebRTC only</h3><p>Setup → Session Settings: enable Lightning Web Security and the Permissions-Policy header; set Microphone to Always and Camera to Never. Save, sign out and back in, then allow microphone access in the browser when prompted.</p></div><a href="/lightning/setup/SecuritySession/home" target="_blank" rel="noopener noreferrer">Session Settings</a></article>
+                        <div class="summary"><b>Station login:</b> agents who use a physical/remote station do not need browser microphone settings or a WebSocket Trusted URL.</div>
+                    </template>
+
+                    <template lwc:if={s2}>
+                        <p class="kicker">STEP 3 OF 7</p>
+                        <h2>Set up the Salesforce Site and lookup</h2>
+                        <p class="lead">This Site lets ConVox send agent status and look up customer records. Give its guest user only the access required.</p>
+                        <article><i>1</i><div><h3>Create and activate a Salesforce Site</h3><p>Setup → Sites. Register the org Sites domain if needed. Create a dedicated Site, select the packaged Site home page, Save and Activate it. Copy its HTTPS base URL into ConVox Settings and provide the exact URL to the ConVox administrator for status/lookup integration.</p></div><a href="/lightning/setup/CustomDomain/home" target="_blank" rel="noopener noreferrer">Sites</a></article>
+                        <article><i>2</i><div><h3>Grant minimum Site guest access</h3><p>On the Site guest user, enable Apex access for <b>IncomingCallLookupResource</b> and <b>AgentStatusUpdateResource</b>. Grant Read access to lookup objects and only the configured phone, name and owner fields needed by lookup. Do not grant administrator or Modify All access.</p></div><em>Least access</em></article>
+                        <article><i>3</i><div><h3>Set up Incoming Lookup Object records</h3><p>Setup → Custom Metadata Types → <b>Incoming Lookup Object</b> → Manage Records. Each row needs Active, Object API Name, Phone Fields, and a unique Priority. Packaged defaults are Account.Phone (10), Contact phone fields (20), then Lead.Phone/MobilePhone (30). Lower numbers are searched first.</p></div><a href="/lightning/setup/CustomMetadata/home" target="_blank" rel="noopener noreferrer">Custom Metadata</a></article>
+                        <article><i>4</i><div><h3>Set record visibility and lookup behavior</h3><p>Create minimum Read Only Site guest sharing for the Account/Contact records allowed for lookup, and a rule for opted-in Leads where <b>ConVox Incoming Lookup Enabled</b> is true. Add equivalent limited access for a custom Lead object. Keep Click To Call enabled for objects agents may dial. Make sure only the intended Lead row creates a record when there is no match.</p></div><em>Review per org</em></article>
+                        <div class="summary"><b>Test:</b> send a known customer number through incoming lookup. Confirm the expected record and mapped owner are returned. A new-customer result means no accessible configured record matched.</div>
+                    </template>
+
+                    <template lwc:if={s3}>
+                        <p class="kicker">STEP 4 OF 7</p>
+                        <h2>Enter the connection details</h2>
+                        <p class="lead">Get every value from the ConVox administrator for this environment.</p>
+                        <article><i>1</i><div><h3>Save ConVox Settings</h3><p>ConVox Configuration → Settings → Edit. Enter the ConVox URL, Salesforce Site Base URL, WebSocket URL (for WebRTC), and Access Token. Leave WebSocket URL blank only when ConVox returns it during login. Save. Do not copy credentials from UAT into Production.</p></div><button data-tab="settings" onclick={navigateConvox}>Open Settings</button></article>
+                        <article><i>2</i><div><h3>Test the API connection</h3><p>Use <b>Test API</b>. A successful result confirms the host and credentials reached ConVox. On failure, check the host against Remote Site Settings, then check URL path, token, network access, and ConVox API availability.</p><template lwc:if={connection}><div class={connectionClass}>{connectionStatus}</div></template></div><lightning-button label="Test API" variant="brand" onclick={runConnectionTest} disabled={testingConnection}></lightning-button></article>
+                        <div class="warning"><b>Keep secrets private.</b> Treat the Access Token and agent passwords as credentials. Do not paste them into logs, screenshots, or the handover.</div>
+                    </template>
+
+                    <template lwc:if={s4}>
+                        <p class="kicker">STEP 5 OF 7</p>
+                        <h2>Configure ConVox routing</h2>
+                        <p class="lead">Open ConVox Configuration and enter names, IDs, and routing values exactly as they exist in ConVox.</p>
+                        <article><i>1</i><div><h3>Processes</h3><p>Create or sync each process first. Set its type and active state. Choose queue-wise dialing, list selection, required disposition/comments, DNC, redial, conference, auto-break rules, and call recording only when the process uses them.</p></div><button data-tab="process" onclick={navigateConvox}>Processes</button></article>
+                        <article><i>2</i><div><h3>Queues</h3><p>Add the queue type and process, then configure queue length, wait/drop behavior, greeting and hold messages to match the ConVox queue.</p></div><button data-tab="queue" onclick={navigateConvox}>Queues</button></article>
+                        <article><i>3</i><div><h3>Dispositions and breaks</h3><p>Add the top-level disposition code/name and associate it with the process. Add each break name and duration for its process. Only top-level dispositions are used in this setup.</p></div><button data-tab="disposition" onclick={navigateConvox}>Dispositions</button></article>
+                        <article><i>4</i><div><h3>IVR — optional</h3><p>Create an IVR name and greeting, set wait time and retry count, then map each keypad key to its action and destination (queue, process, another IVR, file, extension, callback, voicemail, hang up, call forward, or SMS). Save and verify every destination.</p></div><button data-tab="ivr" onclick={navigateConvox}>IVR</button></article>
+                        <article><i>5</i><div><h3>DNC — optional</h3><p>Add a number or upload a CSV/Excel file. Select the matching process. After saving, confirm <b>Sent to ConVox</b>; retry any row that shows it was saved in Salesforce but not sent.</p></div><button data-tab="dnc" onclick={navigateConvox}>DNC Upload</button></article>
+                    </template>
+
+                    <template lwc:if={s5}>
+                        <p class="kicker">STEP 6 OF 7</p>
+                        <h2>Map users and enable the phone</h2>
+                        <p class="lead">Create one active Salesforce-to-ConVox mapping for each agent.</p>
+                        <article><i>1</i><div><h3>Map the user</h3><p>ConVox Configuration → Users → set the ConVox User Name and exact ConVox User ID, select the Salesforce user, process and queue(s), then mark Active. Save.</p></div><button data-tab="users" onclick={navigateConvox}>Users</button></article>
+                        <article><i>2</i><div><h3>Choose the login method</h3><p>For browser calling, enable <b>Enable WebRTC Phone</b>; ConVox assigns the station returned at login. For a physical/remote station, turn on <b>Enable Remote Login</b> and configure its Agent Station as required. Single sign-on is optional; use it only when configured by the ConVox administrator. Enable Followups and Allow Hot Transfer only for agents who need those features.</p></div><button data-tab="users" onclick={navigateConvox}>Users</button></article>
+                        <article><i>3</i><div><h3>Enable recording before calls</h3><p>For recorded calls, enable CallRecording on the process and Call Recording on the user before placing the call. A recording or QA summary appears only when ConVox sends and Salesforce saves that call data.</p></div><button data-tab="process" onclick={navigateConvox}>Process settings</button></article>
+                        <article><i>4</i><div><h3>Check the Salesforce app</h3><p>In the ConVoxCCS app, confirm the ConVoxCTI utility, Call History and Reports are available. If using a different Lightning app, add those utility/navigation items in App Manager and assign that app to the agents. Standard Lead, Account and Contact actions are packaged; place the action on the page layout if it is not visible. For a custom object, add the packaged Call with ConVox LWC action to that object page.</p></div><a href="/lightning/setup/NavigationMenus/home" target="_blank" rel="noopener noreferrer">App Manager</a></article>
+                        <div class="summary"><b>Multiple Salesforce tabs:</b> tabs share the same agent and station. One tab handles phone audio. Use <b>Use phone in this tab</b> to move control while idle; finish any active call before moving it.</div>
+                    </template>
+
+                    <template lwc:if={s6}>
+                        <p class="kicker">STEP 7 OF 7</p>
+                        <h2>Test the setup and hand it over</h2>
+                        <p class="lead">Test one agent and one call in each direction before onboarding the full team.</p>
+                        <ol class="checklist">
+                            <li>Run <b>Diagnostics</b>. Confirm connection, active processes, queues, mapped agents, and synchronized call count.</li>
+                            <li>Log in through ConVoxCTI. Confirm the correct agent, process and assigned station; for WebRTC, confirm Registered and Microphone Allowed.</li>
+                            <li>Test an outbound call from a Lead or Account using <b>Call with ConVox</b>. Confirm the customer record opens and the call connects.</li>
+                            <li>End the call and check the Salesforce Task: customer, owner, call reference, process, status and disposition.</li>
+                        </ol>
+                        <div class="summary"><b>Before go-live:</b> record the package version, approver, support owner, test call reference, and any client-specific lookup or app settings. Keep credentials out of the handover.</div>
+                        <lightning-button label="Open Diagnostics" variant="brand" onclick={showDiagnostics}></lightning-button>
+                        <lightning-button label="Download Readiness Report" onclick={downloadReport} class="slds-m-left_small"></lightning-button>
+                    </template>
+                    <template lwc:if={completed}><div class="result success">Setup guide complete. Use Diagnostics to review the live org checks.</div></template>
+                    <template lwc:else><button class="next" onclick={nextStep}>{finishLabel}</button></template>
+                </main>
+            </div>
+        </template>
+
+        <template lwc:else>
+            <section class="diagnostics">
+                <div class="diagnostic-head">
+                    <div><p class="kicker">LIVE ORG CHECKS</p><h2>Diagnostics &amp; Logs</h2><p class="lead">These checks do not display credentials.</p></div>
+                    <lightning-button label="Refresh checks" variant="brand" onclick={refresh}></lightning-button>
+                </div>
+                <template lwc:if={diagnosticsError}><div class="warning">{diagnosticsError}</div></template>
+                <template lwc:if={diagnostics}>
+                    <div class="metrics">
+                        <article><span>ConVox URL configured</span><strong>{diagnostics.settingsConfigured}</strong></article>
+                        <article><span>Access Token configured</span><strong>{diagnostics.tokenConfigured}</strong></article>
+                        <article><span>Processes</span><strong>{diagnostics.processCount}</strong></article>
+                        <article><span>Queues</span><strong>{diagnostics.queueCount}</strong></article>
+                        <article><span>Active Agents</span><strong>{diagnostics.activeAgentCount}</strong></article>
+                        <article><span>Mapped Agents</span><strong>{diagnostics.mappedAgentCount}</strong></article>
+                        <article><span>Synchronized Calls</span><strong>{diagnostics.synchronizedCallCount}</strong></article>
+                    </div>
+                    <div class="health">
+                        <h3>Connection test</h3><p>Tests the saved ConVox endpoint and shows a sanitized status.</p>
+                        <lightning-button label="Test API" variant="brand" onclick={runConnectionTest} disabled={testingConnection}></lightning-button>
+                        <template lwc:if={connection}><div class={connectionClass}>{connectionStatus}</div></template>
+                    </div>
+                    <div class="health">
+                        <h3>Incoming lookup order</h3><p>Lower priority is searched first; the first accessible match wins.</p>
+                        <ol><template for:each={diagnostics.incomingLookupPriority} for:item="lookup"><li key={lookup}>{lookup}</li></template></ol>
+                        <a href="/lightning/setup/CustomMetadata/home" target="_blank" rel="noopener noreferrer">Open lookup metadata</a>
+                    </div>
+                </template>
+                <div class="health">
+                    <h3>System Logs</h3><p>The most recent 200 events from the last 7 days, including DNC and other ConVox API requests and responses. Expired API logs are permanently deleted by hourly cleanup. Call history and QA results are preserved. Credentials, recording URLs and audio content are omitted. API entries arrive asynchronously; use Refresh checks after a request.</p>
+                    <template lwc:if={logsError}><div class="warning">{logsError}</div></template>
+                    <div class="log-toolbar">
+                        <lightning-input type="search" label="Search" value={logSearch} data-field="logSearch" onchange={handleLogFilter}></lightning-input>
+                        <lightning-combobox label="Module" value={logModule} options={logModuleOptions} data-field="logModule" onchange={handleLogFilter}></lightning-combobox>
+                        <lightning-combobox label="Status" value={logStatus} options={logStatusOptions} data-field="logStatus" onchange={handleLogFilter}></lightning-combobox>
+                        <lightning-combobox label="Agent" value={logAgent} options={logAgentOptions} data-field="logAgent" onchange={handleLogFilter}></lightning-combobox>
+                        <lightning-input type="date" label="From" value={logFrom} data-field="logFrom" onchange={handleLogFilter}></lightning-input>
+                        <lightning-input type="date" label="To" value={logTo} data-field="logTo" onchange={handleLogFilter}></lightning-input>
+                        <div class="log-actions"><lightning-button label="Download CSV" variant="brand" onclick={downloadLogs} disabled={noLogsToDownload}></lightning-button><strong class="log-count">{logCountLabel}</strong></div>
+                    </div>
+                    <lightning-datatable key-field="id" data={filteredOperationalLogs} columns={logColumns} onrowaction={handleLogRowAction} hide-checkbox-column show-row-number-column></lightning-datatable>
+                </div>
+            </section>
+        </template>
+        <template lwc:if={selectedApiLog}>
+            <section class="slds-modal slds-fade-in-open slds-modal_large" role="dialog" aria-modal="true" aria-labelledby="api-log-title" tabindex="-1" onkeydown={handleLogDetailsKey}>
+                <div class="slds-modal__container">
+                    <header class="slds-modal__header">
+                        <lightning-button-icon data-close-api-log class="slds-modal__close" icon-name="utility:close" variant="bare-inverse" alternative-text="Close API details" onclick={closeLogDetails}></lightning-button-icon>
+                        <h2 id="api-log-title" class="slds-text-heading_medium">{selectedApiLog.module} — {selectedApiLog.operation}</h2>
+                    </header>
+                    <div class="slds-modal__content slds-var-p-around_medium api-log-details">
+                        <p><b>Direction:</b> {selectedApiLog.direction}</p>
+                        <p><b>Request:</b> {selectedApiLog.method} {selectedApiLog.endpoint}</p>
+                        <p><b>Batch / reference:</b> {selectedApiLog.reference}</p>
+                        <p><b>HTTP status:</b> {selectedApiLog.httpStatus} · <b>Elapsed:</b> {selectedApiLog.elapsedMs} ms</p>
+                        <h3>Request headers</h3><pre>{selectedApiLog.requestHeaders}</pre>
+                        <h3>Request body</h3><pre>{selectedApiLog.requestBody}</pre>
+                        <h3>Response headers</h3><pre>{selectedApiLog.responseHeaders}</pre>
+                        <h3>Response body</h3><pre>{selectedApiLog.responseBody}</pre>
+                        <template lwc:if={selectedApiLog.error}><h3>Transport error</h3><pre>{selectedApiLog.error}</pre></template>
+                    </div>
+                    <footer class="slds-modal__footer"><lightning-button label="Close" onclick={closeLogDetails}></lightning-button></footer>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+    </div>
+</template>

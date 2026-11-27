@@ -277,5 +277,26 @@ private class PasswordEncryptionUtilTest {
             for (Integer i = 0; i < passwords.size(); i++) Assert.areEqual(passwords[i], decrypted[i], 'Bulk encryption/decryption failed at index ' + i);
         }
     }
+
+    @isTest
+    static void testDecryptLegacyVersion() {
+        User standardUser = getStandardUser();
+        System.runAs(standardUser) {
+            Blob keySeed = Crypto.generateDigest(
+                'SHA-256',
+                Blob.valueOf('PasswordEncryptionUtil:' + UserInfo.getOrganizationId())
+            );
+            Blob keyBlob = Crypto.generateDigest('SHA-256', Blob.valueOf(EncodingUtil.convertToHex(keySeed)));
+            Blob iv = Crypto.generateAesKey(128);
+            Blob encrypted = Crypto.encrypt('AES256', keyBlob, iv, Blob.valueOf('legacy-secret'));
+            String stored = 'v2:' + EncodingUtil.base64Encode(iv) + ':' + EncodingUtil.base64Encode(encrypted);
+            Test.startTest();
+            String decrypted = PasswordEncryptionUtil.decryptPassword(stored);
+            String current = PasswordEncryptionUtil.encryptPassword('legacy-secret');
+            Test.stopTest();
+            Assert.areEqual('legacy-secret', decrypted, 'Previous ciphertext should still decrypt');
+            Assert.isTrue(current.startsWith('v3:'), 'New ciphertext should use managed IV');
+        }
+    }
 }
 

@@ -18,9 +18,7 @@ public class ConvoxCustomSettingsTriggerHandlerTest {
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
             ConVox_URL__c = 'https://test.convox.com',
-            Salesforce_Platform_Event_reciever_User__c = 'https://test.salesforce.com',
-            ConvoxCCS_Access_token__c = 'token-1',
-            Session_Cookie__c = 'sid=test'
+            Salesforce_Platform_Event_reciever_User__c = 'https://test.salesforce.com'
         );
         insert settings;
         // Explicitly call handler for coverage
@@ -39,8 +37,7 @@ public class ConvoxCustomSettingsTriggerHandlerTest {
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
             ConVox_URL__c = 'https://test.convox.com',
-            Salesforce_Platform_Event_reciever_User__c = 'https://test.salesforce.com',
-            ConvoxCCS_Access_token__c = 'token-2'
+            Salesforce_Platform_Event_reciever_User__c = 'https://test.salesforce.com'
         );
         insert settings;
         // Set up mock HTTP response
@@ -67,8 +64,7 @@ public class ConvoxCustomSettingsTriggerHandlerTest {
             new ConvoxCustomConfig__c(
                 Name = 'Settings3',
                 ConVox_URL__c = 'https://c.com',
-                Salesforce_Platform_Event_reciever_User__c = 'https://c.salesforce.com',
-                ConvoxCCS_Access_token__c = 'token-3'
+                Salesforce_Platform_Event_reciever_User__c = 'https://c.salesforce.com'
             )
         };
         insert newRecords;
@@ -86,8 +82,7 @@ public class ConvoxCustomSettingsTriggerHandlerTest {
         System.runAs(standardUser) {
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'BadSettings',
-            ConVox_URL__c = 'https://bad.example.com',
-            ConvoxCCS_Access_token__c = 'token-4'
+            ConVox_URL__c = 'https://bad.example.com'
         );
         insert settings;
         List<Id> badIds = new List<Id>{settings.Id, '001000000000000AAA'}; // Invalid Id
@@ -110,14 +105,11 @@ public class ConvoxCustomSettingsTriggerHandlerTest {
         ConvoxCustomConfig__c slashSettings = new ConvoxCustomConfig__c(
             Name = 'SlashSettings',
             ConVox_URL__c = 'https://test.convox.com/',
-            Salesforce_Platform_Event_reciever_User__c = 'https://test.salesforce.com',
-            ConvoxCCS_Access_token__c = 'token-slash',
-            Session_Cookie__c = 'sid=slash'
+            Salesforce_Platform_Event_reciever_User__c = 'https://test.salesforce.com'
         );
         ConvoxCustomConfig__c blankUrl = new ConvoxCustomConfig__c(
             Name = 'BlankUrlSettings',
-            ConVox_URL__c = null,
-            ConvoxCCS_Access_token__c = 'token-blank-url'
+            ConVox_URL__c = null
         );
         insert new List<ConvoxCustomConfig__c>{ slashSettings, blankUrl };
         Test.setMock(HttpCalloutMock.class, new ErrorHttpResponseGenerator());

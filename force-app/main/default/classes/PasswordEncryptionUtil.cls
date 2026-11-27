@@ -1,16 +1,24 @@
 /**
- * Encrypts Convox passwords with a per-org AES key.
- * The key is generated in the subscriber org and stored in a protected hierarchy custom setting.
- * No key value is shipped in the package.
+ * Encrypts Convox values with a per-org AES key.
+ * A protected custom metadata record is used when one exists.
+ * Otherwise the key is generated in the subscriber org and stored in the protected hierarchy setting.
+ * This package does not ship a key value.
  */
 public with sharing class PasswordEncryptionUtil {
     
-    private static final String CURRENT_VERSION_PREFIX = 'v2:';
+    private static final String CURRENT_VERSION_PREFIX = 'v3:';
+    private static final String PREVIOUS_VERSION_PREFIX = 'v2:';
 
     private static String encryptionKey;
     
     private static String getEncryptionKey() {
         if (encryptionKey != null) {
+            return encryptionKey;
+        }
+
+        String metadataKey = keyFromProtectedMetadata();
+        if (String.isNotBlank(metadataKey)) {
+            encryptionKey = metadataKey;
             return encryptionKey;
         }
 
@@ -51,10 +59,8 @@ public with sharing class PasswordEncryptionUtil {
         }
 
         Blob keyBlob = generateAes256KeyBlob(getEncryptionKey());
-        Blob iv = Crypto.generateAesKey(128);
-        Blob data = Blob.valueOf(plainTextPassword);
-        Blob encryptedData = Crypto.encrypt('AES256', keyBlob, iv, data);
-        return CURRENT_VERSION_PREFIX + EncodingUtil.base64Encode(iv) + ':' + EncodingUtil.base64Encode(encryptedData);
+        Blob encryptedData = Crypto.encryptWithManagedIV('AES256', keyBlob, Blob.valueOf(plainTextPassword));
+        return CURRENT_VERSION_PREFIX + EncodingUtil.base64Encode(encryptedData);
     }
     
     /**
@@ -71,16 +77,24 @@ public with sharing class PasswordEncryptionUtil {
             return 'masked-test-value';
         }
         
-        if (!encryptedPassword.startsWith(CURRENT_VERSION_PREFIX)) {
-            throw new PasswordEncryptionException('Password is not encrypted. Reset the Convox password.');
+        if (encryptedPassword.startsWith(CURRENT_VERSION_PREFIX)) {
+            Blob decryptedBlob = Crypto.decryptWithManagedIV(
+                'AES256',
+                generateAes256KeyBlob(getEncryptionKey()),
+                EncodingUtil.base64Decode(encryptedPassword.substring(CURRENT_VERSION_PREFIX.length()))
+            );
+            return decryptedBlob.toString();
         }
-        return decryptVersionedPassword(encryptedPassword);
+        if (encryptedPassword.startsWith(PREVIOUS_VERSION_PREFIX)) {
+            return decryptVersionedPassword(encryptedPassword);
+        }
+        throw new PasswordEncryptionException('Stored value cannot be read. Contact your administrator.');
     }
 
     private static String decryptVersionedPassword(String encryptedPassword) {
         List<String> parts = encryptedPassword.split(':');
         if (parts.size() != 3 || parts[0] != 'v2') {
-            throw new PasswordEncryptionException('Invalid encrypted password format.');
+            throw new PasswordEncryptionException('Stored value is not in a supported format.');
         }
         Blob iv = EncodingUtil.base64Decode(parts[1]);
         Blob encryptedBlob = EncodingUtil.base64Decode(parts[2]);
@@ -88,6 +102,19 @@ public with sharing class PasswordEncryptionUtil {
         return decryptedBlob.toString();
     }
     
+    private static String keyFromProtectedMetadata() {
+        List<ConvoxEncryptionConfig__mdt> rows = [
+            SELECT Encryption_Key__c
+            FROM ConvoxEncryptionConfig__mdt
+            WHERE Encryption_Key__c != null
+            LIMIT 1
+        ];
+        if (rows.isEmpty() || String.isBlank(rows[0].Encryption_Key__c)) {
+            return null;
+        }
+        return rows[0].Encryption_Key__c;
+    }
+
     private static Blob generateAes256KeyBlob(String keyString) {
         return Crypto.generateDigest('SHA-256', Blob.valueOf(keyString));
     }

@@ -81,11 +81,6 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>convox_user_session__c.JWT_accesstoken__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>true</editable>
         <field>convox_user_session__c.login_time__c</field>
         <readable>true</readable>
     </fieldPermissions>

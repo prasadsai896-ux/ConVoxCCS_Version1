@@ -5,14 +5,13 @@ private class ConvoxUserControllerTest {
         // Create test config
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
-            ConVox_URL__c = 'https://test.convox.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
+            ConVox_URL__c = 'https://test.convox.com'
         );
         insert settings;
         ConvoxSettingsUtil.rememberOrgDefaultsForTests(
             settings.ConVox_URL__c,
-            settings.ConvoxCCS_Access_token__c,
-            settings.Session_Cookie__c
+            'Test Access Token',
+            null
         );
         
         // Create test process
@@ -133,7 +132,7 @@ private class ConvoxUserControllerTest {
         ConvoxUserController.handleAdd(users);
         Test.stopTest();
         // Verify the user was processed
-        Convox_User__c updatedUser = [SELECT Convox_Access_Token__c FROM Convox_User__c WHERE Convox_User_Id__c = 'Testconvoxuser2'];
+        Convox_User__c updatedUser = [SELECT Id, Agent_Credential__c FROM Convox_User__c WHERE Convox_User_Id__c = 'Testconvoxuser2'];
         Assert.isNotNull(updatedUser, 'User should remain queryable after handleAdd');
         }
     }
@@ -181,7 +180,7 @@ private class ConvoxUserControllerTest {
         Test.stopTest();
         
         // Verify the user was processed
-        Convox_User__c updatedUser = [SELECT Convox_Access_Token__c FROM Convox_User__c WHERE Id = :user.Id];
+        Convox_User__c updatedUser = [SELECT Id, Agent_Credential__c FROM Convox_User__c WHERE Id = :user.Id];
         Assert.isNotNull(updatedUser, 'User should remain queryable after handleUserCreation');
         }
     }
@@ -256,8 +255,8 @@ private class ConvoxUserControllerTest {
             Test.stopTest();
             ConvoxUserController.testSimulateNoUserCreateAccess = false;
 
-            Convox_User__c refreshed = [SELECT Convox_Access_Token__c FROM Convox_User__c WHERE Id = :u.Id];
-            Assert.areEqual(null, refreshed.Convox_Access_Token__c, 'No token update expected when create access simulated off');
+            Convox_User__c refreshed = [SELECT Id, Agent_Credential__c FROM Convox_User__c WHERE Id = :u.Id];
+            Assert.areEqual(null, refreshed.Agent_Credential__c, 'No stored credential expected when create access is off');
         }
     }
 
@@ -304,8 +303,8 @@ private class ConvoxUserControllerTest {
             ConvoxUserController.handleAdd(new List<Convox_User__c>{u});
             Test.stopTest();
 
-            Convox_User__c refreshed = [SELECT Convox_Access_Token__c FROM Convox_User__c WHERE Id = :u.Id];
-            Assert.isTrue(refreshed.Convox_Access_Token__c == null || refreshed.Convox_Access_Token__c == 'Downstream message', 'Non-success response should not hard fail');
+            Convox_User__c refreshed = [SELECT Id, Agent_Credential__c FROM Convox_User__c WHERE Id = :u.Id];
+            Assert.isTrue(refreshed.Agent_Credential__c == null || refreshed.Agent_Credential__c == 'Downstream message', 'Non-success response should not hard fail');
         }
     }
 
@@ -657,7 +656,7 @@ private class ConvoxUserControllerTest {
             ConvoxUserController.callAddUserCore(new List<Id>{ u.Id });
             ConvoxUserController.testSimulatedMode = null;
 
-            Convox_User__c refreshed = [SELECT Convox_Access_Token__c FROM Convox_User__c WHERE Id = :u.Id];
+            Convox_User__c refreshed = [SELECT Id, Agent_Credential__c FROM Convox_User__c WHERE Id = :u.Id];
             Assert.isNotNull(refreshed, 'User should remain queryable after forced token path');
         }
     }

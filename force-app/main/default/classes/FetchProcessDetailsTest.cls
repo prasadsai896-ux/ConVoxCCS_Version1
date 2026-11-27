@@ -36,8 +36,7 @@ private class FetchProcessDetailsTest {
         // Create test config
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
-            ConVox_URL__c = 'https://test.convox.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
+            ConVox_URL__c = 'https://test.convox.com'
         );
         insert settings;
 
@@ -78,7 +77,6 @@ private class FetchProcessDetailsTest {
             Allow_Hot_Transfer__c = true,
             Enable_AutoAnswer__c = true,
             Enable_Followups__c = true,
-            Convox_Access_Token__c = 'token',
             Active__c = true  ,
             Convox_Password__c = 'password@123',
             salesforce_user__c = UserInfo.getUserId()

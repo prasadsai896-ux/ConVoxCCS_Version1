@@ -2,12 +2,6 @@
 private class ConvoxSettingsUtilTest {
     @TestSetup
     static void setupTestData() {
-        ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
-            Name = 'Test Settings',
-            ConVox_URL__c = 'https://test.convox.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
-        );
-        insert settings;
         Profile p = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
         User standardUser = new User(Alias = 'stusr', Email = 'settingsutil@convox.test', EmailEncodingKey = 'UTF-8',
             LastName = 'SettingsUtilTest', LanguageLocaleKey = 'en_US', LocaleSidKey = 'en_US', ProfileId = p.Id,
@@ -34,6 +28,12 @@ private class ConvoxSettingsUtilTest {
             grants.add(new PermissionSetAssignment(AssigneeId = settingsAdmin.Id, PermissionSetId = ps.Id));
         }
         insert grants;
+        System.runAs(settingsAdmin) {
+            insert new ConvoxCustomConfig__c(
+                Name = 'Test Settings',
+                ConVox_URL__c = 'https://test.convox.com'
+            );
+        }
     }
 
     private static User getStandardUser() {
@@ -119,6 +119,7 @@ private class ConvoxSettingsUtilTest {
     @isTest
     static void testGetAccessToken() {
         System.runAs(getSettingsAdmin()) {
+            ConvoxSettingsUtil.rememberOrgDefaultsForTests('https://test.convox.com', 'Test Access Token', null);
             Test.startTest();
             String token = ConvoxSettingsUtil.getAccessToken();
             Test.stopTest();
@@ -132,14 +133,14 @@ private class ConvoxSettingsUtilTest {
     @isTest
     static void testGetAccessTokenMissingThrows() {
         Test.startTest();
-        ConvoxCustomConfig__c settings = [SELECT Id, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c LIMIT 1];
-        settings.ConvoxCCS_Access_token__c = null;
-        update settings;
+        Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
+        setting.Access_Token__c = null;
+        upsert setting;
         try {
             ConvoxSettingsUtil.getAccessToken();
             Assert.fail('Expected missing access token exception');
         } catch (ConvoxSettingsUtil.ConvoxSettingsException e) {
-            Assert.areEqual('Access Token is not configured. Please set it in Convox Settings.', e.getMessage(), 'Error message should match');
+            Assert.areEqual('Integration settings are incomplete. Open Convox Settings and save them again.', e.getMessage(), 'Error message should match');
         }
         Test.stopTest();
     }
@@ -148,12 +149,12 @@ private class ConvoxSettingsUtilTest {
     static void testGetSessionCookieValueAndFallback() {
         System.runAs(getSettingsAdmin()) {
         Test.startTest();
-        ConvoxCustomConfig__c settings = [SELECT Id, Session_Cookie__c FROM ConvoxCustomConfig__c LIMIT 1];
-        settings.Session_Cookie__c = 'SESSIONID=abc123';
-        update settings;
+        ConvoxCustomConfig__c settings = [SELECT ConVox_URL__c FROM ConvoxCustomConfig__c LIMIT 1];
+        ConvoxSettingsUtil.rememberOrgDefaultsForTests(settings.ConVox_URL__c, null, 'SESSIONID=abc123');
         String cookieValue = ConvoxSettingsUtil.getSessionCookie();
-        settings.Session_Cookie__c = null;
-        update settings;
+        Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
+        setting.Session_Cookie__c = null;
+        upsert setting;
         String fallback = ConvoxSettingsUtil.getSessionCookie();
         Test.stopTest();
 
@@ -224,6 +225,7 @@ private class ConvoxSettingsUtilTest {
     @isTest
     static void testApplyCtiHeadersUsesSavedSettings() {
         System.runAs(getSettingsAdmin()) {
+            ConvoxSettingsUtil.rememberOrgDefaultsForTests('https://test.convox.com', 'Test Access Token', null);
             Test.startTest();
             HttpRequest req = new HttpRequest();
             ConvoxSettingsUtil.applyCtiHeaders(req);

@@ -490,11 +490,6 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>convox_user_session__c.JWT_accesstoken__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>true</editable>
         <field>convox_user_session__c.login_time__c</field>
         <readable>true</readable>
     </fieldPermissions>
@@ -511,11 +506,6 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>junction_user_process__c.convox_process__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Convox_User__c.convox_access_token__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>

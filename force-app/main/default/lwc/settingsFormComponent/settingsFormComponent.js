@@ -8,7 +8,6 @@ import SETTINGS_OBJECT from '@salesforce/schema/ConvoxCustomConfig__c';
 import SETTINGS_NAME_FIELD from '@salesforce/schema/ConvoxCustomConfig__c.Name';
 import SETTINGS_URL_FIELD from '@salesforce/schema/ConvoxCustomConfig__c.ConVox_URL__c';
 import SETTINGS_RECEIVER_FIELD from '@salesforce/schema/ConvoxCustomConfig__c.Salesforce_Platform_Event_reciever_User__c';
-import SETTINGS_TOKEN_FIELD from '@salesforce/schema/ConvoxCustomConfig__c.ConvoxCCS_Access_token__c';
 
 const noopLogger = () => {};
 export default class SettingsFormComponent extends LightningElement {
@@ -21,12 +20,16 @@ export default class SettingsFormComponent extends LightningElement {
         return this.recordId ? 'Edit Convox Settings' : 'Add Convox Settings';
     }
 
+    get secretRequired() {
+        return !this.recordId;
+    }
+
     connectedCallback() {
         if (this.recordId) {
             this.loadSettings();
         } else {
             // Creation mode: show blank form
-            this.settings = { ConVox_URL__c: '', Salesforce_Platform_Event_reciever_User__c: '', ConvoxCCS_Access_token__c: '' };
+            this.settings = { ConVox_URL__c: '', Salesforce_Platform_Event_reciever_User__c: '', integrationSecret: '' };
             this.isLoading = false;
         }
     }
@@ -40,7 +43,7 @@ export default class SettingsFormComponent extends LightningElement {
                         Id: rec.Id,
                         ConVox_URL__c: rec.ConVox_URL__c || '',
                         Salesforce_Platform_Event_reciever_User__c: rec.Salesforce_Platform_Event_reciever_User__c || '',
-                        ConvoxCCS_Access_token__c: ''
+                        integrationSecret: ''
                     };
                     this.error = undefined;
                 } else {
@@ -99,22 +102,21 @@ export default class SettingsFormComponent extends LightningElement {
         this.isLoading = true;
 
         // If this is a new record, ensure we're only sending the URL
-        const settingsRecord = this.recordId ? 
-            { Id: this.recordId, ...this.settings } : 
-            { ConVox_URL__c: this.settings.ConVox_URL__c, Salesforce_Platform_Event_reciever_User__c: this.settings.Salesforce_Platform_Event_reciever_User__c, ConvoxCCS_Access_token__c: this.settings.ConvoxCCS_Access_token__c };
+        const settingsRecord = {
+            Id: this.recordId,
+            Name: this.settings.Name || 'Convox Settings',
+            ConVox_URL__c: this.settings.ConVox_URL__c,
+            Salesforce_Platform_Event_reciever_User__c: this.settings.Salesforce_Platform_Event_reciever_User__c,
+        };
 
         const uiFields = namespacedPayload(SETTINGS_OBJECT.objectApiName, {
             Id: this.recordId,
             Name: this.settings.Name || 'Convox Settings',
             ConVox_URL__c: this.settings.ConVox_URL__c,
-            Salesforce_Platform_Event_reciever_User__c: this.settings.Salesforce_Platform_Event_reciever_User__c,
-            ConvoxCCS_Access_token__c: this.settings.ConvoxCCS_Access_token__c
-        }, [SETTINGS_NAME_FIELD, SETTINGS_URL_FIELD, SETTINGS_RECEIVER_FIELD, SETTINGS_TOKEN_FIELD]);
-        if (!this.settings.ConvoxCCS_Access_token__c) {
-            delete uiFields[SETTINGS_TOKEN_FIELD.fieldApiName];
-        }
+            Salesforce_Platform_Event_reciever_User__c: this.settings.Salesforce_Platform_Event_reciever_User__c
+        }, [SETTINGS_NAME_FIELD, SETTINGS_URL_FIELD, SETTINGS_RECEIVER_FIELD]);
 
-        saveSettingsRecord({ settings: settingsRecord })
+        saveSettingsRecord({ settings: settingsRecord, integrationSecret: this.settings.integrationSecret })
             .then(() => upsertUiRecord(SETTINGS_OBJECT.objectApiName, uiFields))
             .then((savedId) => {
                 if (savedId && !this.recordId) {

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ConVox Dialer configuration</title>
+<style>
+@page { size: A4; margin: 16mm 14mm 18mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #1a2332; line-height: 1.45; font-size: 11pt; margin: 0; }
+h1 { font-size: 22pt; color: #0b3a66; margin: 0 0 8px; line-height: 1.2; }
+.lead { color: #334155; margin: 0 0 18px; }
+h2 { font-size: 14pt; color: #0b3a66; margin: 22px 0 8px; border-bottom: 2px solid #d6e2f0; padding-bottom: 4px; page-break-after: avoid; }
+p { margin: 0 0 10px; }
+ul, ol { margin: 0 0 12px; padding-left: 22px; }
+li { margin: 0 0 4px; }
+code { font-family: Consolas, monospace; font-size: 9.5pt; background: #f1f5f9; padding: 0 3px; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; page-break-inside: avoid; }
+th, td { border: 1px solid #c5d4e6; padding: 6px 8px; vertical-align: top; text-align: left; word-wrap: break-word; }
+th { background: #0b3a66; color: white; font-weight: 600; }
+tr:nth-child(even) td { background: #f7fafc; }
+.footer { margin-top: 24px; color: #64748b; font-size: 9pt; }
+</style>
+</head>
+<body>
+<h1>ConVox Dialer configuration</h1>
+<p class="lead">Use this after the credential changes are deployed. Do not put the access header, JWT key, or database password in a screenshot, a ticket, or this file.</p>
+<h2>1. Open the app</h2>
+<ol>
+<li>Log in to the Salesforce org where the dialer is installed.</li>
+<li>Open the App Launcher and select <strong>ConvoxCCS</strong>.</li>
+<li>Open the <strong>Convox Configuration</strong> tab.</li>
+</ol>
+<p>The user who configures the org needs the permission set <strong>Convox_setup_page</strong>. An agent who will take calls needs <strong>Convox_User</strong>. Both sets are assigned from Setup, Permission Sets, Manage Assignments.</p>
+<p>On the scratch org <code>ConvoxScratch</code>, those sets are already assigned to <code>test-6soff2qsuqju@example.com</code>. Refresh the browser, then search for <strong>ConvoxCCS</strong> in the App Launcher.</p>
+<h2>2. Integration settings</h2>
+<p>On Convox Configuration, open <strong>Settings</strong>.</p>
+<table><thead><tr><th>Field on screen</th><th>What to enter</th></tr></thead><tbody><tr><td>ConVox URL</td><td>The ConVox base URL. Use <code>https</code> and a hostname, for example <code>https://convox.example.com</code>. A raw IP address is rejected by the form</td></tr><tr><td>Salesforce platform-event receiver user</td><td>The Salesforce user that should own status updates</td></tr><tr><td>Integration secret</td><td>The existing <code>sfdc_access_token</code> value from <code>/var/www/convox_sfdc.conf</code> on the ConVox server</td></tr></tbody></table>
+<p>Save once with the integration secret filled in. After that save, the field is stored in the protected setting and encrypted. On later edits, leave <strong>Integration secret</strong> blank. A blank value keeps the secret already saved. A new settings record requires the secret.</p>
+<p>The screen label is <strong>Integration secret</strong>. It is not shown again after save.</p>
+<p>The server file and this Salesforce field must contain the same value. Do not generate a new value on only one side.</p>
+<h2>3. Process, queue, and user</h2>
+<p>Still on Convox Configuration:</p>
+<ol>
+<li>Create or confirm the <strong>Process</strong>.</li>
+<li>Create the <strong>Queue</strong> and attach it to that process.</li>
+<li>Create the <strong>Disposition</strong> and <strong>Break</strong> values used by that process.</li>
+<li>Create the <strong>User</strong>.<ul><li>Map the ConVox agent to a Salesforce user.</li><li>Enter the agent password. Salesforce encrypts it before it is stored.</li><li>Assign the permission set <strong>Convox_User</strong> to that Salesforce user.</li></ul></li>
+<li>Save the user. The first successful add returns a raw agent credential from ConVox. Salesforce encrypts that value into <code>Agent_Credential__c</code>. You do not copy it into the browser.</li>
+</ol>
+<p>If the agent was created before this change, open the user, save it again, and have the agent log in again. Until that login, calls from an old session fail because the session has no encrypted call credential.</p>
+<h2>4. Agent login</h2>
+<p>The agent opens ConvoxCCS and logs in with the ConVox user id, password, station, and WebRTC choice.</p>
+<p>A successful login shows code <strong>LI000</strong>. Salesforce stores the call credential on the session in encrypted form. The browser does not receive the token.</p>
+<p>Logout shows <strong>LO000</strong> when ConVox accepts the logout. Salesforce archives the session and removes it.</p>
+<h2>5. Agent-status receiver</h2>
+<p>ConVox posts agent status to the Salesforce Site. On the packaging org the Site is named <strong>ConVox</strong>, it has no path prefix, and the receiver is:</p>
+<p><code>https://deepijatelecompvtltd-dev-ed.develop.my.salesforce-sites.com/services/apexrest/ConVoxCCS/agent-status-update</code></p>
+<p>For any other org, build the URL the same way:</p>
+<p><code>https://&lt;site-domain&gt;/services/apexrest/ConVoxCCS/agent-status-update</code></p>
+<p>If the Site has a path prefix, put that prefix before <code>/services</code>.</p>
+<p>The Site guest user must have the permission set <strong>Convox_Status_Webhook_Site</strong>. That set allows the Apex class, the custom permission <code>Convox_Status_Webhook</code>, and create/read on the platform event <code>AgentStatusUpdate__e</code>. It does not grant Edit or View All on agent or session records. The class updates the session in system mode after the permission check.</p>
+<p>Put this URL in the ConVox Salesforce webhook setting. A post that reaches Salesforce and finds no active session returns HTTP 200 with a success message that no active session was found. HTTP 404 means the Site guest cannot reach the class, or the URL prefix is wrong.</p>
+<h2>6. What you do not configure in the UI</h2>
+<ul>
+<li>Do not type an encryption key. The org generates it into the protected setting <code>Convox_Encryption_Key__c</code> the first time a secret is saved.</li>
+<li>Do not fill <code>ConvoxEncryptionConfig__mdt</code>. The Default record stays empty.</li>
+<li>Do not put the access header or the JWT key in a named credential or a custom label.</li>
+<li>Do not rotate the access header unless you change <code>/var/www/convox_sfdc.conf</code> and the Salesforce integration secret in the same step.</li>
+</ul>
+<h2>7. Scratch org used for this work</h2>
+<table><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody><tr><td>Name</td><td>ConVoxCCS Dialer Scan</td></tr><tr><td>Alias</td><td>ConvoxScratch</td></tr><tr><td>URL</td><td>https://speed-saas-6867-dev-ed.scratch.my.salesforce.com</td></tr><tr><td>Username</td><td>test-6soff2qsuqju@example.com</td></tr><tr><td>Expires</td><td>3 December 2026</td></tr></tbody></table>
+<p>This org has no namespace and is for review. It is not the packaging org and it has no ConVox Site. The password is not written here. Generate or reset it with <code>sf org generate password --target-org ConvoxScratch</code> when a new login is required.</p>
+<p class="footer">ConVox CCS dialer. No passwords, tokens, or encryption keys are included.</p>
+</body>
+</html>

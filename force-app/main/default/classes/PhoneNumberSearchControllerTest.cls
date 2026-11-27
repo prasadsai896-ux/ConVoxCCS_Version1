@@ -37,6 +37,8 @@ public class PhoneNumberSearchControllerTest {
     @isTest
     static void testSearchByPhoneNumberAccount() {
         List<String> objectTypes = new List<String>{'Account', 'Opportunity'};
+        Account match = [SELECT Id FROM Account WHERE Name = 'Test Account' LIMIT 1];
+        Test.setFixedSearchResults(new List<Id>{ match.Id });
         List<PhoneNumberSearchController.SearchResult> results = PhoneNumberSearchController.searchByPhoneNumber('222-222-2222', objectTypes);
         Assert.areEqual(1, results.size(), 'Should find one account');
         Assert.areEqual('Account', results[0].ObjectType, 'Should be Account');
@@ -45,6 +47,8 @@ public class PhoneNumberSearchControllerTest {
     @isTest
     static void testSearchByPhoneNumberOpportunity() {
         List<String> objectTypes = new List<String>{'Opportunity'};
+        Opportunity match = [SELECT Id FROM Opportunity WHERE Name = 'Test Opportunity' LIMIT 1];
+        Test.setFixedSearchResults(new List<Id>{ match.Id });
         List<PhoneNumberSearchController.SearchResult> results = PhoneNumberSearchController.searchByPhoneNumber('3333333333', objectTypes);
         Assert.areEqual(1, results.size(), 'Should find one opportunity');
         Assert.areEqual('Opportunity', results[0].ObjectType, 'Should be Opportunity');

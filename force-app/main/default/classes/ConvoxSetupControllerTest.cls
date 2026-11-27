@@ -5,14 +5,13 @@ private class ConvoxSetupControllerTest {
 
     ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
-            ConVox_URL__c = 'https://test.convox.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
+            ConVox_URL__c = 'https://test.convox.com'
         );
         insert settings;
         ConvoxSettingsUtil.rememberOrgDefaultsForTests(
             settings.ConVox_URL__c,
-            settings.ConvoxCCS_Access_token__c,
-            settings.Session_Cookie__c
+            'Test Access Token',
+            null
         );
         // Create test process
         Process__c process = new Process__c(
@@ -421,8 +420,7 @@ static void testSaveSettingsRecordCreateAndUpdate() {
         if (existingSettings.isEmpty()) {
             settings = new ConvoxCustomConfig__c(
                 Name = 'Settings1',
-                ConVox_URL__c = 'https://test.convox.com',
-                ConvoxCCS_Access_token__c = 'Test Access Token'
+                ConVox_URL__c = 'https://test.convox.com'
             );
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
@@ -437,8 +435,7 @@ static void testSaveSettingsRecordCreateAndUpdate() {
         // 2. Try to create a second settings record (should fail)
         ConvoxCustomConfig__c settings2 = new ConvoxCustomConfig__c(
             Name = 'Settings2',
-            ConVox_URL__c = 'https://test2.convox.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
+            ConVox_URL__c = 'https://test2.convox.com'
         );
         Boolean exceptionThrown = false;
         try {
@@ -654,8 +651,7 @@ static void testSaveSettingsRecordFLSException() {
 
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Fail Settings',
-            ConVox_URL__c = 'https://fail.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
+            ConVox_URL__c = 'https://fail.com'
         );
 
         try {
@@ -781,8 +777,7 @@ static void testSaveSettingsRecordFLSException() {
             ConvoxSetupController.testSimulateFLSFailure = true;
             ConvoxCustomConfig__c s = new ConvoxCustomConfig__c(
                 Name = 'FLS Settings',
-                ConVox_URL__c = 'https://fls-test.com',
-                ConvoxCCS_Access_token__c = 'Test Access Token'
+                ConVox_URL__c = 'https://fls-test.com'
             );
             try {
                 ConvoxSetupController.saveSettingsRecord(s);
@@ -1129,7 +1124,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSaveSettingsRecordUpdatePath() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            ConvoxCustomConfig__c existing = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
+            ConvoxCustomConfig__c existing = [SELECT Id, ConVox_URL__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
             existing.ConVox_URL__c = 'https://updated-path.convox.com';
             Test.startTest();
             Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
@@ -1280,8 +1275,7 @@ static void testSaveSettingsRecordFLSException() {
             try {
                 ConvoxSetupController.saveSettingsRecord(new ConvoxCustomConfig__c(
                     Name = 'CrudFailSettings',
-                    ConVox_URL__c = 'https://crud-fail.example.com',
-                    ConvoxCCS_Access_token__c = 'token'
+                    ConVox_URL__c = 'https://crud-fail.example.com'
                 ));
                 Assert.fail('Expected CRUD failure for settings create');
             } catch (AuraHandledException e) {
@@ -1300,7 +1294,7 @@ static void testSaveSettingsRecordFLSException() {
             Convox_Disposition__c dispRec = [SELECT Id, Name, Disposition_Code__c, Active__c, Process__c FROM Convox_Disposition__c  WITH USER_MODE LIMIT 1];
             Convox_Break__c breakRec = [SELECT Id, Name, Break_Description__c, Break_Time__c, Process__c FROM Convox_Break__c  WITH USER_MODE LIMIT 1];
             Convox_User__c userRec = [SELECT Id, Name, Convox_User_Id__c, Convox_Password__c, Active__c, Process__c, salesforce_user__c FROM Convox_User__c  WITH USER_MODE LIMIT 1];
-            ConvoxCustomConfig__c settingsRec = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
+            ConvoxCustomConfig__c settingsRec = [SELECT Id, ConVox_URL__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
 
             ConvoxSetupController.testSimulateCrudFailure = true;
             try {
@@ -1338,8 +1332,7 @@ static void testSaveSettingsRecordFLSException() {
             try {
                 ConvoxSetupController.saveSettingsRecord(new ConvoxCustomConfig__c(
                     Name = 'CreateCrudFailSettings',
-                    ConVox_URL__c = 'https://create-crud-fail.example.com',
-                    ConvoxCCS_Access_token__c = 'token'
+                    ConVox_URL__c = 'https://create-crud-fail.example.com'
                 ));
                 Assert.fail('Expected create CRUD failure for settings');
             } catch (AuraHandledException e) {
@@ -1354,7 +1347,7 @@ static void testSaveSettingsRecordFLSException() {
     static void testSettingsUpdateFlsFailureSimulation() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
-            ConvoxCustomConfig__c existing = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
+            ConvoxCustomConfig__c existing = [SELECT Id, ConVox_URL__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
             existing.ConVox_URL__c = 'https://fls-fail-update.example.com';
 
             ConvoxSetupController.testSimulateFLSFailure = true;
@@ -1455,7 +1448,7 @@ static void testSaveSettingsRecordFLSException() {
             Convox_Disposition__c dispRec = [SELECT Id, Name, Disposition_Code__c, Active__c, Process__c FROM Convox_Disposition__c  WITH USER_MODE LIMIT 1];
             Convox_Break__c breakRec = [SELECT Id, Name, Break_Description__c, Break_Time__c, Process__c FROM Convox_Break__c  WITH USER_MODE LIMIT 1];
             Convox_User__c userRec = [SELECT Id, Name, Convox_User_Id__c, Convox_Password__c, Active__c, Process__c, salesforce_user__c FROM Convox_User__c  WITH USER_MODE LIMIT 1];
-            ConvoxCustomConfig__c cfg = [SELECT Id, ConVox_URL__c, ConvoxCCS_Access_token__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
+            ConvoxCustomConfig__c cfg = [SELECT Id, ConVox_URL__c FROM ConvoxCustomConfig__c  WITH USER_MODE LIMIT 1];
 
             List<String> modes = new List<String>{
                 'SAVE_SETTINGS_ACCESS', 'SAVE_SETTINGS_CUD_ACCESS', 'HAS_FIELD_ACCESS_NULL',

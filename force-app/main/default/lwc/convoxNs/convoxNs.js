@@ -1,8 +1,12 @@
-import { createRecord, updateRecord, deleteRecord } from 'lightning/uiRecordApi';
-import SESSION_OBJECT from '@salesforce/schema/Convox_User_Session__c';
-import SESSION_HISTORY_OBJECT from '@salesforce/schema/Convox_User_Session_History__c';
+import { createRecord, updateRecord } from 'lightning/uiRecordApi';
+import SESSION_OBJECT from '@salesforce/schema/convox_user_session__c';
 
 const NS = 'ConVoxCCS__';
+
+function packagePrefix() {
+    const apiName = SESSION_OBJECT && SESSION_OBJECT.objectApiName;
+    return apiName && apiName.startsWith(NS) ? NS : '';
+}
 
 function isPlainObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -95,6 +99,7 @@ export function toNamespacedUiFields(localValues) {
     if (!localValues) {
         return fields;
     }
+    const prefix = packagePrefix();
     for (const [key, value] of Object.entries(localValues)) {
         if (value === undefined || value === null) {
             continue;
@@ -102,7 +107,7 @@ export function toNamespacedUiFields(localValues) {
         if (key === 'Id' || key === 'Name' || key.startsWith(NS)) {
             fields[key] = value;
         } else {
-            fields[NS + key] = value;
+            fields[prefix + key] = value;
         }
     }
     return fields;
@@ -119,45 +124,6 @@ export async function upsertUiRecord(objectApiName, fields) {
     }
     const created = await createRecord({ apiName: objectApiName, fields: payload });
     return created.id;
-}
-
-export async function applyLoginSessionWrites(writes) {
-    if (!writes) {
-        return;
-    }
-    const archive = writes.archive || [];
-    for (const item of archive) {
-        if (item.history) {
-            await createRecord({
-                apiName: SESSION_HISTORY_OBJECT.objectApiName,
-                fields: toNamespacedUiFields(item.history)
-            });
-        }
-        if (item.sessionId) {
-            await deleteRecord(item.sessionId);
-        }
-    }
-    if (writes.newSession) {
-        await createRecord({
-            apiName: SESSION_OBJECT.objectApiName,
-            fields: toNamespacedUiFields(writes.newSession)
-        });
-    }
-}
-
-export async function applyLogoutSessionWrites(writes) {
-    if (!writes) {
-        return;
-    }
-    if (writes.history) {
-        await createRecord({
-            apiName: SESSION_HISTORY_OBJECT.objectApiName,
-            fields: toNamespacedUiFields(writes.history)
-        });
-    }
-    if (writes.sessionId) {
-        await deleteRecord(writes.sessionId);
-    }
 }
 
 export async function patchSession(sessionId, localFields) {

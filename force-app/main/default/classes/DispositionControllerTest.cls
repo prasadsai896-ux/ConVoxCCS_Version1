@@ -4,14 +4,13 @@ private class DispositionControllerTest {
     static void setupTestData() {
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
-            ConVox_URL__c = 'https://test.convox.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
+            ConVox_URL__c = 'https://test.convox.com'
         );
         insert settings;
         ConvoxSettingsUtil.rememberOrgDefaultsForTests(
             settings.ConVox_URL__c,
-            settings.ConvoxCCS_Access_token__c,
-            settings.Session_Cookie__c
+            'Test Access Token',
+            null
         );
         Profile p = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
         User standardUser = new User(Alias = 'stusr', Email = 'dispositiontest@convox.test', EmailEncodingKey = 'UTF-8',
@@ -190,9 +189,8 @@ private class DispositionControllerTest {
 
     @isTest
     static void testSendHttpRequestCookieAndErrorPaths() {
-        ConvoxCustomConfig__c cfg = [SELECT Id, Session_Cookie__c FROM ConvoxCustomConfig__c LIMIT 1];
-        cfg.Session_Cookie__c = 'SESSIONID=disp-cookie';
-        update cfg;
+        ConvoxCustomConfig__c cfg = [SELECT ConVox_URL__c FROM ConvoxCustomConfig__c LIMIT 1];
+        ConvoxSettingsUtil.rememberOrgDefaultsForTests(cfg.ConVox_URL__c, null, 'SESSIONID=disp-cookie');
 
         List<Convox_Disposition__c> dispositions = [SELECT Id FROM Convox_Disposition__c LIMIT 1];
 

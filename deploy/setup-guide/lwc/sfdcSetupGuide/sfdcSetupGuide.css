@@ -1,0 +1,470 @@
+:host {
+    display: block;
+    color: #181818;
+}
+
+.api-log-details { overflow-wrap: anywhere; }
+.api-log-details h3 { margin-top: 1rem; margin-bottom: .4rem; }
+.api-log-details pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem; background: #f5f7fa; border: 1px solid #d8dde6; border-radius: .25rem; }
+
+.shell {
+    min-height: 40rem;
+    overflow: hidden;
+    border: 1px solid #d8dde6;
+    border-radius: .75rem;
+    background: #fff;
+}
+
+.hero {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.1rem 1.4rem;
+    border-bottom: 1px solid #d8dde6;
+}
+
+.brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+}
+
+.brand-tile {
+    display: grid;
+    width: 6.2rem;
+    height: 3.3rem;
+    place-items: center;
+    padding: .35rem;
+    border: 1px solid #d8dde6;
+    border-radius: .5rem;
+    background: #fff;
+}
+
+.brand-tile.salesforce {
+    width: 4.3rem;
+}
+
+.brand-tile img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.integration-link {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border-radius: 50%;
+    background: #0176d3;
+    color: #fff;
+}
+
+.hero-copy {
+    flex: 1;
+}
+
+.hero h1 {
+    margin: 0;
+    color: #032d60;
+    font-size: 1.55rem;
+    font-weight: 700;
+}
+
+.hero p {
+    margin: .2rem 0 0;
+    color: #444;
+}
+
+.kicker {
+    color: #0176d3 !important;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+}
+
+.version {
+    padding: .35rem .65rem;
+    border: 1px solid #c9d8e8;
+    border-radius: 999px;
+    color: #032d60;
+    font-size: .78rem;
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    padding: .7rem 1.2rem;
+    border-bottom: 1px solid #d8dde6;
+    background: #f8fafc;
+}
+
+.toolbar button {
+    padding: .45rem .8rem;
+    border: 1px solid #8e9cad;
+    background: #fff;
+    color: #032d60;
+}
+
+.toolbar button:first-child {
+    border-radius: 999px 0 0 999px;
+}
+
+.toolbar button:nth-child(2) {
+    border-radius: 0 999px 999px 0;
+}
+
+.toolbar button.active {
+    border-color: #0176d3;
+    background: #0176d3;
+    color: #fff;
+}
+
+.toolbar small {
+    margin-left: auto;
+    color: #5c5c5c;
+}
+
+.workspace {
+    display: grid;
+    min-height: 34rem;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: start;
+    background: #f8fafc;
+}
+
+.workspace nav {
+    min-height: 100%;
+    padding: 1rem .75rem;
+    border-right: 1px solid #d8dde6;
+    background: #f2f7fc;
+}
+
+.step-button {
+    display: flex;
+    width: 100%;
+    gap: .65rem;
+    margin-bottom: .25rem;
+    padding: .65rem;
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    color: #181818;
+    text-align: left;
+}
+
+.step-button:hover {
+    background: #e5f1fb;
+}
+
+.step-button.selected {
+    background: #d8edff;
+    color: #032d60;
+}
+
+.step-button i,
+.workspace main article > i {
+    display: grid;
+    width: 1.55rem;
+    height: 1.55rem;
+    flex: 0 0 1.55rem;
+    place-items: center;
+    border-radius: 50%;
+    background: #0176d3;
+    color: #fff;
+    font-style: normal;
+}
+
+.step-button small {
+    display: block;
+    margin-top: .15rem;
+    color: #5c5c5c;
+    font-size: .7rem;
+}
+
+.workspace main,
+.diagnostics {
+    min-width: 0;
+    max-width: 70rem;
+    padding: 1.5rem 1.8rem 2rem;
+}
+
+.workspace main h2,
+.diagnostics h2 {
+    margin: .2rem 0 .45rem;
+    color: #032d60;
+    font-size: 1.4rem;
+}
+
+.lead {
+    margin: 0 0 1rem;
+    color: #444;
+    line-height: 1.5;
+}
+
+.workspace main article {
+    display: grid;
+    grid-template-columns: 1.7rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: .75rem;
+    margin: .65rem 0;
+    padding: .9rem 1rem;
+    border: 1px solid #d8e2ed;
+    border-radius: .6rem;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(3, 45, 96, .04);
+}
+
+.workspace main article h3,
+.health h3 {
+    margin: 0 0 .3rem;
+    color: #032d60;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.workspace main article p,
+.workspace main article li,
+.workspace main section li {
+    margin: 0;
+    color: #3e3e3c;
+    line-height: 1.5;
+}
+
+.workspace main article a,
+.workspace main article button {
+    align-self: center;
+    padding: .4rem .7rem;
+    border: 1px solid #0176d3;
+    border-radius: 999px;
+    background: #fff;
+    color: #0176d3;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.workspace main article em {
+    align-self: center;
+    padding: .3rem .55rem;
+    border-radius: 999px;
+    background: #eef6ff;
+    color: #032d60;
+    font-size: .72rem;
+    font-style: normal;
+    white-space: nowrap;
+}
+
+.summary,
+.warning,
+.result {
+    margin: .8rem 0;
+    padding: .75rem .9rem;
+    border-radius: .4rem;
+    line-height: 1.5;
+}
+
+.summary {
+    border-left: 4px solid #0176d3;
+    background: #f3f7fb;
+}
+
+.warning {
+    border-left: 4px solid #fe9339;
+    background: #fff7e6;
+    color: #4f2c00;
+}
+
+.result {
+    border: 1px solid #d8dde6;
+}
+
+.result.success {
+    background: #e8f5e9;
+    color: #194e31;
+}
+
+.result.failure {
+    background: #fbe9e7;
+    color: #8e030f;
+}
+
+.checklist {
+    margin: .5rem 0 1rem;
+    padding-left: 1.35rem;
+}
+
+.checklist li {
+    margin: .45rem 0 !important;
+    line-height: 1.5;
+}
+
+.optional-standard-lead {
+    margin: 1rem 0;
+    padding: .9rem 1rem;
+    border: 1px solid #cbdff3;
+    border-radius: .6rem;
+    background: #f8fbff;
+}
+
+.optional-standard-lead summary {
+    color: #032d60;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.optional-standard-lead p {
+    margin: .7rem 0;
+    line-height: 1.5;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .75rem;
+    margin: .75rem 0;
+}
+
+.next {
+    display: block;
+    margin: 1.2rem 0 0 auto;
+    padding: .55rem 1rem;
+    border: 0;
+    border-radius: .3rem;
+    background: #0176d3;
+    color: #fff;
+    font-weight: 700;
+}
+
+.diagnostic-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .75rem;
+}
+
+.metrics article {
+    padding: .85rem;
+    border: 1px solid #d8dde6;
+    border-radius: .5rem;
+    background: #f7f9fb;
+}
+
+.metrics span {
+    display: block;
+    color: #5c5c5c;
+}
+
+.metrics strong {
+    display: block;
+    margin-top: .25rem;
+    color: #032d60;
+    font-size: 1.3rem;
+}
+
+.health {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid #d8dde6;
+    border-radius: .5rem;
+    background: #fff;
+}
+
+.health p {
+    margin: .35rem 0 .65rem;
+    line-height: 1.5;
+}
+
+.health a {
+    color: #0176d3;
+    font-weight: 600;
+}
+
+.log-toolbar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(9rem, 1fr));
+    gap: .7rem 1rem;
+    align-items: end;
+    margin: .75rem 0 1rem;
+}
+
+.log-actions {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+.log-count {
+    color: #032d60;
+}
+
+@media (max-width: 900px) {
+    .workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .workspace nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        border-right: 0;
+        border-bottom: 1px solid #d8dde6;
+    }
+
+    .workspace main,
+    .diagnostics {
+        padding: 1.2rem;
+    }
+
+    .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .log-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .hero {
+        padding: .9rem;
+    }
+
+    .brand-lockup,
+    .version,
+    .toolbar small {
+        display: none;
+    }
+
+    .toolbar {
+        padding: .6rem .75rem;
+    }
+
+    .workspace nav,
+    .metrics,
+    .log-toolbar,
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .workspace main,
+    .diagnostics {
+        padding: .9rem;
+    }
+
+    .workspace main article {
+        grid-template-columns: 1.7rem minmax(0, 1fr);
+    }
+
+    .workspace main article > a,
+    .workspace main article > button,
+    .workspace main article > lightning-button,
+    .workspace main article > em {
+        grid-column: 2;
+        justify-self: start;
+    }
+}

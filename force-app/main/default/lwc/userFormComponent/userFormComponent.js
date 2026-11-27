@@ -1,6 +1,6 @@
 import { LightningElement, api, track, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import { createRecord, deleteRecord, updateRecord } from 'lightning/uiRecordApi';
+import { createRecord, deleteRecord } from 'lightning/uiRecordApi';
 import getProcesses from '@salesforce/apex/ConvoxSetupController.getProcesses';
 import getQueues from '@salesforce/apex/ConvoxSetupController.getQueues';
 import getUserById from '@salesforce/apex/ConvoxSetupController.getUserById';
@@ -9,7 +9,7 @@ import handleUserCreation from '@salesforce/apex/ConvoxUserController.handleUser
 import handleUserModification from '@salesforce/apex/ConvoxUserController.handleUserModification';
 import getAvailableSalesforceUsers from '@salesforce/apex/ConvoxSetupController.getAvailableSalesforceUsers';
 import checkUserUniqueness from '@salesforce/apex/ConvoxSetupController.checkUserUniqueness';
-import encryptPasswordForSave from '@salesforce/apex/ConvoxSetupController.encryptPasswordForSave';
+import storeUserSecret from '@salesforce/apex/ConvoxSetupController.storeUserSecret';
 import getJunctionRecordIds from '@salesforce/apex/ConvoxSetupController.getJunctionRecordIds';
 import { stripNs, namespacedPayload, upsertUiRecord } from 'c/convoxNs';
 import USER_OBJECT from '@salesforce/schema/Convox_User__c';
@@ -27,7 +27,6 @@ import REMOTE_LOGIN_FIELD from '@salesforce/schema/Convox_User__c.Enable_Remote_
 import WEBRTC_FIELD from '@salesforce/schema/Convox_User__c.Enable_WebRTC_Phone__c';
 import QUEUES_CHECKED_FIELD from '@salesforce/schema/Convox_User__c.queues_checked__c';
 import SALESFORCE_USER_FIELD from '@salesforce/schema/Convox_User__c.salesforce_user__c';
-import ACCESS_TOKEN_FIELD from '@salesforce/schema/Convox_User__c.convox_access_token__c';
 import PROCESS_JUNCTION_OBJECT from '@salesforce/schema/Junction_user_process__c';
 import PROCESS_JUNCTION_USER_FIELD from '@salesforce/schema/Junction_user_process__c.Convox_User__c';
 import PROCESS_JUNCTION_PROCESS_FIELD from '@salesforce/schema/Junction_user_process__c.convox_process__c';
@@ -312,15 +311,15 @@ export default class UserFormComponent extends LightningElement {
             Id: this.recordId
         }, USER_SAVE_FIELDS);
 
+        const typedSecret = this.user.Convox_Password__c;
         const persistUser = async () => {
             const payload = { ...userRecord };
-            const password = this.user.Convox_Password__c;
-            if (password) {
-                payload[CONV_PASSWORD_FIELD.fieldApiName] = await encryptPasswordForSave({ plainPassword: password });
-            } else {
-                delete payload[CONV_PASSWORD_FIELD.fieldApiName];
+            delete payload[CONV_PASSWORD_FIELD.fieldApiName];
+            const savedId = await upsertUiRecord(USER_OBJECT.objectApiName, payload);
+            if (typedSecret) {
+                await storeUserSecret({ userId: savedId, plainValue: typedSecret });
             }
-            return upsertUiRecord(USER_OBJECT.objectApiName, payload);
+            return savedId;
         };
 
         persistUser()
@@ -335,17 +334,7 @@ export default class UserFormComponent extends LightningElement {
                         oldUserId: this.user.Convox_User_Id__c
                     });
                 }
-                return handleUserCreation({ userId: result }).then((token) => {
-                    if (!token) {
-                        return result;
-                    }
-                    return updateRecord({
-                        fields: {
-                            Id: result,
-                            [ACCESS_TOKEN_FIELD.fieldApiName]: token
-                        }
-                    });
-                });
+                return handleUserCreation({ userId: result });
             })
             .then(() => {
                 this.dispatchEvent(new CustomEvent('save'));

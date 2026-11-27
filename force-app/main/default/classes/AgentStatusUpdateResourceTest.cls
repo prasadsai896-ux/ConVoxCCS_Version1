@@ -130,9 +130,7 @@ static void testHandleStatusUpdateSuccess() {
         RestContext.request = req;
         RestContext.response = new RestResponse();
 
-        Test.startTest();
         String result = AgentStatusUpdateResource.handleStatusUpdate();
-        Test.stopTest();
 
         Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
         String status = String.valueOf(respMap.get('status'));

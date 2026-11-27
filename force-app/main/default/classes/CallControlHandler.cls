@@ -50,7 +50,7 @@ public with sharing class CallControlHandler {
             return false;
         }
         Map<String, Schema.SObjectField> m = Schema.sObjectType.Convox_User_Session__c.fields.getMap();
-        String[] fieldsToCheck = new String[]{ 'Name', 'Convox_User_name__c', 'JWT_accesstoken__c', 'login_time__c', 'Is_logged_in__c', 'Agent_Status__c' };
+        String[] fieldsToCheck = new String[]{ 'Name', 'Convox_User_name__c', 'login_time__c', 'Is_logged_in__c', 'Agent_Status__c', 'Agent_Status_Reason__c' };
         for (String f : fieldsToCheck) {
             if (isTestFailureMode('CAN_QUERY_SKIP_LOOP')) {
                 break;
@@ -74,7 +74,8 @@ public with sharing class CallControlHandler {
                 return new List<Convox_User_Session__c>();
             }
             return [
-                SELECT Id, Name, Convox_User_name__c, JWT_accesstoken__c, login_time__c, Agent_Status__c
+                SELECT Id, Name, Convox_User_name__c, login_time__c, Agent_Status__c, Agent_Status_Reason__c,
+                       Convox_Call_Hit_Reference_No__c, Convox_Customer_Number__c
                 FROM Convox_User_Session__c
                 WHERE Convox_User_name__r.Convox_User_Id__c = :userId
                 AND Convox_User_name__r.salesforce_user__c = :UserInfo.getUserId()
@@ -87,19 +88,59 @@ public with sharing class CallControlHandler {
         }
     }
 
+    private static String readSessionBearer(Convox_User_Session__c session) {
+        if (session == null || session.Id == null) {
+            return null;
+        }
+        List<Convox_User_Session__c> rows = [
+            SELECT Call_Credential__c
+            FROM Convox_User_Session__c
+            WHERE Id = :session.Id
+            LIMIT 1
+        ];
+        if (rows.isEmpty() || String.isBlank(rows[0].Call_Credential__c)) {
+            return null;
+        }
+        String stored = rows[0].Call_Credential__c;
+        if (stored.startsWith('v2:') || stored.startsWith('v3:')) {
+            return PasswordEncryptionUtil.decryptPassword(stored);
+        }
+        return null;
+    }
+
+    private static HTTPResponse sendCallControl(Map<String, Object> payload, String accessToken) {
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint(ConvoxSettingsUtil.getNamedEndpoint('/ConVoxCCS/rest/sfdc/api/v1/CallManagement'));
+        req.setMethod('POST');
+        ConvoxSettingsUtil.applyCtiHeaders(req);
+        req.setHeader('Authorization', 'Bearer ' + accessToken); // NOPMD: Endpoint is subscriber ConVox_URL__c; Convox CCS requires per-session Bearer JWT header.
+        req.setTimeout(120000);
+        req.setBody(JSON.serialize(payload));
+        return new Http().send(req);
+    }
+
+    private static Boolean agentIsNotOnBreak(HTTPResponse res) {
+        String body = res == null ? null : res.getBody();
+        return res != null && res.getStatusCode() == 422 && body != null && body.contains('BREAK / MISSED');
+    }
+
+    private static String responseOrControlError(HTTPResponse res) {
+        if (res == null) {
+            return genericControlError();
+        }
+        String body = res.getBody();
+        if (res.getStatusCode() >= 200 && res.getStatusCode() <= 299) {
+            return body;
+        }
+        if (String.isNotBlank(body) && body.trim().startsWith('{')) {
+            return body;
+        }
+        return genericControlError();
+    }
+
     private static HTTPResponse makeApiCall(Map<String, Object> payload, String accessToken) {
         try {
-            String jsonBody = JSON.serialize(payload);
-            HttpRequest req = new HttpRequest();
-            req.setEndpoint(ConvoxSettingsUtil.getNamedEndpoint('/ConVoxCCS/rest/sfdc/api/v1/CallManagement'));
-            req.setMethod('POST');
-            ConvoxSettingsUtil.applyCtiHeaders(req);
-            req.setHeader('Authorization', 'Bearer ' + accessToken); // NOPMD: Endpoint is subscriber ConVox_URL__c; Convox CCS requires per-session Bearer JWT header.
-            req.setTimeout(120000);
-            req.setBody(jsonBody);
-
-            Http http = new Http();
-            HTTPResponse res = http.send(req);
+            HTTPResponse res = sendCallControl(payload, accessToken);
             Integer statusCode = res.getStatusCode();
             if (statusCode < 200 || statusCode > 299) {
                 // Avoid logging external response bodies (may contain sensitive data).
@@ -112,6 +153,37 @@ public with sharing class CallControlHandler {
             throw new AuraHandledException('Call control request failed. Contact your administrator.');
         }
     }
+
+    private static Boolean isWrapupBlocked(String responseBody) {
+        return String.isNotBlank(responseBody) && responseBody.contains('WRAPUP');
+    }
+
+    private static String clearWrapupIfNeeded(
+        Convox_User_Session__c session,
+        String userId,
+        String accessToken,
+        String phoneNumber
+    ) {
+        String callReference = session == null ? null : session.Convox_Call_Hit_Reference_No__c;
+        if (String.isBlank(callReference)) {
+            return null;
+        }
+        HTTPResponse endRes = sendCallControl(new Map<String, Object>{
+            'action' => 'ENDCALL',
+            'endcall_type' => 'CLOSE',
+            'disposition' => 'AUTOWRAPUP',
+            'userid' => userId,
+            'process_name' => '',
+            'mobile_number' => phoneNumber,
+            'set_followUp' => 'N',
+            'callback_date' => '',
+            'callback_hrs' => '',
+            'callback_mins' => '',
+            'callreferenceid' => callReference,
+            'refno' => String.valueOf(System.currentTimeMillis())
+        }, accessToken);
+        return responseOrControlError(endRes);
+    }
     
     @AuraEnabled
     public static String makeOutboundCall(String userId, String phoneNumber) {
@@ -120,8 +192,10 @@ public with sharing class CallControlHandler {
             return 'Error: No active session found for the user';
         }
         Convox_User_Session__c session = activeSessions[0];
-        String authToken = session.JWT_accesstoken__c;
-       
+        String authToken = readSessionBearer(session);
+        if (String.isBlank(authToken)) {
+            return genericControlError();
+        }
         
         try {
             Map<String, Object> requestBody = new Map<String, Object>{
@@ -131,9 +205,14 @@ public with sharing class CallControlHandler {
                 'refno' => String.valueOf(System.currentTimeMillis())
             };
 
-            HTTPResponse res = makeApiCall(requestBody, authToken);
-            String responseBody = res.getBody();
-          
+            HTTPResponse res = sendCallControl(requestBody, authToken);
+            String responseBody = responseOrControlError(res);
+            if (isWrapupBlocked(responseBody)) {
+                clearWrapupIfNeeded(session, userId, authToken, phoneNumber);
+                requestBody.put('refno', String.valueOf(System.currentTimeMillis()));
+                res = sendCallControl(requestBody, authToken);
+                responseBody = responseOrControlError(res);
+            }
             return responseBody;
             
         } catch (Exception e) {
@@ -151,27 +230,38 @@ public with sharing class CallControlHandler {
             return 'Error: No active session found for the user';
         }
         Convox_User_Session__c session = activeSessions[0];
-        String authToken = session.JWT_accesstoken__c;
+        String authToken = readSessionBearer(session);
+        if (String.isBlank(authToken)) {
+            return genericControlError();
+        }
         try {
             if (isTestFailureMode('ENDCALL_FORCE_EXCEPTION')) {
                 throw new AuraHandledException('Forced endCall exception');
             }
+            String callReferenceId = req.callReferenceId;
+            if (String.isBlank(callReferenceId)) {
+                callReferenceId = session.Convox_Call_Hit_Reference_No__c;
+            }
+            String mobileNumber = req.mobileNumber;
+            if (String.isBlank(mobileNumber)) {
+                mobileNumber = session.Convox_Customer_Number__c;
+            }
             Map<String, Object> requestBody = new Map<String, Object>{
                 'action' => 'ENDCALL',
                 'endcall_type' => 'CLOSE',
-                'disposition' => req.disposition,
+                'disposition' => String.isBlank(req.disposition) ? 'AUTOWRAPUP' : req.disposition,
                 'userid' => req.userId,
                 'process_name' => req.processName,
-                'mobile_number' => req.mobileNumber,
+                'mobile_number' => mobileNumber,
                 'set_followUp' => (req.setFollowUp == true) ? 'Y' : 'N',
                 'callback_date' => req.callbackDate,
                 'callback_hrs' => req.callbackHrs,
                 'callback_mins' => req.callbackMins,
-                'callreferenceid' => req.callReferenceId,
+                'callreferenceid' => callReferenceId,
                 'refno' => String.valueOf(System.currentTimeMillis())
             };
-            HTTPResponse res = makeApiCall(requestBody, authToken);
-            return res.getBody();
+            HTTPResponse res = sendCallControl(requestBody, authToken);
+            return responseOrControlError(res);
         } catch (Exception e) {
             return genericControlError();
         }
@@ -185,7 +275,7 @@ public with sharing class CallControlHandler {
             return 'Error: No active session found for the user';
         }
         Convox_User_Session__c session = activeSessions[0];
-        String authToken = session.JWT_accesstoken__c;
+        String authToken = readSessionBearer(session);
         try {
             if (isTestFailureMode('HOLD_FORCE_EXCEPTION')) {
                 throw new AuraHandledException('Forced hold exception');
@@ -211,7 +301,7 @@ public with sharing class CallControlHandler {
             return 'Error: No active session found for the user';
         }
         Convox_User_Session__c session = activeSessions[0];
-        String authToken = session.JWT_accesstoken__c;
+        String authToken = readSessionBearer(session);
         try {
             if (isTestFailureMode('UNHOLD_FORCE_EXCEPTION')) {
                 throw new AuraHandledException('Forced unhold exception');
@@ -237,7 +327,7 @@ public with sharing class CallControlHandler {
             return 'Error: No active session found for the user';
         }
         Convox_User_Session__c session = activeSessions[0];
-        String authToken = session.JWT_accesstoken__c;
+        String authToken = readSessionBearer(session);
         try {
             if (isTestFailureMode('MUTE_FORCE_EXCEPTION')) {
                 throw new AuraHandledException('Forced mute exception');
@@ -276,7 +366,7 @@ public with sharing class CallControlHandler {
             return 'Error: No active session found for the user';
         }
         Convox_User_Session__c session = activeSessions[0];
-        String authToken = session.JWT_accesstoken__c;
+        String authToken = readSessionBearer(session);
         try {
             if (isTestFailureMode('UNMUTE_FORCE_EXCEPTION')) {
                 throw new AuraHandledException('Forced unmute exception');
@@ -315,10 +405,28 @@ public with sharing class CallControlHandler {
             return 'Error: No active session found for the user';
         }
         Convox_User_Session__c session = activeSessions[0];
-        String authToken = session.JWT_accesstoken__c;
+        String authToken = readSessionBearer(session);
         try {
             if (isTestFailureMode('READY_FORCE_EXCEPTION')) {
                 throw new AuraHandledException('Forced ready exception');
+            }
+            if (String.isBlank(authToken)) {
+                return genericControlError();
+            }
+            String breakType = String.isNotBlank(session.Agent_Status_Reason__c)
+                ? session.Agent_Status_Reason__c
+                : 'FIRSTLOGIN';
+            if (session.Agent_Status__c == 'BREAK'
+                || session.Agent_Status__c == 'MISSED'
+                || session.Agent_Status__c == 'FIRSTLOGIN'
+                || breakType == 'FIRSTLOGIN'
+                || breakType == 'MISSED') {
+                sendCallControl(new Map<String, Object>{
+                    'action' => 'AGENTBREAK',
+                    'userid' => userId,
+                    'break_type' => breakType,
+                    'refno' => String.valueOf(System.currentTimeMillis())
+                }, authToken);
             }
             Map<String, Object> requestBody = new Map<String, Object>{
                 'action' => 'READYAGENT',
@@ -326,7 +434,24 @@ public with sharing class CallControlHandler {
                 'refno' => String.valueOf(System.currentTimeMillis())
             };
 
-            HTTPResponse res = makeApiCall(requestBody, authToken);
+            HTTPResponse res = sendCallControl(requestBody, authToken);
+            if (agentIsNotOnBreak(res)) {
+                sendCallControl(new Map<String, Object>{
+                    'action' => 'AGENTBREAK',
+                    'userid' => userId,
+                    'break_type' => breakType,
+                    'refno' => String.valueOf(System.currentTimeMillis())
+                }, authToken);
+                requestBody.put('refno', String.valueOf(System.currentTimeMillis()));
+                res = sendCallControl(requestBody, authToken);
+            }
+            if (res.getStatusCode() < 200 || res.getStatusCode() > 299) {
+                String failureBody = res.getBody();
+                if (String.isNotBlank(failureBody) && failureBody.trim().startsWith('{')) {
+                    return failureBody;
+                }
+                return genericControlError();
+            }
             String responseBody = res.getBody();
             if (res.getStatusCode() == 200) {
                 Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(responseBody);
@@ -354,7 +479,7 @@ public with sharing class CallControlHandler {
             return 'Error: No active session found for the user';
         }
         Convox_User_Session__c session = activeSessions[0];
-        String authToken = session.JWT_accesstoken__c;
+        String authToken = readSessionBearer(session);
         try {
             if (isTestFailureMode('BREAK_FORCE_EXCEPTION')) {
                 throw new AuraHandledException('Forced break exception');

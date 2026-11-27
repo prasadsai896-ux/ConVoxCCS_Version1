@@ -5,14 +5,13 @@ private class QueueControllerTest {
         // Create test config
         ConvoxCustomConfig__c settings = new ConvoxCustomConfig__c(
             Name = 'Test Settings',
-            ConVox_URL__c = 'https://test.convox.com',
-            ConvoxCCS_Access_token__c = 'Test Access Token'
+            ConVox_URL__c = 'https://test.convox.com'
         );
         insert settings;
         ConvoxSettingsUtil.rememberOrgDefaultsForTests(
             settings.ConVox_URL__c,
-            settings.ConvoxCCS_Access_token__c,
-            settings.Session_Cookie__c
+            'Test Access Token',
+            null
         );
         
         // Create test process
@@ -340,9 +339,8 @@ private class QueueControllerTest {
 
     @isTest
     static void testRealQueryFieldChecksAndCookieHeader() {
-        ConvoxCustomConfig__c settings = [SELECT Id, Session_Cookie__c FROM ConvoxCustomConfig__c LIMIT 1];
-        settings.Session_Cookie__c = 'SESSIONID=queue-cookie';
-        update settings;
+        ConvoxCustomConfig__c settings = [SELECT ConVox_URL__c FROM ConvoxCustomConfig__c LIMIT 1];
+        ConvoxSettingsUtil.rememberOrgDefaultsForTests(settings.ConVox_URL__c, null, 'SESSIONID=queue-cookie');
 
         Convox_Queue__c queue = [SELECT Id FROM Convox_Queue__c LIMIT 1];
         Test.startTest();
