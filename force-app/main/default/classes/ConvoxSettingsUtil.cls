@@ -158,10 +158,10 @@ public with sharing class ConvoxSettingsUtil {
             setting.Integration_Url__c = url.length() > 255 ? url.substring(0, 255) : url;
         }
         if (String.isNotBlank(token)) {
-            setting.Access_Token__c = token.length() > 255 ? token.substring(0, 255) : token;
+            setting.Access_Token__c = cipherForStorage(token);
         }
         if (cookie != null) {
-            setting.Session_Cookie__c = cookie.length() > 255 ? cookie.substring(0, 255) : cookie;
+            setting.Session_Cookie__c = cipherForStorage(cookie);
         }
         Database.upsert(setting, AccessLevel.SYSTEM_MODE);
         configLoaded = false;
@@ -175,6 +175,9 @@ public with sharing class ConvoxSettingsUtil {
         String cookieCipher = cipherForStorage(plainCookie);
         if (cipher == null && cookieCipher == null && String.isBlank(url)) {
             return;
+        }
+        if (!canWriteProtectedSetting()) {
+            throw new ConvoxSettingsException('You do not have permission to save the integration secret.');
         }
         Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
         if (setting == null) {
@@ -190,7 +193,7 @@ public with sharing class ConvoxSettingsUtil {
         if (cookieCipher != null) {
             setting.Session_Cookie__c = cookieCipher;
         }
-        Database.upsert(setting, AccessLevel.SYSTEM_MODE);
+        Database.upsert(setting, AccessLevel.USER_MODE);
         configLoaded = false;
         cachedConfig = null;
         baseUrl = null;
@@ -210,15 +213,19 @@ public with sharing class ConvoxSettingsUtil {
         return cipher;
     }
 
+    private static Boolean canWriteProtectedSetting() {
+        return Schema.sObjectType.Convox_Encryption_Key__c.isCreateable()
+            && Schema.sObjectType.Convox_Encryption_Key__c.isUpdateable()
+            && Schema.sObjectType.Convox_Encryption_Key__c.fields.Integration_Url__c.isCreateable()
+            && Schema.sObjectType.Convox_Encryption_Key__c.fields.Integration_Url__c.isUpdateable()
+            && Schema.sObjectType.Convox_Encryption_Key__c.fields.Access_Token__c.isCreateable()
+            && Schema.sObjectType.Convox_Encryption_Key__c.fields.Access_Token__c.isUpdateable()
+            && Schema.sObjectType.Convox_Encryption_Key__c.fields.Session_Cookie__c.isCreateable()
+            && Schema.sObjectType.Convox_Encryption_Key__c.fields.Session_Cookie__c.isUpdateable();
+    }
+
     public static void rememberIntegrationConfig(String url, String token, String cookie) {
-        if (!Schema.sObjectType.Convox_Encryption_Key__c.isCreateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.isUpdateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Integration_Url__c.isCreateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Integration_Url__c.isUpdateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Access_Token__c.isCreateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Access_Token__c.isUpdateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Session_Cookie__c.isCreateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Session_Cookie__c.isUpdateable()) {
+        if (!canWriteProtectedSetting()) {
             return;
         }
         Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
@@ -229,11 +236,13 @@ public with sharing class ConvoxSettingsUtil {
             String trimmed = url.trim();
             setting.Integration_Url__c = trimmed.length() > 255 ? trimmed.substring(0, 255) : trimmed;
         }
-        if (isStorableSecret(token)) {
-            setting.Access_Token__c = token.length() > 255 ? token.substring(0, 255) : token;
+        String tokenCipher = cipherForStorage(token);
+        String cookieCipher = cipherForStorage(cookie);
+        if (tokenCipher != null) {
+            setting.Access_Token__c = tokenCipher;
         }
-        if (isStorableSecret(cookie)) {
-            setting.Session_Cookie__c = cookie.length() > 255 ? cookie.substring(0, 255) : cookie;
+        if (cookieCipher != null) {
+            setting.Session_Cookie__c = cookieCipher;
         }
         if (String.isBlank(setting.Integration_Url__c)
             && String.isBlank(setting.Access_Token__c)
@@ -254,7 +263,7 @@ public with sharing class ConvoxSettingsUtil {
         if (stored.startsWith('v2:') || stored.startsWith('v3:')) {
             return PasswordEncryptionUtil.decryptPassword(stored);
         }
-        return stored;
+        return null;
     }
 
     private static Boolean isStorableSecret(String value) {

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ConVox Dialer — review, org, and configuration</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #1a2332; line-height: 1.45; font-size: 11pt; margin: 28px auto; max-width: 980px; }
+  h1 { font-size: 24pt; color: #0b3a66; margin: 0 0 6px; }
+  h2 { font-size: 15pt; color: #0b3a66; margin: 26px 0 8px; border-bottom: 2px solid #d6e2f0; padding-bottom: 4px; }
+  h3 { font-size: 12.5pt; color: #0b3a66; margin: 16px 0 6px; }
+  .lead { color: #334155; margin: 0 0 16px; }
+  .banner { background: #e8f6ee; border: 1px solid #9ddeb4; color: #14532d; padding: 10px 14px; border-radius: 6px; margin: 12px 0 18px; }
+  .note { background: #fff7ed; border: 1px solid #fdba74; padding: 10px 14px; border-radius: 6px; margin: 10px 0 16px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; }
+  th, td { border: 1px solid #c5d4e6; padding: 7px 8px; vertical-align: top; text-align: left; }
+  th { background: #0b3a66; color: white; }
+  tr:nth-child(even) td { background: #f7fafc; }
+  .closed { color: #166534; font-weight: 700; }
+  .stay { color: #9a3412; font-weight: 700; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background: #f1f5f9; padding: 0 3px; }
+  ul, ol { margin: 6px 0 12px; padding-left: 22px; }
+  li { margin: 0 0 4px; }
+  .footer { margin-top: 22px; color: #64748b; font-size: 9pt; }
+</style>
+</head>
+<body>
+<h1>ConVox Dialer — review, scratch org, and configuration</h1>
+<p class="lead">One page for Hemath’s review, the 30-day scratch org, and the setup steps. Close-out date 8 December 2026. Tokens and the encryption key are not written here. The scratch login password is on this page so this file can be used on its own.</p>
+<div class="banner">Hemath’s review points are closed in the package that is deployed on the scratch org below. The last full related test run was 112 passing and 0 failing. The webhook change after that was 10 passing and 0 failing. Do not build a new package version until this review is accepted.</div>
+
+<h2>Scratch org</h2>
+<p>Checked from the org on 8 December 2026. This org expires on 7 January 2027. <code>ConvoxScratchNew</code> expires on 9 December 2026 and is no longer the review org. Do not use the old <code>ConvoxScratch</code> org.</p>
+<table>
+  <thead>
+    <tr><th>Item</th><th>Value</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Org name</td><td>ConVoxCCS Dialer Scan</td></tr>
+    <tr><td>Alias</td><td>ConvoxScratch30</td></tr>
+    <tr><td>Username</td><td>test-axi1qvnxfknx@example.com</td></tr>
+    <tr><td>URL</td><td>https://saas-agility-5822-dev-ed.scratch.my.salesforce.com</td></tr>
+    <tr><td>Org Id</td><td>00DAw00000J9SAgMAN</td></tr>
+    <tr><td>Edition</td><td>Developer</td></tr>
+    <tr><td>Namespace</td><td>None</td></tr>
+    <tr><td>Status</td><td>Active</td></tr>
+    <tr><td>Created</td><td>8 December 2026</td></tr>
+    <tr><td>Expires</td><td>7 January 2027</td></tr>
+    <tr><td>Dev Hub</td><td>nithinkumar_s828@agentforce.com</td></tr>
+    <tr><td>API version</td><td>68.0</td></tr>
+    <tr><td>Password</td><td><code>5jkkwykgc%xjiMlhslcm</code>. Generated 8 December 2026. To replace it, run <code>sf org generate password --target-org ConvoxScratch30</code></td></tr>
+  </tbody>
+</table>
+<h3>Steps on this org</h3>
+<ol>
+  <li>Open <code>https://saas-agility-5822-dev-ed.scratch.my.salesforce.com</code>.</li>
+  <li>Log in as <code>test-axi1qvnxfknx@example.com</code> with password <code>5jkkwykgc%xjiMlhslcm</code>.</li>
+  <li>Open the App Launcher and select <strong>ConvoxCCS</strong>, then open <strong>Convox Configuration</strong>.</li>
+  <li>Confirm Settings already has the ConVox URL <code>https://h47.deepijatel.in</code>. Leave Integration secret blank. A blank save keeps the copied token.</li>
+  <li>Open the agent <code>saiprasad</code>, type the agent password again, and save. Salesforce masked that field, so the copy could not bring it across.</li>
+  <li>Log in to the dialer as <code>saiprasad</code> with that agent password, the station, and the process <code>SaiprasadDSA</code>.</li>
+</ol>
+<p>Already on this org: remote site <code>Convox_H47</code>, protected encryption key and access token, process, queue, agent, junctions, session, disposition, and break. Permission sets <code>Convox_User</code>, <code>Convox_setup_page</code>, <code>Convox_Permisssions</code>, and <code>Convox_Status_Webhook</code> are assigned to this scratch admin. The dialer user is linked to this admin. The webhook site <code>ConVox</code> is active at <code>https://saas-agility-5822-dev-ed.scratch.my.salesforce-sites.com/services/apexrest/agent-status-update/</code>.</p>
+
+<h2>1. What Hemath asked</h2>
+<table>
+  <thead>
+    <tr><th>Point</th><th>What he found</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1. Login response</td>
+      <td>The login call returned more than the screen needs, including the call token.</td>
+      <td class="closed">Closed</td>
+    </tr>
+    <tr>
+      <td>2. Old secret fields</td>
+      <td>Unused token and cookie fields were still in the package.</td>
+      <td class="closed">Closed</td>
+    </tr>
+    <tr>
+      <td>3. Password save</td>
+      <td><code>storeUserSecret</code> ran in system mode. The setup permission set granted View Encrypted Data, which the screen does not need.</td>
+      <td class="closed">Closed</td>
+    </tr>
+    <tr>
+      <td>4. Encryption key</td>
+      <td><code>PasswordEncryptionUtil</code> read the key from custom metadata before the protected setting.</td>
+      <td class="closed">Closed</td>
+    </tr>
+    <tr>
+      <td>5. Integration secret</td>
+      <td>The token and session cookie could be saved as plain text. Saving settings did not persist the URL and webhook user.</td>
+      <td class="closed">Closed</td>
+    </tr>
+    <tr>
+      <td>6. Permission set</td>
+      <td>The agent permission set granted test classes.</td>
+      <td class="closed">Closed</td>
+    </tr>
+    <tr>
+      <td>7. Debug log</td>
+      <td>Agent sync wrote the callout error into the debug log.</td>
+      <td class="closed">Closed</td>
+    </tr>
+    <tr>
+      <td>8. Guest webhook</td>
+      <td>The site guest updated the agent session in a class without sharing.</td>
+      <td class="closed">Closed</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>2. How each fix works</h2>
+
+<h3>Login</h3>
+<p>A successful login returns only <code>STATUS</code>, <code>userId</code>, <code>process</code>, and <code>station</code>. Failure and logout return <code>STATUS</code>, <code>MESSAGE</code>, and <code>ERRORS</code>. The call token is encrypted and stored on <code>Call_Credential__c</code>. The browser never receives it.</p>
+
+<h3>Old secret fields</h3>
+<p>These public fields were cleared and then deleted: <code>ConvoxCCS_Access_token__c</code>, the public <code>Session_Cookie__c</code>, <code>convox_access_token__c</code>, and <code>JWT_accesstoken__c</code> on the session and on session history. The custom metadata type <code>ConvoxEncryptionConfig__mdt</code> was deleted. The cleanup class that nulled those fields was removed after the fields were gone.</p>
+
+<h3>Password save</h3>
+<p><code>storeUserSecret</code> checks that the user can update <code>Convox_Password__c</code>, reads the agent in user mode, encrypts the password as <code>v3:</code> ciphertext, and updates in user mode. View Encrypted Data is not on the setup permission set.</p>
+
+<h3>Encryption key</h3>
+<p>The key is created in the subscriber org on first use and stored only on the protected hierarchy setting <code>Convox_Encryption_Key__c.Key__c</code>. Apex does not read a key from custom metadata. The package does not contain a key. A hierarchy custom setting cannot use an encrypted field type, so <code>Key__c</code> stays text. That is the Salesforce place for a package secret.</p>
+
+<h3>Integration token and cookie</h3>
+<p>The ConVox URL and the platform-event user are saved on <code>ConvoxCustomConfig__c</code> in user mode. A newly typed integration secret is encrypted and written to the protected setting, also in user mode, after a permission check. A blank secret does not wipe a value that is already stored. A stored value that is not <code>v2:</code> or <code>v3:</code> is ignored when it is read.</p>
+
+<h3>Agent sync</h3>
+<p>Add and modify read the agent in user mode. If Salesforce masks the encrypted password, that password is read again so it can be decrypted. One password that cannot be decrypted is skipped. The rest of the batch continues. Callout errors are not written to the debug log.</p>
+
+<h3>Guest webhook</h3>
+<p>The site guest checks the custom permission <code>Convox_Status_Webhook</code> and publishes <code>AgentStatusUpdate__e</code>. The guest class does not update the session. <code>AgentStatusUpdateTrigger</code> applies the status, reason, call reference, and hold and mute flags to the logged-in session. The site permission set can create the event. It cannot edit the session.</p>
+
+<h2>3. Files changed and added</h2>
+<table>
+  <thead>
+    <tr><th>File</th><th>Change</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>loginController.cls</code></td><td>Login and logout return only the fields the screen uses. The call token is stored encrypted.</td></tr>
+    <tr><td><code>loginControllerTest.cls</code></td><td>Asserts the success payload has four keys and does not contain the call token.</td></tr>
+    <tr><td><code>PasswordEncryptionUtil.cls</code></td><td>Reads the key only from the protected setting. Creates the key in the org when it is missing.</td></tr>
+    <tr><td><code>ConvoxSetupController.cls</code></td><td>Password save is user mode. Settings save writes the URL and webhook user, then stores a new secret on the protected setting.</td></tr>
+    <tr><td><code>ConvoxSettingsUtil.cls</code></td><td>Encrypts the token and cookie before save. User-mode write after a permission check. Ignores plain text on read.</td></tr>
+    <tr><td><code>ConvoxSettingsUtilTest.cls</code></td><td>Checks the round trip: save ciphertext, read the original value, reject an oversized or unsafe value.</td></tr>
+    <tr><td><code>ConvoxUserController.cls</code></td><td>No debug of callout errors. Agent read is user mode, with a second read only when the password is masked.</td></tr>
+    <tr><td><code>ConvoxUserControllerTest.cls</code></td><td>User modification no longer updates the password and calls out in the same transaction.</td></tr>
+    <tr><td><code>AgentStatusUpdateResource.cls</code></td><td>Guest request only publishes the platform event. The without-sharing session update was removed.</td></tr>
+    <tr><td><code>AgentStatusSessionHandler.cls</code></td><td>Added. Applies the event to the logged-in session after a field-permission check.</td></tr>
+    <tr><td><code>AgentStatusUpdateTrigger.trigger</code></td><td>Added. Runs the session handler after <code>AgentStatusUpdate__e</code> is published.</td></tr>
+    <tr><td><code>AgentStatusUpdateResourceTest.cls</code></td><td>Confirms publish succeeds and the trigger sets the session status.</td></tr>
+    <tr><td><code>Convox_User.permissionset-meta.xml</code></td><td>Test classes removed.</td></tr>
+    <tr><td><code>Convox_setup_page.permissionset-meta.xml</code></td><td>View Encrypted Data removed. Credential fields are not granted. Password edit remains so user-mode save works.</td></tr>
+    <tr><td><code>queueFormComponent.js</code></td><td>Queue Length, Queue Drop Time, and PlayBack Frequency are saved as numbers. A text value made Salesforce return “An error occurred while trying to update the record.” Deployed to <code>ConvoxScratch30</code> on 8 December 2026.</td></tr>
+    <tr><td>Deleted fields and metadata</td><td>Five public secret fields and <code>ConvoxEncryptionConfig__mdt</code>.</td></tr>
+    <tr><td><code>LegacySecretFieldCleanup.cls</code></td><td>Removed from source and from the scratch org after the fields were deleted.</td></tr>
+    <tr><td><code>docs/security-review-closeout.html</code>, <code>docs/changes-and-fixes.html</code>, <code>docs/changes-and-fixes.md</code></td><td>Corrected so they no longer say setup can read the credential fields or that the metadata key file still exists.</td></tr>
+    <tr><td><code>reports/Review_Bugs_Closed.txt</code>, <code>reports/CodeAnalyzer_Report.html</code>, <code>reports/False_Positive_Report.html</code></td><td>Old scans are marked historical. Deleted token fields are not open findings.</td></tr>
+  </tbody>
+</table>
+
+<h2>4. How to configure an org</h2>
+<p>Use this after the package is installed. On <code>ConvoxScratch30</code> the code and the copied setup are already there. A subscriber org needs these steps after a new package version is installed.</p>
+<h3>Open the app</h3>
+<ol>
+  <li>Log in to the Salesforce org where the dialer is installed.</li>
+  <li>Open the App Launcher and select <strong>ConvoxCCS</strong>.</li>
+  <li>Open the <strong>Convox Configuration</strong> tab.</li>
+</ol>
+<p>The user who configures the org needs <strong>Convox_setup_page</strong>. An agent who will take calls needs <strong>Convox_User</strong>. Assign both from Setup, Permission Sets, Manage Assignments. After a new package install, assign the sets, refresh the browser, then search for <strong>ConvoxCCS</strong>.</p>
+<h3>Settings</h3>
+<table>
+  <thead><tr><th>Field on screen</th><th>What to enter</th></tr></thead>
+  <tbody>
+    <tr><td>ConVox URL</td><td>An <code>https</code> hostname, for example <code>https://h47.deepijatel.in</code>. A raw IP address is rejected. One settings record only. Do not put a user name or password in the URL.</td></tr>
+    <tr><td>Salesforce platform-event receiver user</td><td>The Salesforce site URL that should receive status posts.</td></tr>
+    <tr><td>Integration secret</td><td>The existing <code>sfdc_access_token</code> value from <code>/var/www/convox_sfdc.conf</code> on the ConVox server. Type it once. Later saves leave this blank so the stored value is kept.</td></tr>
+  </tbody>
+</table>
+<p>The screen label is <strong>Integration secret</strong>. It is encrypted onto the protected setting and is not shown again after save. The server file and this field must stay the same value.</p>
+<h3>Process, queue, and user</h3>
+<ol>
+  <li>Create or confirm the <strong>Process</strong>.</li>
+  <li>Create the <strong>Queue</strong> and attach it to that process.</li>
+  <li>Create the <strong>Disposition</strong> and <strong>Break</strong> values used by that process.</li>
+  <li>Create the <strong>User</strong>. Map the ConVox agent to a Salesforce user, enter the agent password, and assign <strong>Convox_User</strong> to that Salesforce user.</li>
+  <li>Save the user. The first successful add returns a raw agent credential from ConVox. Salesforce encrypts that value. You do not copy it into the browser.</li>
+</ol>
+<h3>Agent login</h3>
+<p>The agent opens ConvoxCCS and logs in with the ConVox user id, password, station, and WebRTC choice. Success is <strong>LI000</strong>. Salesforce stores the call credential on the session. The browser does not receive the token. Logout is <strong>LO000</strong> when ConVox accepts it.</p>
+<h3>Agent-status receiver</h3>
+<p>ConVox posts to <code>/services/apexrest/agent-status-update/</code>. On a namespaced install the path includes <code>ConVoxCCS</code> before <code>agent-status-update</code>. The site guest needs <strong>Convox_Status_Webhook_Site</strong>. That set runs the Apex class, grants <code>Convox_Status_Webhook</code>, and allows create on <code>AgentStatusUpdate__e</code>. It does not grant edit on the session. The guest publishes the event. The trigger updates the logged-in session.</p>
+<p>On the packaging org the site is named <strong>ConVox</strong>, it has no path prefix, and the receiver is <code>https://deepijatelecompvtltd-dev-ed.develop.my.salesforce-sites.com/services/apexrest/ConVoxCCS/agent-status-update</code>. On <code>ConvoxScratch30</code> the site is also named <strong>ConVox</strong>, with no path prefix. Its receiver is <code>https://saas-agility-5822-dev-ed.scratch.my.salesforce-sites.com/services/apexrest/agent-status-update/</code>. The guest user has <code>Convox_Status_Webhook_Site</code>.</p>
+<h3>Do not configure these in the UI</h3>
+<ul>
+  <li>Do not type an encryption key. The org generates it into <code>Convox_Encryption_Key__c</code> the first time a secret is saved.</li>
+  <li>Do not create <code>ConvoxEncryptionConfig</code> metadata. Apex does not read a key from custom metadata.</li>
+  <li>Do not put the access header or the JWT key in a named credential or a custom label.</li>
+  <li>Do not rotate the access header unless <code>/var/www/convox_sfdc.conf</code> and the Salesforce integration secret change in the same step.</li>
+  <li>Do not recreate <code>JWT_accesstoken__c</code>, <code>convox_access_token__c</code>, <code>ConvoxCCS_Access_token__c</code>, the public <code>Session_Cookie__c</code>, or <code>ConvoxEncryptionConfig__mdt</code>.</li>
+</ul>
+
+<h2>5. Where each value is stored</h2>
+<table>
+  <thead><tr><th>Value</th><th>Where it lives</th><th>How it is protected</th></tr></thead>
+  <tbody>
+    <tr><td>ConVox access header</td><td>Protected setting <code>Convox_Encryption_Key__c.Access_Token__c</code></td><td>Encrypted in Apex before save</td></tr>
+    <tr><td>Session cookie</td><td><code>Convox_Encryption_Key__c.Session_Cookie__c</code></td><td>Same. Empty on the scratch org</td></tr>
+    <tr><td>Encryption key</td><td><code>Convox_Encryption_Key__c.Key__c</code></td><td>Generated in that org. Not in source</td></tr>
+    <tr><td>Agent login secret</td><td><code>Convox_User__c.Agent_Credential__c</code></td><td>AES-256 ciphertext, prefix <code>v3:</code></td></tr>
+    <tr><td>Call credential</td><td><code>convox_user_session__c.Call_Credential__c</code></td><td>Same. Decrypted only when Apex places a call</td></tr>
+    <tr><td>Agent password</td><td><code>Convox_User__c.Convox_Password__c</code></td><td>Salesforce encrypted text. The browser never receives it</td></tr>
+  </tbody>
+</table>
+
+<h2>6. What is already on ConvoxScratch30</h2>
+<table>
+  <thead><tr><th>Item</th><th>State</th></tr></thead>
+  <tbody>
+    <tr><td>Package source</td><td>Current <code>force-app</code> deployed. No namespace</td></tr>
+    <tr><td>ConVox URL</td><td><code>https://h47.deepijatel.in</code></td></tr>
+    <tr><td>Remote site</td><td><code>Convox_H47</code> for that host, plus the CSP trusted site</td></tr>
+    <tr><td>Protected key and access token</td><td>Copied from <code>ConvoxScratchNew</code>. Session cookie was already empty</td></tr>
+    <tr><td>Process and queue</td><td><code>SaiprasadDSA</code>, queue type executive</td></tr>
+    <tr><td>Agent</td><td><code>saiprasad</code>, linked to this scratch admin. Agent password must be typed again</td></tr>
+    <tr><td>Junctions, session, disposition, break</td><td>Copied. Session is logged in, status IDLE</td></tr>
+    <tr><td>Permission sets on the scratch admin</td><td><code>Convox_User</code>, <code>Convox_setup_page</code>, <code>Convox_Permisssions</code>, <code>Convox_Status_Webhook</code></td></tr>
+    <tr><td>Webhook site</td><td>Site <code>ConVox</code> is active. Guest has <code>Convox_Status_Webhook_Site</code>. URL <code>https://saas-agility-5822-dev-ed.scratch.my.salesforce-sites.com/services/apexrest/agent-status-update/</code></td></tr>
+    <tr><td>Package version</td><td>Not built. Build <code>ConVox_Dialer</code> from <code>fresh-main</code> (ancestor 1.4.0.1) only after Hemath accepts this source</td></tr>
+  </tbody>
+</table>
+
+<h2>7. Configuration checklist for any other org</h2>
+<p>Do these in each org that runs this package. The scratch org ConvoxScratch30 already has the code and the copied setup. A subscriber org needs the same setup after a new package version is installed.</p>
+<table>
+  <thead>
+    <tr><th>Item</th><th>What to set</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>ConVox URL</td>
+      <td>On Convox Settings, save an https URL with no user name or password in the URL. One settings record only.</td>
+    </tr>
+    <tr>
+      <td>Integration secret</td>
+      <td>Type it once on the setup screen. It is encrypted onto the protected setting. Leave it blank on later saves so the stored value is kept. Do not put it on the public settings object.</td>
+    </tr>
+    <tr>
+      <td>Encryption key</td>
+      <td>Do not create a key record and do not create <code>ConvoxEncryptionConfig</code> metadata. The key is generated in the org the first time a password or secret is encrypted.</td>
+    </tr>
+    <tr>
+      <td>Remote site</td>
+      <td><code>sfdc_pd</code> must be the customer’s https ConVox host. The placeholder host in source is not a live server.</td>
+    </tr>
+    <tr>
+      <td>Agent permission set <code>Convox_User</code></td>
+      <td>Assign to agents. It does not include test classes, <code>Agent_Credential__c</code>, or <code>Call_Credential__c</code>.</td>
+    </tr>
+    <tr>
+      <td>Setup permission set <code>Convox_setup_page</code></td>
+      <td>Assign to the setup admin. It can edit <code>Convox_Password__c</code>. It does not grant View Encrypted Data or the credential fields.</td>
+    </tr>
+    <tr>
+      <td>Site guest</td>
+      <td>Assign <code>Convox_Status_Webhook_Site</code> to the site guest. That set enables <code>AgentStatusUpdateResource</code> and the custom permission <code>Convox_Status_Webhook</code>, and allows create on <code>AgentStatusUpdate__e</code> only.</td>
+    </tr>
+    <tr>
+      <td>Webhook URL</td>
+      <td>The ConVox server posts to <code>/services/apexrest/agent-status-update/</code>. The guest publishes the event. The trigger updates the session. No guest session-field access is required.</td>
+    </tr>
+    <tr>
+      <td>Deleted fields</td>
+      <td>Do not recreate <code>JWT_accesstoken__c</code>, <code>convox_access_token__c</code>, <code>ConvoxCCS_Access_token__c</code>, the public <code>Session_Cookie__c</code>, or <code>ConvoxEncryptionConfig__mdt</code>.</td>
+    </tr>
+    <tr>
+      <td>Package version</td>
+      <td>Not built yet. Build a new <code>ConVox_Dialer</code> version only after Hemath accepts this source.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>8. Later screen fixes do not reopen the points</h2>
+<p>Queue, break, and disposition saves were fixed after the review. Those screens were sending a number as text, or sending Process on an edit. Process on those objects is a master-detail, so Salesforce rejects a change to it. The edit screens now leave Process as it was. The save error text now shows the real field message.</p>
+<p>The user screen was also fixed. Saving an existing user recreates the process link with a name. A blank password does not call the ConVox create. A typed password still goes through <code>storeUserSecret</code> in user mode.</p>
+<p>These changes are in <code>queueFormComponent.js</code>, <code>breaksFormComponent.js</code>, <code>dispositionFormComponent.js</code>, <code>userFormComponent.js</code>, and <code>convoxNs.js</code>. They do not change login, password save, the encryption key, the integration secret, the permission sets, or the guest webhook. Points 1 through 8 stay closed.</p>
+
+<h2>9. What stays, and why</h2>
+<div class="note">
+  <p><code>Key__c</code> stays text on the protected setting. Salesforce does not allow an encrypted field on a hierarchy custom setting. Moving the key to a normal object would make it visible to an admin.</p>
+  <p>The status trigger runs after the event, not inside the guest request. The platform delivers that event as the automated process user, so a user-mode query in the trigger cannot see the agent’s session. The trigger checks field permissions and then updates the session. The guest still cannot write the session.</p>
+</div>
+
+<p class="footer">ConVox CCS dialer. This is the single page. Open <code>docs/hemath-review.html</code> in a browser. The scratch login password is included. The encryption key, access token, and agent password are not.</p>
+</body>
+</html>

@@ -402,6 +402,11 @@ public with sharing class ConvoxSetupController {
             toSave.Salesforce_Platform_Event_reciever_User__c = incomingReceiver;
 
             checkSettingsFLS(toSave.Id == null ? 'create' : 'update');
+            if (toSave.Id == null) {
+                Database.insert(toSave, AccessLevel.USER_MODE);
+            } else {
+                Database.update(toSave, AccessLevel.USER_MODE);
+            }
             if (String.isNotBlank(incomingToken)) {
                 ConvoxSettingsUtil.storeProtectedCalloutSecret(incomingUrl, incomingToken, null);
             }
@@ -603,13 +608,27 @@ public with sharing class ConvoxSetupController {
         if (userId == null || String.isBlank(plainValue)) {
             return;
         }
+        if (!Schema.sObjectType.Convox_User__c.isUpdateable()
+            || !Schema.sObjectType.Convox_User__c.fields.Convox_Password__c.isUpdateable()) {
+            throw new AuraHandledException('You do not have permission to save the agent password.');
+        }
+        List<Convox_User__c> rows = [
+            SELECT Id
+            FROM Convox_User__c
+            WHERE Id = :userId
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        if (rows.isEmpty()) {
+            throw new AuraHandledException('You do not have permission to save the agent password.');
+        }
         try {
             Database.update(
                 new Convox_User__c(
-                    Id = userId,
+                    Id = rows[0].Id,
                     Convox_Password__c = PasswordEncryptionUtil.encryptPassword(plainValue)
                 ),
-                AccessLevel.SYSTEM_MODE
+                AccessLevel.USER_MODE
             );
         } catch (Exception e) {
             throw new AuraHandledException('Unable to save the user. Contact your administrator.');

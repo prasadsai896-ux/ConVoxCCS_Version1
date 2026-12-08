@@ -180,6 +180,10 @@ export default class DispositionFormComponent extends LightningElement {
             Add_to_Process__c: this.addToProcess,
             Process__c: this.process
         }, FIELDS);
+        if (this.recordId) {
+            delete fields.Process__c;
+            delete fields[PROCESS_FIELD.fieldApiName];
+        }
 
         try {
             const recordId = await upsertUiRecord(DISPOSITION_OBJECT.objectApiName, fields);

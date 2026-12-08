@@ -151,8 +151,8 @@ public with sharing class loginController {
         }
     }
 
-    private static Convox_User_Session__c buildNewLoginSession(Id convoxUserId, String authToken) {
-        return new Convox_User_Session__c(
+    private static Convox_User_Session__c buildNewLoginSession(Id convoxUserId, String authToken, String processName) {
+        Convox_User_Session__c session = new Convox_User_Session__c(
             Convox_User_name__c = convoxUserId,
             Name = 'Session_' + System.currentTimeMillis(),
             Is_logged_in__c = true,
@@ -161,6 +161,11 @@ public with sharing class loginController {
             Agent_Status_Reason__c = 'FIRSTLOGIN',
             login_time__c = System.now()
         );
+        if (String.isNotBlank(processName)
+            && Schema.sObjectType.Convox_User_Session__c.fields.Convox_Process_Name__c.isCreateable()) {
+            session.Convox_Process_Name__c = processName;
+        }
+        return session;
     }
 
     private static void assertLoginSessionCreatable(Convox_User_Session__c sessionRecord) {
@@ -199,25 +204,31 @@ public with sharing class loginController {
     }
 
     private static String clientSafeBody(String body) {
-        if (String.isBlank(body)) {
-            return body;
-        }
-        try {
-            Object parsed = JSON.deserializeUntyped(body);
-            if (parsed instanceof Map<String, Object>) {
-                Map<String, Object> payload = (Map<String, Object>) parsed;
-                payload.remove('auth_token');
-                payload.remove('access_token');
-                payload.remove('password');
-                payload.remove('token');
-                payload.remove('jwtToken');
-                payload.remove('sessionKey');
-                return JSON.serialize(payload);
+        Map<String, Object> safe = new Map<String, Object>();
+        if (String.isNotBlank(body)) {
+            try {
+                Object parsed = JSON.deserializeUntyped(body);
+                if (parsed instanceof Map<String, Object>) {
+                    Map<String, Object> payload = (Map<String, Object>) parsed;
+                    if (payload.containsKey('STATUS')) {
+                        safe.put('STATUS', payload.get('STATUS'));
+                    }
+                    if (payload.containsKey('MESSAGE')) {
+                        safe.put('MESSAGE', payload.get('MESSAGE'));
+                    }
+                    if (payload.containsKey('ERRORS')) {
+                        safe.put('ERRORS', payload.get('ERRORS'));
+                    }
+                }
+            } catch (Exception ignored) {
+                safe.clear();
             }
-        } catch (Exception ignored) {
-            return body;
         }
-        return body;
+        if (safe.isEmpty()) {
+            safe.put('STATUS', 'LI001');
+            safe.put('MESSAGE', 'Request failed. Contact your administrator.');
+        }
+        return JSON.serialize(safe);
     }
 
     private static String readOwnAccessToken(Id convoxUserId) {
@@ -242,10 +253,10 @@ public with sharing class loginController {
     }
 
     private static String handleSuccessfulLogin(
-        Map<String, Object> responseBody,
         Convox_User__c userRecord,
         String processName,
-        String authToken
+        String authToken,
+        String station
     ) {
         assertConvoxSessionCreatableForLogin();
         assertConvoxSessionReadableForLogin();
@@ -260,7 +271,7 @@ public with sharing class loginController {
         if (isTestFailureMode('LOGIN_SESSION_CREATE_DENIED_SECOND') || !Schema.sObjectType.Convox_User_Session__c.isCreateable()) {
             throw new AuraHandledException('You do not have permission to create Convox User Session records.');
         }
-        Convox_User_Session__c newSession = buildNewLoginSession(userRecord.Id, authToken);
+        Convox_User_Session__c newSession = buildNewLoginSession(userRecord.Id, authToken, processName);
         assertLoginSessionCreatable(newSession);
         List<Convox_User_Session_History__c> historyRecords = buildSessionHistoryRecords(existingSessions);
         if (!historyRecords.isEmpty()) {
@@ -268,10 +279,12 @@ public with sharing class loginController {
             delete existingSessions;
         }
         insert newSession;
-        responseBody.remove('auth_token');
-        responseBody.put('userId', userRecord.Convox_User_Id__c);
-        responseBody.put('process', processName);
-        return JSON.serialize(responseBody);
+        return JSON.serialize(new Map<String, Object>{
+            'STATUS' => 'LI000',
+            'userId' => userRecord.Convox_User_Id__c,
+            'process' => processName,
+            'station' => station
+        });
     }
 
     @AuraEnabled(cacheable=true)
@@ -452,24 +465,14 @@ public with sharing class loginController {
                 String status = (String) responseBody.get('STATUS');
                 String authToken = (String) responseBody.get('auth_token');
                 if (status == 'LI000' || String.isNotBlank(authToken)) {
-                    return handleSuccessfulLogin(responseBody, userRecord, processName, authToken);
+                    return handleSuccessfulLogin(userRecord, processName, authToken, station);
                 }
                 return clientSafeBody(res.getBody());
             }
 
-            String failureBody = res.getBody();
-            if (String.isNotBlank(failureBody) && failureBody.trim().startsWith('{')) {
-                return clientSafeBody(failureBody);
-            }
-            return JSON.serialize(new Map<String, Object>{
-                'STATUS' => 'LI001',
-                'MESSAGE' => 'Login failed. Contact your administrator.'
-            });
+            return 'Error: Login failed. Contact your administrator.';
         } catch (Exception e) {
-            return JSON.serialize(new Map<String, Object>{
-                'STATUS' => 'LI001',
-                'MESSAGE' => 'Login failed. Contact your administrator.'
-            });
+            return 'Error: Login failed. Contact your administrator.';
         }
     }
 

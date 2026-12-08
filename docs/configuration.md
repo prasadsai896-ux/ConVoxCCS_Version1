@@ -10,7 +10,7 @@ Use this after the credential changes are deployed. Do not put the access header
 
 The user who configures the org needs the permission set **Convox_setup_page**. An agent who will take calls needs **Convox_User**. Both sets are assigned from Setup, Permission Sets, Manage Assignments.
 
-On the scratch org `ConvoxScratch`, those sets are already assigned to `test-6soff2qsuqju@example.com`. Refresh the browser, then search for **ConvoxCCS** in the App Launcher.
+After you install the updated `ConVox_Dialer` package version, assign those permission sets, refresh the browser, then search for **ConvoxCCS** in the App Launcher.
 
 ## 2. Integration settings
 
@@ -74,14 +74,31 @@ Put this URL in the ConVox Salesforce webhook setting. A post that reaches Sales
 - Do not put the access header or the JWT key in a named credential or a custom label.
 - Do not rotate the access header unless you change `/var/www/convox_sfdc.conf` and the Salesforce integration secret in the same step.
 
-## 7. Scratch org used for this work
+## 7. Scratch org and package update
 
 | Item | Value |
 | --- | --- |
-| Name | ConVoxCCS Dialer Scan |
-| Alias | ConvoxScratch |
-| URL | https://speed-saas-6867-dev-ed.scratch.my.salesforce.com |
-| Username | test-6soff2qsuqju@example.com |
-| Expires | 3 December 2026 |
+| Org name | ConVoxCCS Dialer Scan |
+| Alias | ConvoxScratch30 |
+| Username | test-axi1qvnxfknx@example.com |
+| URL | https://saas-agility-5822-dev-ed.scratch.my.salesforce.com |
+| Org Id | 00DAw00000J9SAgMAN |
+| Edition | Developer |
+| Namespace | None |
+| Status | Active |
+| Created | 8 December 2026 |
+| Expires | 7 January 2027 |
+| Dev Hub | nithinkumar_s828@agentforce.com |
 
-This org has no namespace and is for review. It is not the packaging org and it has no ConVox Site. The password is not written here. Generate or reset it with `sf org generate password --target-org ConvoxScratch` when a new login is required.
+Current `force-app` and the live dialer setup are on this org. The login password was generated on 8 December 2026 and is not written here. To replace it, run `sf org generate password --target-org ConvoxScratch30`. `ConvoxScratchNew` expires on 9 December 2026. Do not use the old `ConvoxScratch` org.
+
+Steps:
+
+1. Open `https://saas-agility-5822-dev-ed.scratch.my.salesforce.com`.
+2. Log in as `test-axi1qvnxfknx@example.com` with the generated password.
+3. Open the App Launcher, select **ConvoxCCS**, then open **Convox Configuration**.
+4. On Settings, confirm the ConVox URL is `https://h47.deepijatel.in`. Leave Integration secret blank so the copied token stays.
+5. Open agent `saiprasad`, enter the agent password again, and save.
+6. Log in to the dialer as `saiprasad` on process `SaiprasadDSA`.
+
+For subscribers, still build a **new package version** of `ConVox_Dialer` from `fresh-main` (ancestor 1.4.0.1).

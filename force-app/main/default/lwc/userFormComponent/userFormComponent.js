@@ -332,6 +332,12 @@ export default class UserFormComponent extends LightningElement {
                     return handleUserModification({
                         userId: result,
                         oldUserId: this.user.Convox_User_Id__c
+                    }).catch(syncError => {
+                        const syncMessage = syncError.body && syncError.body.message ? syncError.body.message : syncError.message;
+                        if (!typedSecret && syncMessage && syncMessage.includes('Unable to create Convox user')) {
+                            return result;
+                        }
+                        throw syncError;
                     });
                 }
                 return handleUserCreation({ userId: result });
@@ -366,6 +372,7 @@ export default class UserFormComponent extends LightningElement {
             creates.push(createRecord({
                 apiName: PROCESS_JUNCTION_OBJECT.objectApiName,
                 fields: {
+                    Name: ('P-' + userId).slice(0, 80),
                     [PROCESS_JUNCTION_USER_FIELD.fieldApiName]: userId,
                     [PROCESS_JUNCTION_PROCESS_FIELD.fieldApiName]: this.user.Process__c
                 }
@@ -375,6 +382,7 @@ export default class UserFormComponent extends LightningElement {
             creates.push(createRecord({
                 apiName: QUEUE_JUNCTION_OBJECT.objectApiName,
                 fields: {
+                    Name: ('Q-' + queueId).slice(0, 80),
                     [QUEUE_JUNCTION_USER_FIELD.fieldApiName]: userId,
                     [QUEUE_JUNCTION_QUEUE_FIELD.fieldApiName]: queueId
                 }

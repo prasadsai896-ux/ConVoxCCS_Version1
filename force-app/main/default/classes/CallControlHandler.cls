@@ -64,6 +64,52 @@ public with sharing class CallControlHandler {
             && Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible();
     }
 
+    private static String resolveAgentUserId(String userId) {
+        if (String.isNotBlank(userId)) {
+            return userId.trim();
+        }
+        if (!Schema.sObjectType.Convox_User__c.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.salesforce_user__c.isAccessible()) {
+            return null;
+        }
+        List<Convox_User__c> agents = [
+            SELECT Convox_User_Id__c
+            FROM Convox_User__c
+            WHERE salesforce_user__c = :UserInfo.getUserId()
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        return agents.isEmpty() ? null : agents[0].Convox_User_Id__c;
+    }
+
+    private static String resolveProcessName(String requested, Convox_User_Session__c session) {
+        if (String.isNotBlank(requested)) {
+            return requested.trim();
+        }
+        if (session != null && String.isNotBlank(session.Convox_Process_Name__c)) {
+            return session.Convox_Process_Name__c;
+        }
+        if (session == null || session.Convox_User_name__c == null) {
+            return null;
+        }
+        if (!Schema.sObjectType.junction_user_process__c.isAccessible()
+            || !Schema.sObjectType.Process__c.isAccessible()
+            || !Schema.sObjectType.Process__c.fields.Name.isAccessible()
+            || !Schema.sObjectType.junction_user_process__c.fields.Convox_User__c.isAccessible()
+            || !Schema.sObjectType.junction_user_process__c.fields.convox_process__c.isAccessible()) {
+            return null;
+        }
+        List<junction_user_process__c> rows = [
+            SELECT convox_process__r.Name
+            FROM junction_user_process__c
+            WHERE Convox_User__c = :session.Convox_User_name__c
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        return rows.isEmpty() ? null : rows[0].convox_process__r.Name;
+    }
+
     private static List<Convox_User_Session__c> getActiveSessionForUser(String userId) {
         if (!ConvoxSchemaUtil.isOwnAgent(userId)) {
             return new List<Convox_User_Session__c>();
@@ -75,7 +121,7 @@ public with sharing class CallControlHandler {
             }
             return [
                 SELECT Id, Name, Convox_User_name__c, login_time__c, Agent_Status__c, Agent_Status_Reason__c,
-                       Convox_Call_Hit_Reference_No__c, Convox_Customer_Number__c
+                       Convox_Call_Hit_Reference_No__c, Convox_Customer_Number__c, Convox_Process_Name__c
                 FROM Convox_User_Session__c
                 WHERE Convox_User_name__r.Convox_User_Id__c = :userId
                 AND Convox_User_name__r.salesforce_user__c = :UserInfo.getUserId()
@@ -168,12 +214,13 @@ public with sharing class CallControlHandler {
         if (String.isBlank(callReference)) {
             return null;
         }
+        String processName = resolveProcessName(null, session);
         HTTPResponse endRes = sendCallControl(new Map<String, Object>{
             'action' => 'ENDCALL',
             'endcall_type' => 'CLOSE',
             'disposition' => 'AUTOWRAPUP',
             'userid' => userId,
-            'process_name' => '',
+            'process_name' => processName,
             'mobile_number' => phoneNumber,
             'set_followUp' => 'N',
             'callback_date' => '',
@@ -222,10 +269,14 @@ public with sharing class CallControlHandler {
 
     @AuraEnabled
     public static String endCall(EndCallRequest req) {
-        if (req == null || String.isBlank(req.userId)) {
+        if (req == null) {
             return 'Error: Invalid end call request';
         }
-        List<Convox_User_Session__c> activeSessions = getActiveSessionForUser(req.userId);
+        String userId = resolveAgentUserId(req.userId);
+        if (String.isBlank(userId)) {
+            return 'Error: Invalid end call request';
+        }
+        List<Convox_User_Session__c> activeSessions = getActiveSessionForUser(userId);
         if (activeSessions == null || activeSessions.isEmpty()) {
             return 'Error: No active session found for the user';
         }
@@ -246,12 +297,16 @@ public with sharing class CallControlHandler {
             if (String.isBlank(mobileNumber)) {
                 mobileNumber = session.Convox_Customer_Number__c;
             }
+            String processName = resolveProcessName(req.processName, session);
+            if (String.isBlank(processName)) {
+                return 'Error: Process name is missing. Please log in again or contact your administrator.';
+            }
             Map<String, Object> requestBody = new Map<String, Object>{
                 'action' => 'ENDCALL',
                 'endcall_type' => 'CLOSE',
                 'disposition' => String.isBlank(req.disposition) ? 'AUTOWRAPUP' : req.disposition,
-                'userid' => req.userId,
-                'process_name' => req.processName,
+                'userid' => userId,
+                'process_name' => processName,
                 'mobile_number' => mobileNumber,
                 'set_followUp' => (req.setFollowUp == true) ? 'Y' : 'N',
                 'callback_date' => req.callbackDate,

@@ -37,6 +37,29 @@ public with sharing class ConvoxUserController {
      * Helper method to decrypt password when reading from database.
      * Passwords are encrypted using PasswordEncryptionUtil per Salesforce security guidelines.
      */
+    private static void restoreReadablePasswords(Map<Id, Convox_User__c> userMap) {
+        Set<Id> maskedIds = new Set<Id>();
+        for (Convox_User__c user : userMap.values()) {
+            String stored = user.Convox_Password__c;
+            if (String.isNotBlank(stored) && !stored.startsWith('v2:') && !stored.startsWith('v3:')) {
+                maskedIds.add(user.Id);
+            }
+        }
+        if (maskedIds.isEmpty()) {
+            return;
+        }
+        for (Convox_User__c row : [
+            SELECT Id, Convox_Password__c
+            FROM Convox_User__c
+            WHERE Id IN :maskedIds
+        ]) {
+            Convox_User__c current = userMap.get(row.Id);
+            if (current != null) {
+                current.Convox_Password__c = row.Convox_Password__c;
+            }
+        }
+    }
+
     private static String decryptPasswordForUse(String encryptedPassword) {
         if (String.isBlank(encryptedPassword)) {
             return encryptedPassword;
@@ -221,6 +244,7 @@ public with sharing class ConvoxUserController {
                 WHERE Id IN :recordIds
                 WITH USER_MODE
             ]);
+            restoreReadablePasswords(userMap);
         } catch (QueryException e) {
             return tokensByUser;
         }
@@ -294,13 +318,19 @@ public with sharing class ConvoxUserController {
                 // Get queue names for this user
                 List<String> queueNames = userQueueMap.get(recordId) != null ? userQueueMap.get(recordId) : new List<String>();
 
+                String agentPassword;
+                try {
+                    agentPassword = decryptPasswordForUse(user.Convox_Password__c);
+                } catch (Exception decryptError) {
+                    continue;
+                }
                 Map<String, Object> payload = new Map<String, Object>{
                     'action' => 'ADDUSER',
                     'data' => new List<Map<String, Object>>{
                         new Map<String, Object>{
                             'userId' => user.Convox_User_Id__c,
                             'userName' => user.Name,
-                            'password' => decryptPasswordForUse(user.Convox_Password__c),
+                            'password' => agentPassword,
                             'active' => user.Active__c ? '1' : '0',
                             'processName' => processNames,
                             'agentStation' => user.Agent_Station__c,
@@ -369,6 +399,7 @@ public with sharing class ConvoxUserController {
                 WHERE Id IN :recordIds
                 WITH USER_MODE
             ]);
+            restoreReadablePasswords(userMap);
         } catch (QueryException e) {
             return;
         }
@@ -441,11 +472,17 @@ public with sharing class ConvoxUserController {
                 // Get queue names for this user
                 List<String> queueNames = userQueueMap.get(recordId) != null ? userQueueMap.get(recordId) : new List<String>();
 
+                String agentPassword;
+                try {
+                    agentPassword = decryptPasswordForUse(user.Convox_Password__c);
+                } catch (Exception decryptError) {
+                    continue;
+                }
                 Map<String, Object> payload = new Map<String, Object>{
                     'action' => 'MODIFYUSER',
                     'userId' => oldUserId,
                     'userName' => user.Name,
-                    'password' => decryptPasswordForUse(user.Convox_Password__c),
+                    'password' => agentPassword,
                     'active' => user.Active__c ? '1' : '0',
                     'processName' => processNames,
                     'agentStation' => user.Agent_Station__c,
@@ -506,19 +543,17 @@ public with sharing class ConvoxUserController {
     }
 
     private static String sendHttpRequest(Map<String, Object> payload, String logPrefix, Id userId) {
-        Http http = new Http();
-        HttpRequest request = new HttpRequest();
-
-        request.setEndpoint(ConvoxSettingsUtil.getNamedEndpoint('/ConVoxCCS/rest/sfdc/api/v1/users'));
-        request.setMethod('POST');
-        ConvoxSettingsUtil.applyCtiHeaders(request);
-        request.setTimeout(120000);
-        String requestBody = JSON.serialize(payload);
-        request.setBody(requestBody);
         try {
             if (testForceSendHttpException) {
                 throw new AuraHandledException('Forced sendHttpRequest exception');
             }
+            Http http = new Http();
+            HttpRequest request = new HttpRequest();
+            request.setEndpoint(ConvoxSettingsUtil.getNamedEndpoint('/ConVoxCCS/rest/sfdc/api/v1/users'));
+            request.setMethod('POST');
+            ConvoxSettingsUtil.applyCtiHeaders(request);
+            request.setTimeout(120000);
+            request.setBody(JSON.serialize(payload));
             HttpResponse response = http.send(request);
             if (response.getStatusCode() == 200) {
                 // Parse the response as a Map
@@ -531,7 +566,7 @@ public with sharing class ConvoxUserController {
                 }
             }
         } catch (Exception e) {
-            System.debug(LoggingLevel.ERROR, 'ConvoxUserController.sendHttpRequest: ' + e.getMessage() + '\n' + e.getStackTraceString());
+            return null;
         }
         return null;
     }

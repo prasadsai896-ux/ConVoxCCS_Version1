@@ -1,6 +1,6 @@
 # ConVox Dialer: what changed and how it was fixed
 
-This note covers the Salesforce package, the packaging org, the scratch org, and the ConVox server at 192.168.0.184. It does not include live passwords, tokens, or encryption keys.
+This note covers the Salesforce package, the packaging org, and the ConVox server at 192.168.0.184. It does not include live passwords, tokens, or encryption keys. The old scratch org is removed; a new `ConVox_Dialer` package version must be built from current source.
 
 ## What was wrong
 
@@ -12,8 +12,8 @@ Sensitive values were stored in normal Salesforce fields that an admin, a report
 | --- | --- | --- |
 | ConVox access header | Protected hierarchy setting `Convox_Encryption_Key__c.Access_Token__c` | Encrypted in Apex before save |
 | Session cookie | `Convox_Encryption_Key__c.Session_Cookie__c` | Same |
-| Encryption key | `Convox_Encryption_Key__c.Key__c` | Generated in that org. Not shipped in source |
-| Optional key override | Protected custom metadata `ConvoxEncryptionConfig__mdt.Encryption_Key__c` | The shipped record is empty. Apex reads it first and uses the setting when it is blank |
+| Encryption key | `Convox_Encryption_Key__c.Key__c` | Generated in that org. Not included in source |
+| Optional key override | Protected custom metadata `ConvoxEncryptionConfig__mdt.Encryption_Key__c` | The Default record included in the package is empty. Apex reads it first and uses the setting when it is blank |
 | Agent login secret | `Convox_User__c.Agent_Credential__c` (long text, 32,768) | Encrypted with AES-256. Prefix `v3:` |
 | Call credential | `convox_user_session__c.Call_Credential__c` (long text, 32,768) | Same. Decrypted only when Apex places a call |
 | Agent password | `Convox_User__c.Convox_Password__c` | Still reversible. Encrypted before save. The browser never receives the ciphertext |
@@ -30,7 +30,7 @@ The public fields below were deleted from source and from the packaging org:
 
 The protected setting still has its own `Session_Cookie__c` and `Access_Token__c`. Those are not the deleted public fields.
 
-Permission sets no longer grant the old secret fields. Setup admins (`Convox_setup_page`) can read and edit `Agent_Credential__c` and `Call_Credential__c`. Agents (`Convox_User`) cannot.
+Permission sets no longer grant the old secret fields. Neither setup admins nor agents can read `Agent_Credential__c` or `Call_Credential__c`. Setup can edit `Convox_Password__c` so the password save can run in user mode.
 
 ## Salesforce files that carry the fix
 
@@ -44,7 +44,7 @@ Permission sets no longer grant the old secret fields. Setup admins (`Convox_set
 | Settings screen | `force-app/main/default/lwc/settingsFormComponent/` |
 | Agent screen | `force-app/main/default/lwc/userFormComponent/` |
 | Protected setting | `force-app/main/default/objects/Convox_Encryption_Key__c/` |
-| Empty metadata key | `force-app/main/default/customMetadata/ConvoxEncryptionConfig.Default.md-meta.xml` |
+| Metadata key | Removed. Apex does not read `ConvoxEncryptionConfig__mdt`. |
 | Credential fields | `Convox_User__c.Agent_Credential__c`, `convox_user_session__c.Call_Credential__c` |
 | Who can see them | `force-app/main/default/permissionsets/Convox_setup_page.permissionset-meta.xml` |
 | Site guest | `force-app/main/default/permissionsets/Convox_Status_Webhook_Site.permissionset-meta.xml`, `AgentStatusUpdateResource.cls` |
@@ -98,7 +98,8 @@ Click-to-call was left in place, including the incoming-lookup settings for Lead
 | Org | Role |
 | --- | --- |
 | Packaging org `PavanOrg` | Namespace `ConVoxCCS`. Source, field deletes, Site webhook, and unused-feature deletes were applied here |
-| Scratch org `ConvoxScratch` | No namespace. Used to hold the current package source. Expires 3 December 2026. Not a subscriber org |
-| Package `ConVox_Dialer` | No new package version was created |
+| Package `ConVox_Dialer` | New package version must be built from current `force-app` on `fresh-main` (ancestor 1.4.0.1) |
+| Scratch org `ConvoxScratch30` | Org ConVoxCCS Dialer Scan. No namespace. Username test-axi1qvnxfknx@example.com. URL https://saas-agility-5822-dev-ed.scratch.my.salesforce.com. Org Id 00DAw00000J9SAgMAN. Active. Created 8 December 2026. Expires 7 January 2027. Login password generated 8 December 2026 and not stored here. Replaces `ConvoxScratchNew`, which expires 9 December 2026 |
+| Old scratch org `ConvoxScratch` | Do not use |
 
-Subscriber orgs still have the old public secret fields until a new package version is built and installed. That version was not created.
+Subscriber orgs still have the old public secret fields until the new package version is built and installed.

@@ -113,17 +113,46 @@ export function toNamespacedUiFields(localValues) {
     return fields;
 }
 
+function uiSaveMessage(error) {
+    const fieldErrors = error && error.body && error.body.output && error.body.output.fieldErrors;
+    if (fieldErrors) {
+        const parts = [];
+        Object.values(fieldErrors).forEach((messages) => {
+            (messages || []).forEach((item) => {
+                if (item && item.message) {
+                    parts.push(item.message);
+                }
+            });
+        });
+        if (parts.length) {
+            return parts.join(' ');
+        }
+    }
+    const pageErrors = error && error.body && error.body.output && error.body.output.errors;
+    if (pageErrors && pageErrors.length && pageErrors[0].message) {
+        return pageErrors[0].message;
+    }
+    return (error && error.body && error.body.message) || (error && error.message) || 'Unable to save the record.';
+}
+
 export async function upsertUiRecord(objectApiName, fields) {
     const payload = { ...fields };
     delete payload.sobjectType;
     const recordId = payload.Id;
     delete payload.Id;
-    if (recordId) {
-        await updateRecord({ fields: { Id: recordId, ...payload } });
-        return recordId;
+    try {
+        if (recordId) {
+            await updateRecord({ fields: { Id: recordId, ...payload } });
+            return recordId;
+        }
+        const created = await createRecord({ apiName: objectApiName, fields: payload });
+        return created.id;
+    } catch (error) {
+        const message = uiSaveMessage(error);
+        const wrapped = new Error(message);
+        wrapped.body = { message };
+        throw wrapped;
     }
-    const created = await createRecord({ apiName: objectApiName, fields: payload });
-    return created.id;
 }
 
 export async function patchSession(sessionId, localFields) {

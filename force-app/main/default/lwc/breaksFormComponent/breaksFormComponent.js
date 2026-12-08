@@ -156,7 +156,9 @@ export default class BreaksFormComponent extends LightningElement {
         fields[BREAK_DESCRIPTION_FIELD.fieldApiName] = this.breakDescription;
         fields[BREAK_TIME_FIELD.fieldApiName] = this.breakTime + ':00.000Z'; // format to match Salesforce TIME (HH:mm:ss.SSSZ)
         fields[ADD_TO_PROCESS_FIELD.fieldApiName] = this.addToProcess;
-        fields[PROCESS_FIELD.fieldApiName] = this.process;
+        if (!this.recordId) {
+            fields[PROCESS_FIELD.fieldApiName] = this.process;
+        }
 
         try {
             const recordId = await upsertUiRecord(BREAK_OBJECT.objectApiName, fields);

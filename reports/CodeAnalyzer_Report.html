@@ -80,13 +80,13 @@
         <tr><th>Field</th><th>Object</th><th>Scanner message</th></tr>
       </thead>
       <tbody>
-        <tr><td>ConvoxCCS_Access_token__c</td><td>ConvoxCustomConfig__c</td><td>Potential auth token in a custom object</td></tr>
-        <tr><td>Assign_to_process__c</td><td>Convox_Break__c</td><td>Potential auth token in a custom object</td></tr>
-        <tr><td>JWT_accesstoken__c</td><td>Convox_User_Session_History__c</td><td>Potential auth token in a custom object</td></tr>
-        <tr><td>Convox_Password__c</td><td>Convox_User__c</td><td>Potential auth token in a custom object</td></tr>
-        <tr><td>convox_access_token__c</td><td>Convox_User__c</td><td>Potential auth token in a custom object</td></tr>
-        <tr><td>single_sign_on__c</td><td>Convox_User__c</td><td>Potential auth token in a custom object</td></tr>
-        <tr><td>JWT_accesstoken__c</td><td>convox_user_session__c</td><td>Potential auth token in a custom object</td></tr>
+        <tr><td>ConvoxCCS_Access_token__c</td><td>ConvoxCustomConfig__c</td><td>Deleted after this scan. The header is stored encrypted on the protected setting.</td></tr>
+        <tr><td>Assign_to_process__c</td><td>Convox_Break__c</td><td>Checkbox. No secret. Scanner matched the name.</td></tr>
+        <tr><td>JWT_accesstoken__c</td><td>Convox_User_Session_History__c</td><td>Deleted after this scan. The call value is encrypted on Call_Credential__c.</td></tr>
+        <tr><td>Convox_Password__c</td><td>Convox_User__c</td><td>Platform encrypted field. Saved in user mode as application ciphertext.</td></tr>
+        <tr><td>convox_access_token__c</td><td>Convox_User__c</td><td>Deleted after this scan. The agent value is encrypted on Agent_Credential__c.</td></tr>
+        <tr><td>single_sign_on__c</td><td>Convox_User__c</td><td>Checkbox. No secret. Scanner matched the name.</td></tr>
+        <tr><td>JWT_accesstoken__c</td><td>convox_user_session__c</td><td>Deleted after this scan. The call value is encrypted on Call_Credential__c.</td></tr>
       </tbody>
     </table>
     <p>Checkbox and EncryptedText names cannot be changed on released managed fields. Which of these are false positives is in <code>reports/False_Positive_Report.html</code>.</p>

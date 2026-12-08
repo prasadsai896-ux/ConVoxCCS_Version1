@@ -33,9 +33,15 @@ export default class DialerWidget extends NavigationMixin(LightningElement) {
        @track   lastUpdatedTime;
 
         @track _agentStatus = null;
+        pageRef;
         subscription = null;
         subscriptions = [];
         channelNames = ['/event/ConVoxCCS__AgentStatusUpdate__e', '/event/AgentStatusUpdate__e'];
+
+        @wire(CurrentPageReference)
+        setCurrentPageReference(pageRef) {
+            this.pageRef = pageRef;
+        }
 
         set agentStatus(value) {
             noopLogger('DialerWidget: Setting agent status to:', value);
@@ -56,9 +62,14 @@ export default class DialerWidget extends NavigationMixin(LightningElement) {
         }[c])) : '';
     }
 
+  readStored(key) {
+    return sessionStorage.getItem(key) || localStorage.getItem(key) || '';
+  }
+
   async connectedCallback() {
-    this.process = this.sanitize(sessionStorage.getItem('process'));
-    this.userId = this.sanitize(sessionStorage.getItem('userId'));
+    this.process = this.sanitize(this.readStored('process'));
+    // Do not HTML-escape agent id — it is used on ConVox API callouts.
+    this.userId = this.readStored('userId');
     await this.fetchProcessDetails();
     await this.fetchSessionData();
     this.registerErrorListener();
@@ -237,7 +248,9 @@ export default class DialerWidget extends NavigationMixin(LightningElement) {
           sessionStorage.setItem('MobileNumber', sessionData.Convox_Customer_Number__c);
         }
         if (sessionData.Convox_Process_Name__c) {
-          sessionStorage.setItem('Process', sessionData.Convox_Process_Name__c);
+          sessionStorage.setItem('process', sessionData.Convox_Process_Name__c);
+          localStorage.setItem('process', sessionData.Convox_Process_Name__c);
+          this.process = this.sanitize(sessionData.Convox_Process_Name__c);
         }
         if (sessionData.Convox_Last_Updated_Time__c) {
           sessionStorage.setItem('LastUpdatedTime', sessionData.Convox_Last_Updated_Time__c);
@@ -306,15 +319,10 @@ endCall(event){
         || followupRequired === 'true'
         || followupRequired === 'Yes'
         || followupRequired === 'Y';
-    const userId = sessionStorage.getItem('userId') || this.userId;
-    const processName = sessionStorage.getItem('process') || this.process;
+    const userId = this.readStored('userId') || this.userId || '';
+    const processName = this.readStored('process') || this.readStored('Process') || this.process || '';
     const callReferenceId = callData.callHitReferenceNo || this.callHitReferenceNo || '';
     const mobileNumber = callData.customerNumber || this.activeCallNumber || '';
-
-    if (!userId) {
-        this.showToast('End call failed', 'Agent session is missing. Log in again.', 'error');
-        return;
-    }
   
     endCall({
         req: {
@@ -373,7 +381,7 @@ endCall(event){
           else
           {
 
-            const pageRef = getCurrentPageReference();
+            const pageRef = this.pageRef;
         if (pageRef && pageRef.attributes && pageRef.attributes.recordId) {
             this.recordId = pageRef.attributes.recordId;
             noopLogger('Record ID from URL:', this.recordId);
@@ -401,7 +409,8 @@ endCall(event){
             this.showToast('End call failed', String(message).substring(0, 250), 'error');
         }
     }).catch(error => {
-        this.showToast('End call failed', error?.body?.message || 'Could not end the call', 'error');
+        const message = error?.body?.message || error?.message || 'Could not end the call';
+        this.showToast('End call failed', message, 'error');
     });
 
 }

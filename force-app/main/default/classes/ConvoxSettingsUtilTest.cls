@@ -234,4 +234,84 @@ private class ConvoxSettingsUtilTest {
             Assert.isTrue(String.isNotBlank(req.getHeader('Access-Token')), 'Access-Token should come from Settings');
         }
     }
+
+    @isTest
+    static void testProtectedSecretsRoundTripAndRejectedValues() {
+        String longUrl = 'https://secure.example.com/' + 'a'.repeat(240);
+        ConvoxSettingsUtil.storeProtectedCalloutSecret(longUrl, 'plain-token', 'cookie=1');
+        Assert.areEqual('plain-token', ConvoxSettingsUtil.getAccessToken(), 'Stored token should decrypt for callouts');
+        Assert.areEqual('cookie=1', ConvoxSettingsUtil.getSessionCookie(), 'Stored cookie should decrypt for callouts');
+        Convox_Encryption_Key__c stored = Convox_Encryption_Key__c.getOrgDefaults();
+        Assert.isTrue(stored.Access_Token__c.startsWith('v3:'), 'Access token must be stored as ciphertext');
+        Assert.isTrue(stored.Session_Cookie__c.startsWith('v3:'), 'Session cookie must be stored as ciphertext');
+        Assert.isTrue(stored.Integration_Url__c.length() <= 255, 'Long URL should be trimmed to the field size');
+
+        HttpRequest request = new HttpRequest();
+        ConvoxSettingsUtil.applyCtiHeaders(request);
+        Assert.areEqual('cookie=1', request.getHeader('Cookie'), 'Cookie header should use the stored session cookie');
+
+        ConvoxSettingsUtil.rememberIntegrationConfig('https://secure.example.com', null, null);
+        Assert.areEqual('https://secure.example.com', Convox_Encryption_Key__c.getOrgDefaults().Integration_Url__c, 'URL should be saved on the protected setting');
+        Assert.areEqual('plain-token', ConvoxSettingsUtil.getAccessToken(), 'A blank token must not wipe the saved secret');
+
+        ConvoxSettingsUtil.storeProtectedCalloutSecret(null, '*****', '***');
+        ConvoxSettingsUtil.storeProtectedCalloutSecret('https://secure.example.com', stored.Access_Token__c, null);
+        Assert.areEqual('plain-token', ConvoxSettingsUtil.getAccessToken(), 'An existing ciphertext should be kept');
+
+        try {
+            ConvoxSettingsUtil.storeProtectedCalloutSecret('https://secure.example.com', 'v3:' + 'x'.repeat(260), null);
+            Assert.fail('Oversized ciphertext should be rejected');
+        } catch (ConvoxSettingsUtil.ConvoxSettingsException e) {
+            Assert.areEqual('The saved value is too long for protected storage.', e.getMessage(), 'Length error should be specific');
+        }
+
+        stored = Convox_Encryption_Key__c.getOrgDefaults();
+        stored.Access_Token__c = 'legacy-plain';
+        upsert stored;
+        ConvoxSettingsUtil.storeProtectedCalloutSecret('https://secure.example.com', null, null);
+        try {
+            ConvoxSettingsUtil.getAccessToken();
+            Assert.fail('A non-versioned secret should not be treated as a token');
+        } catch (ConvoxSettingsUtil.ConvoxSettingsException e) {
+            Assert.areEqual('Integration settings are incomplete. Open Convox Settings and save them again.', e.getMessage(), 'Plaintext leftovers should be ignored');
+        }
+
+        ConvoxSettingsUtil.rememberOrgDefaultsForTests(longUrl, 'plain-token', '');
+        Assert.areEqual('plain-token', ConvoxSettingsUtil.getAccessToken(), 'Test helper should encrypt the token');
+
+        ConvoxCustomConfig__c settings = [SELECT Id FROM ConvoxCustomConfig__c LIMIT 1];
+        for (String badUrl : new List<String>{
+            'http://bad.example.com',
+            'https://user:pass@bad.example.com',
+            'https://localhost/path',
+            'https://127.0.0.1/path'
+        }) {
+            settings.ConVox_URL__c = badUrl;
+            update settings;
+            ConvoxSettingsUtil.storeProtectedCalloutSecret('https://secure.example.com', null, null);
+            try {
+                ConvoxSettingsUtil.getBaseUrl();
+                Assert.fail('Unsafe URL should be rejected: ' + badUrl);
+            } catch (ConvoxSettingsUtil.ConvoxSettingsException e) {
+                Assert.areEqual('Convox URL must be an https URL without embedded credentials.', e.getMessage(), 'Unsafe URL error should be specific');
+            }
+        }
+
+        delete settings;
+        ConvoxSettingsUtil.storeProtectedCalloutSecret('https://fallback.example.com', 'plain-token', null);
+        ConvoxSettingsUtil.beginBulkCallout();
+        Assert.areEqual('https://fallback.example.com', ConvoxSettingsUtil.getBaseUrl(), 'URL should fall back to the protected setting');
+        Assert.areEqual('https://fallback.example.com', ConvoxSettingsUtil.getBaseUrl(), 'Second read should use the cached URL');
+
+        ConvoxSettingsUtil.testSimulateNoUrlFieldAccess = true;
+        try {
+            ConvoxSettingsUtil.storeProtectedCalloutSecret('https://other.example.com', null, null);
+            ConvoxSettingsUtil.getBaseUrl();
+            Assert.fail('URL field denial should fail closed');
+        } catch (ConvoxSettingsUtil.ConvoxSettingsException e) {
+            Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected a settings error');
+        } finally {
+            ConvoxSettingsUtil.testSimulateNoUrlFieldAccess = false;
+        }
+    }
 }

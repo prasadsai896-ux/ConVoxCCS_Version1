@@ -63,7 +63,6 @@
         <members>Convox_Encryption_Key__c.Integration_Url__c</members>
         <members>Convox_Encryption_Key__c.Key__c</members>
         <members>Convox_Encryption_Key__c.Session_Cookie__c</members>
-        <members>ConvoxEncryptionConfig__mdt.Encryption_Key__c</members>
         <members>Convox_Break__c.Assign_to_process__c</members>
         <members>Convox_Break__c.Break_Description__c</members>
         <members>Convox_Break__c.Break_Time__c</members>
@@ -190,14 +189,9 @@
         <name>CustomField</name>
     </types>
     <types>
-        <members>ConvoxEncryptionConfig.Default</members>
-        <name>CustomMetadata</name>
-    </types>
-    <types>
         <members>AgentStatusUpdate__e</members>
         <members>ConvoxCustomConfig__c</members>
         <members>Convox_Encryption_Key__c</members>
-        <members>ConvoxEncryptionConfig__mdt</members>
         <members>Convox_Break__c</members>
         <members>Convox_Disposition__c</members>
         <members>Convox_Queue__c</members>

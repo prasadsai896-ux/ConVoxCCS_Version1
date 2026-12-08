@@ -1572,4 +1572,17 @@ static void testSaveSettingsRecordFLSException() {
         }
     }
 
+    @isTest
+    static void testStoreUserSecretEncryptsInUserMode() {
+        User testUser = createTestUserWithPermissions();
+        System.runAs(testUser) {
+            Convox_User__c agent = [SELECT Id FROM Convox_User__c LIMIT 1];
+            Test.startTest();
+            ConvoxSetupController.storeUserSecret(agent.Id, 'Secret#Pass1');
+            Test.stopTest();
+            Convox_User__c saved = [SELECT Convox_Password__c FROM Convox_User__c WHERE Id = :agent.Id];
+            Assert.isTrue(saved.Convox_Password__c != null && saved.Convox_Password__c.startsWith('v3:'), 'Password must be stored encrypted');
+        }
+    }
+
 }

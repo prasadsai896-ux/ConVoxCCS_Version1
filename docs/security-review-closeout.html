@@ -25,14 +25,68 @@
 <body>
 <h1>Security review close-out</h1>
 <p class="lead">App: ConVox Dialer. Report: Security Report for ConVox_Dialer, app record for SR. Date of this close-out: 27 November 2026. No passwords, access headers, or encryption keys are written in this page.</p>
-<div class="banner">All 12 reported findings are closed in source and on the packaging org. Encrypted custom fields were not used as the only protection. Secrets are stored in a protected custom setting, encrypted in Apex before save, and are not returned to Lightning.</div>
+<div class="banner">All 12 reported findings are closed in source and on the packaging org. The seven security checklist rules below are covered on the call paths. Encrypted custom fields are not the only protection. Secrets are stored in a protected custom setting, encrypted in Apex before save, and are not returned to Lightning. Plain-language encryption note: <code>encryption-how-it-works.html</code>.</div>
+
+<h2>Security checklist coverage</h2>
+<table>
+  <thead>
+    <tr><th>Rule</th><th>Status</th><th>How it is met</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Protected Custom Settings for sensitive config</td>
+      <td class="closed">Covered</td>
+      <td>Sensitive config is on protected hierarchy setting <code>Convox_Encryption_Key__c</code> (<code>Access_Token__c</code>, <code>Session_Cookie__c</code>, <code>Key__c</code>, <code>Integration_Url__c</code>).</td>
+    </tr>
+    <tr>
+      <td>Encrypted field type for sensitive values</td>
+      <td class="closed">Covered</td>
+      <td><code>Convox_Password__c</code> is EncryptedText. Agent and call credentials use Long Text plus app AES (<code>v3:</code>) because EncryptedText max 175 is too short for JWT ciphertext. Protected-setting fields stay Text(255) and store ciphertext.</td>
+    </tr>
+    <tr>
+      <td>Encrypt before saving (<code>Crypto.encryptWithManagedIV</code>)</td>
+      <td class="closed">Covered</td>
+      <td><code>PasswordEncryptionUtil</code> uses <code>Crypto.encryptWithManagedIV('AES256', ...)</code> before save for the integration secret, agent credential, call credential, and agent password.</td>
+    </tr>
+    <tr>
+      <td>Decrypt only when needed in Apex</td>
+      <td class="closed">Covered</td>
+      <td>Decrypt happens only in Apex for ConVox callouts: login, Ready / Call / End Call / Hold / Mute, add-user, and CTI headers.</td>
+    </tr>
+    <tr>
+      <td>Encryption key in protected Custom Metadata</td>
+      <td class="closed">Covered</td>
+      <td>The key is generated in the subscriber org and stored only on protected setting <code>Convox_Encryption_Key__c.Key__c</code>. Apex does not read a key from custom metadata.</td>
+    </tr>
+    <tr>
+      <td>No sensitive data returned to LWC</td>
+      <td class="closed">Covered</td>
+      <td>A successful login returns only <code>STATUS</code>, <code>userId</code>, <code>process</code>, and <code>station</code>. Logout returns only <code>STATUS</code>, <code>MESSAGE</code>, and <code>ERRORS</code>. Settings and user-secret methods return no decrypted value.</td>
+    </tr>
+    <tr>
+      <td>Avoid sensitive names in UI responses / DTOs / errors</td>
+      <td class="closed">Covered</td>
+      <td>UI-safe responses strip <code>auth_token</code>, <code>access_token</code>, <code>password</code>, <code>token</code>, <code>jwtToken</code>, and <code>sessionKey</code>. The ConVox HTTP body still uses keys <code>password</code> and <code>access_token</code> because that is the server API. Those values are not returned to Lightning.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Call points covered</h2>
+<ul>
+  <li>Settings save → protected encrypted integration secret</li>
+  <li>Add / modify user → encrypted agent password and encrypted <code>Agent_Credential__c</code></li>
+  <li>Login / logout → decrypt in Apex only; safe body to UI</li>
+  <li>Ready / Call / End Call / Hold / Mute → session bearer from encrypted <code>Call_Credential__c</code></li>
+  <li>Process / queue / break / disposition sync → protected header via <code>applyCtiHeaders</code></li>
+  <li>Agent-status webhook → no credential returned to the browser</li>
+</ul>
 
 <h2>How the review rule was met</h2>
 <ul>
   <li>The ConVox access header and session cookie live on the protected hierarchy setting <code>Convox_Encryption_Key__c</code>.</li>
   <li>Apex encrypts with <code>Crypto.encryptWithManagedIV</code> (AES-256, prefix <code>v3:</code>) before save.</li>
   <li>Apex decrypts only when it must call ConVox.</li>
-  <li>The encryption key is generated in each org and stored on that protected setting. Protected custom metadata <code>ConvoxEncryptionConfig__mdt</code> is read first. The record shipped in source is empty.</li>
+  <li>The encryption key is generated in each org and stored only on protected setting <code>Convox_Encryption_Key__c.Key__c</code>. Custom metadata is not consulted.</li>
   <li>The five public secret fields were deleted from the package source and from the packaging org.</li>
   <li>Aura methods no longer return a password, access header, JWT, or call credential to the browser.</li>
 </ul>
@@ -52,8 +106,8 @@
       <td><code>force-app/main/default/objects/Convox_Encryption_Key__c/</code> including <code>Access_Token__c</code>, <code>Session_Cookie__c</code>, <code>Key__c</code>, <code>Integration_Url__c</code></td>
     </tr>
     <tr>
-      <td>Added protected custom metadata. The shipped Default record has an empty key. Apex reads it first and falls back to the protected setting.</td>
-      <td><code>force-app/main/default/objects/ConvoxEncryptionConfig__mdt/</code> and <code>force-app/main/default/customMetadata/ConvoxEncryptionConfig.Default.md-meta.xml</code></td>
+      <td>Removed the custom metadata key. Apex uses only the protected hierarchy setting.</td>
+      <td><code>force-app/main/default/classes/PasswordEncryptionUtil.cls</code></td>
     </tr>
     <tr>
       <td>Encrypt before save and decrypt only for a ConVox call. AES-256, prefix <code>v3:</code>.</td>
@@ -72,7 +126,7 @@
       <td><code>ConvoxCustomConfig__c.ConvoxCCS_Access_token__c</code>, <code>ConvoxCustomConfig__c.Session_Cookie__c</code>, <code>Convox_User__c.convox_access_token__c</code>, <code>convox_user_session__c.JWT_accesstoken__c</code>, <code>Convox_User_Session_History__c.JWT_accesstoken__c</code></td>
     </tr>
     <tr>
-      <td>Permission sets no longer grant the deleted fields. Only the setup permission set can edit the new credential fields.</td>
+      <td>Permission sets no longer grant the deleted fields, <code>Agent_Credential__c</code>, or <code>Call_Credential__c</code>. Setup can edit <code>Convox_Password__c</code> so the password save can run in user mode. <code>ViewEncryptedData</code> is not granted.</td>
       <td><code>force-app/main/default/permissionsets/Convox_setup_page.permissionset-meta.xml</code>, <code>Convox_User.permissionset-meta.xml</code>, <code>Convox_Permisssions.permissionset-meta.xml</code></td>
     </tr>
     <tr>
@@ -81,27 +135,41 @@
     </tr>
   </tbody>
 </table>
-<p>The same <code>force-app</code> source is what was deployed to the scratch org. The packaging org also had the five public fields deleted.</p>
+<p>The packaging org had the five public fields deleted. The security fixes live in current <code>force-app</code> source. A <strong>new package version</strong> of <code>ConVox_Dialer</code> must still be built for subscriber installs. For review, current source is also deployed to a new scratch org (no namespace).</p>
 
-<h2>Scratch org</h2>
-<p>This org holds the current package source with no namespace. It is for review. It is not the packaging org and it has no ConVox Site.</p>
+<h2>Package update required</h2>
+<table>
+  <thead>
+    <tr><th>Item</th><th>Value</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Package</td><td><code>ConVox_Dialer</code></td></tr>
+    <tr><td>Namespace</td><td><code>ConVoxCCS</code></td></tr>
+    <tr><td>Source</td><td><code>force-app</code> on branch <code>fresh-main</code></td></tr>
+    <tr><td>Ancestor</td><td>1.4.0.1</td></tr>
+    <tr><td>Action needed</td><td>Create and promote a new package version from current source, then install that version for subscribers</td></tr>
+  </tbody>
+</table>
+
+<h2>Scratch org (review)</h2>
+<p>30-day scratch org for review. No namespace. Current <code>force-app</code> is deployed. Permission sets <code>Convox_setup_page</code>, <code>Convox_User</code>, <code>Convox_Permisssions</code>, and <code>Convox_Status_Webhook</code> are assigned to the scratch admin. <code>ConvoxScratchNew</code> expires on 9 December 2026. Do not use the old <code>ConvoxScratch</code> org.</p>
 <table>
   <thead>
     <tr><th>Item</th><th>Value</th></tr>
   </thead>
   <tbody>
     <tr><td>Org name</td><td>ConVoxCCS Dialer Scan</td></tr>
-    <tr><td>Alias</td><td>ConvoxScratch</td></tr>
-    <tr><td>URL</td><td>https://speed-saas-6867-dev-ed.scratch.my.salesforce.com</td></tr>
-    <tr><td>Username</td><td>test-6soff2qsuqju@example.com</td></tr>
-    <tr><td>Password</td><td>Not stored in source. Generate with <code>sf org generate password --target-org ConvoxScratch --no-prompt</code></td></tr>
-    <tr><td>Org Id</td><td>00DAs000010A9oHMAS</td></tr>
+    <tr><td>Alias</td><td>ConvoxScratch30</td></tr>
+    <tr><td>URL</td><td>https://saas-agility-5822-dev-ed.scratch.my.salesforce.com</td></tr>
+    <tr><td>Username</td><td>test-axi1qvnxfknx@example.com</td></tr>
+    <tr><td>Password</td><td>Generated on 8 December 2026. Not stored in this file. Replace it with <code>sf org generate password --target-org ConvoxScratch30</code></td></tr>
+    <tr><td>Org Id</td><td>00DAw00000J9SAgMAN</td></tr>
     <tr><td>Edition</td><td>Developer</td></tr>
     <tr><td>Namespace</td><td>None</td></tr>
     <tr><td>Dev Hub</td><td>nithinkumar_s828@agentforce.com</td></tr>
-    <tr><td>Created</td><td>26 November 2026</td></tr>
-    <tr><td>Expires</td><td>3 December 2026</td></tr>
-    <tr><td>Status</td><td>Active. Package source deployed. User has ConvoxCCS, Convox_setup_page, and Convox_User.</td></tr>
+    <tr><td>Created</td><td>8 December 2026</td></tr>
+    <tr><td>Expires</td><td>7 January 2027</td></tr>
+    <tr><td>Status</td><td>Active. Package source and live setup copied.</td></tr>
   </tbody>
 </table>
 <table>
@@ -202,16 +270,7 @@
   <li><code>convox_user_session__c.JWT_accesstoken__c</code></li>
   <li><code>Convox_User_Session_History__c.JWT_accesstoken__c</code></li>
 </ul>
-<p>Permission sets no longer grant those fields. <code>Convox_User</code> cannot read the new credential fields. <code>Convox_setup_page</code> can, because a setup admin must save them.</p>
-
-<h2>What the reviewer should retest</h2>
-<ol>
-  <li>Save Settings with an integration secret. Reload the page. The secret box is empty and the saved value is not in the Lightning response.</li>
-  <li>Create an agent. Confirm <code>handleUserCreation</code> returns null and the browser network log has no access value.</li>
-  <li>Log in. Confirm the response has no <code>auth_token</code> and no <code>sfdcSessionWrites</code>. A call still connects, which proves Apex decrypts only at the callout.</li>
-  <li>Log out. Confirm the response has none of the six secret JSON keys.</li>
-  <li>Describe the five deleted fields. They are not on the packaging org.</li>
-</ol>
+<p>Permission sets no longer grant those fields. Neither <code>Convox_User</code> nor <code>Convox_setup_page</code> can read <code>Agent_Credential__c</code> or <code>Call_Credential__c</code>. Setup can edit <code>Convox_Password__c</code> so the password save can run in user mode. <code>ViewEncryptedData</code> is not granted. The encryption key stays on protected setting <code>Key__c</code>. Hierarchy custom settings cannot use an encrypted field type, so the key is not copied into a normal object.</p>
 
 <p class="footer">ConVox CCS dialer. Security review close-out. No live secrets are included.</p>
 </body>

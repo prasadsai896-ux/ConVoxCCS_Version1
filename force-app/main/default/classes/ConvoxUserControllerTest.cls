@@ -191,14 +191,8 @@ private class ConvoxUserControllerTest {
         Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
         
         // Get a user
-        Convox_User__c user = [SELECT Id, Convox_User_Id__c, Convox_Password__c FROM Convox_User__c LIMIT 1];
+        Convox_User__c user = [SELECT Id, Convox_User_Id__c FROM Convox_User__c LIMIT 1];
         String oldUserId = user.Convox_User_Id__c;
-        
-        // Simulate a modification (update any field, e.g., password)
-        user.Convox_Password__c = PasswordEncryptionUtil.encryptPassword('NewPassword@123');
-        update user;
-        
-        // Call the method under test
         ConvoxUserController.handleUserModification(user.Id, oldUserId);
         
         Test.stopTest();

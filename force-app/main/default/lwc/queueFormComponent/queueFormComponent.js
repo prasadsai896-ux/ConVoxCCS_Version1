@@ -351,8 +351,8 @@ export default class QueueFormComponent extends LightningElement {
             Id: this.recordId,
             Name: this.queueName,
             Queue_Type__c: this.queueType,
-            Queue_Length__c: this.queueLength,
-            Queue_Drop_Time__c: this.queueDropTime,
+            Queue_Length__c: queueLength,
+            Queue_Drop_Time__c: queueDropTime,
             Queue_Drop_Action__c: this.queueDropAction,
             Queue_Drop_Value__c: this.queueDropValue,
             Queue_Overflow__c: this.queueOverflow,
@@ -364,6 +364,10 @@ export default class QueueFormComponent extends LightningElement {
             Add_to_Process__c: this.addToProcess,
             Process__c: this.process
         }, FIELDS);
+        if (this.recordId) {
+            delete fields.Process__c;
+            delete fields[PROCESS_FIELD.fieldApiName];
+        }
 
         try {
             const recordId = await upsertUiRecord(QUEUE_OBJECT.objectApiName, fields);

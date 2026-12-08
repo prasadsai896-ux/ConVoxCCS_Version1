@@ -1,8 +1,7 @@
 /**
  * Encrypts Convox values with a per-org AES key.
- * A protected custom metadata record is used when one exists.
- * Otherwise the key is generated in the subscriber org and stored in the protected hierarchy setting.
- * This package does not ship a key value.
+ * The key is generated in the subscriber org and stored only in the protected hierarchy setting.
+ * This package does not ship a key value and does not read a key from custom metadata.
  */
 public with sharing class PasswordEncryptionUtil {
     
@@ -10,15 +9,10 @@ public with sharing class PasswordEncryptionUtil {
     private static final String PREVIOUS_VERSION_PREFIX = 'v2:';
 
     private static String encryptionKey;
+    @TestVisible private static Boolean testPersistOrgKey = false;
     
     private static String getEncryptionKey() {
         if (encryptionKey != null) {
-            return encryptionKey;
-        }
-
-        String metadataKey = keyFromProtectedMetadata();
-        if (String.isNotBlank(metadataKey)) {
-            encryptionKey = metadataKey;
             return encryptionKey;
         }
 
@@ -27,7 +21,7 @@ public with sharing class PasswordEncryptionUtil {
             encryptionKey = setting.Key__c;
             return encryptionKey;
         }
-        if (Test.isRunningTest()) {
+        if (Test.isRunningTest() && !testPersistOrgKey) {
             encryptionKey = getTestEncryptionKey();
             return encryptionKey;
         }
@@ -102,19 +96,6 @@ public with sharing class PasswordEncryptionUtil {
         return decryptedBlob.toString();
     }
     
-    private static String keyFromProtectedMetadata() {
-        List<ConvoxEncryptionConfig__mdt> rows = [
-            SELECT Encryption_Key__c
-            FROM ConvoxEncryptionConfig__mdt
-            WHERE Encryption_Key__c != null
-            LIMIT 1
-        ];
-        if (rows.isEmpty() || String.isBlank(rows[0].Encryption_Key__c)) {
-            return null;
-        }
-        return rows[0].Encryption_Key__c;
-    }
-
     private static Blob generateAes256KeyBlob(String keyString) {
         return Crypto.generateDigest('SHA-256', Blob.valueOf(keyString));
     }

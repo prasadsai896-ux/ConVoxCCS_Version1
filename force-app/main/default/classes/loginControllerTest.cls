@@ -270,6 +270,9 @@ private class loginControllerTest {
 
             Assert.isTrue(!response.contains('sfdcSessionWrites'), 'Login must not return the session credential: ' + response);
             Assert.isTrue(!response.contains('auth_token'), 'Login must not return the call credential: ' + response);
+            Map<String, Object> screen = (Map<String, Object>) JSON.deserializeUntyped(response);
+            Assert.areEqual('LI000', screen.get('STATUS'), 'Login screen only needs a success status');
+            Assert.areEqual(4, screen.size(), 'Login must return only status, user, process, and station');
             List<Convox_User_Session__c> createdSessions = [
                 SELECT Call_Credential__c
                 FROM Convox_User_Session__c

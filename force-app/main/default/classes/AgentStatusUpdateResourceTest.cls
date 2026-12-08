@@ -130,13 +130,19 @@ static void testHandleStatusUpdateSuccess() {
         RestContext.request = req;
         RestContext.response = new RestResponse();
 
+        Test.startTest();
         String result = AgentStatusUpdateResource.handleStatusUpdate();
+        Test.stopTest();
 
         Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
-        String status = String.valueOf(respMap.get('status'));
-        String message = String.valueOf(respMap.get('message'));
-        Assert.isTrue(status == 'SUCCESS' || status == 'ERROR', 'Expected handled SUCCESS or ERROR status');
-        Assert.isTrue(String.isNotBlank(message), 'Expected non-blank response message');
+        Assert.areEqual('SUCCESS', respMap.get('status'), 'The guest request should only publish the event');
+        Convox_User_Session__c updated = [
+            SELECT Agent_Status__c, Convox_Hold_Flag__c
+            FROM Convox_User_Session__c
+            WHERE Id = :session.Id
+        ];
+        Assert.areEqual('Busy', updated.Agent_Status__c, 'The event trigger should update the logged-in session');
+        Assert.areEqual(true, updated.Convox_Hold_Flag__c, 'The event trigger should copy the hold flag');
     }
 }
 
@@ -173,8 +179,8 @@ static void testHandleStatusUpdateNoSessionFoundAcceptErrorResponse() {
     Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
 
     if (respMap.get('status') == 'SUCCESS') {
-        Assert.isTrue(respMap.get('message').toString().toLowerCase().contains('no active session found'), 
-                      'Should indicate no active session found');
+        Assert.isTrue(respMap.get('message').toString().toLowerCase().contains('published'),
+                      'The guest request should publish without writing the session');
     } else if (respMap.get('status') == 'ERROR') {
         Assert.isTrue(String.isNotBlank(String.valueOf(respMap.get('message'))), 
                       'Should contain a handled error message');
@@ -236,22 +242,19 @@ static void testHandleStatusUpdateNoSessionFoundAcceptErrorResponse() {
     }
 
     @isTest
-    static void testHandleStatusUpdateSessionCrudFlsFailurePaths() {
-        List<String> modes = new List<String>{
-            'OBJECT_READ', 'OBJECT_UPDATE', 'RELATIONSHIP', 'SESSION_QUERY_FIELDS', 'SESSION_UPDATE_FIELD',
-            'REAL_OBJECT_READ', 'REAL_OBJECT_UPDATE', 'REAL_RELATIONSHIP', 'REAL_SESSION_QUERY_FIELDS', 'REAL_SESSION_UPDATE_FIELD'
-        };
-        for (String mode : modes) {
-            AgentStatusUpdateResource.testSimulateSessionFlsFailure = mode;
-            String body = JSON.serialize(new Map<String, Object>{
-                'agentId' => 'A123',
-                'agentStatus' => 'Busy'
-            });
-            String result = postAsWebhook(body);
-            Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
-            Assert.areEqual('ERROR', respMap.get('status'), 'Expected error for mode ' + mode);
-        }
-        AgentStatusUpdateResource.testSimulateSessionFlsFailure = null;
+    static void testBlankEventDoesNotUpdateSession() {
+        Test.startTest();
+        AgentStatusSessionHandler.apply(new List<AgentStatusUpdate__e>{
+            new AgentStatusUpdate__e()
+        });
+        Test.stopTest();
+        Integer loggedIn = [
+            SELECT COUNT()
+            FROM Convox_User_Session__c
+            WHERE Convox_User_name__r.Convox_User_Id__c = 'A123'
+            AND Is_logged_in__c = true
+        ];
+        Assert.areEqual(1, loggedIn, 'A blank event should leave the logged-in session in place');
     }
 
     @isTest
@@ -272,30 +275,14 @@ static void testHandleStatusUpdateNoSessionFoundAcceptErrorResponse() {
     }
 
     @isTest
-    static void testHandleStatusUpdateStripInaccessibleEmptyPath() {
-        AgentStatusUpdateResource.testSimulateStripInaccessibleEmpty = true;
-        try {
-            String body = JSON.serialize(new Map<String, Object>{
-                'agentId' => 'A123',
-                'agentStatus' => 'Busy'
-            });
-            String result = postAsWebhook(body);
-            Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
-            String status = String.valueOf(respMap.get('status'));
-            String message = String.valueOf(respMap.get('message'));
-            Assert.isTrue(status == 'SUCCESS' || status == 'ERROR', 'Expected SUCCESS or ERROR');
-            if (status == 'SUCCESS') {
-                Assert.isTrue(message.contains('no active session found'));
-            } else {
-                Assert.isTrue(
-                    message.contains('Failed to publish agent status update')
-                        || message.contains('Agent status update failed')
-                        || message.contains('No permission'),
-                    'Unexpected error: ' + message
-                );
-            }
-        } finally {
-            AgentStatusUpdateResource.testSimulateStripInaccessibleEmpty = false;
-        }
+    static void testGuestPublishDoesNotRequireSessionAccess() {
+        String body = JSON.serialize(new Map<String, Object>{
+            'agentId' => 'A123',
+            'agentStatus' => 'Busy'
+        });
+        String result = postAsWebhook(body);
+        Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(result);
+        Assert.areEqual('SUCCESS', respMap.get('status'));
+        Assert.isTrue(String.valueOf(respMap.get('message')).contains('published'));
     }
 }

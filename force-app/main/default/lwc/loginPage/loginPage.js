@@ -54,11 +54,16 @@ export default class LoginForm extends LightningElement {
             noopLogger("response status",result.STATUS)
             if (result.STATUS === 'LI000') {
                 sessionStorage.setItem('isLoggedIn', 'true');
+                localStorage.setItem('isLoggedIn', 'true');
                
                 sessionStorage.setItem('process', result.process);
+                localStorage.setItem('process', result.process);
                 sessionStorage.setItem('station', result.station);
+                localStorage.setItem('station', result.station);
                 sessionStorage.setItem('userId', result.userId);
+                localStorage.setItem('userId', result.userId);
                 sessionStorage.setItem('agentStatus','FIRSTLOGIN');
+                localStorage.setItem('agentStatus','FIRSTLOGIN');
                 this.dispatchEvent(new CustomEvent('login_success'));
                 this.isLoggedIn = true;
                 this.showLogin = false;
@@ -145,11 +150,16 @@ export default class LoginForm extends LightningElement {
     
             if (result.STATUS === 'LI000') {
                 sessionStorage.setItem('isLoggedIn', 'true');
+                localStorage.setItem('isLoggedIn', 'true');
                
                 sessionStorage.setItem('process', result.process);
+                localStorage.setItem('process', result.process);
                 sessionStorage.setItem('station', result.station);
+                localStorage.setItem('station', result.station);
                 sessionStorage.setItem('userId', result.userId);
-                 sessionStorage.setItem('agentStatus','FIRSTLOGIN');
+                localStorage.setItem('userId', result.userId);
+                sessionStorage.setItem('agentStatus','FIRSTLOGIN');
+                localStorage.setItem('agentStatus','FIRSTLOGIN');
                
                 this.dispatchEvent(new CustomEvent('login_success'));
                 this.isLoggedIn = true;

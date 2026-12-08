@@ -460,15 +460,20 @@ Convox_User__c convoxUser = new Convox_User__c(
     }
 
     @isTest
-    static void testEndCallBlankUserIdInvalidRequest() {
+    static void testEndCallBlankUserIdResolvesFromSalesforceUser() {
         User testUser = createTestUserWithPermissions();
         System.runAs(testUser) {
             CallControlHandler.EndCallRequest req = new CallControlHandler.EndCallRequest();
             req.userId = null;
+            Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
             Test.startTest();
             String response = CallControlHandler.endCall(req);
             Test.stopTest();
-            Assert.areEqual('Error: Invalid end call request', response, 'Blank userId must fail fast');
+            Assert.areNotEqual(
+                'Error: Invalid end call request',
+                response,
+                'Blank client userId should resolve from mapped Convox agent'
+            );
         }
     }
 

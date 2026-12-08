@@ -55,7 +55,7 @@
   <section class="card">
     <h2>1. Code Analyzer — 7 Moderate (false positives)</h2>
     <p>Command used is the AppExchange security selector (AppExchange + Recommended:Security only). Rule <code>pmd:ProtectSensitiveData</code> matches words like <strong>token / password / sign-on</strong> in the <strong>field API name</strong>. It does not prove a leaked secret.</p>
-    <p>These 7 fields are <strong>in use</strong> in the live dialer (login, session, setup). Tokens/passwords are <strong>EncryptedText</strong>, masked, Restricted, FLS-controlled. Checkboxes store no secret. Renaming would not remove the product need and would still match if the new name contains those words.</p>
+    <p>This table is the October 2026 scan. The public token fields in rows 1, 2, 4, and 5 were deleted after that scan. The call and agent values now live in encrypted long-text fields. The password field and the two checkboxes are still in the package. The checkboxes store no secret.</p>
     <table>
       <thead>
         <tr><th>#</th><th>Rule</th><th>Location</th><th>Why the scanner fired</th><th>Real-time use in the product</th><th>Why it is a false positive</th></tr>
@@ -66,16 +66,16 @@
           <td>ProtectSensitiveData</td>
           <td>ConvoxCustomConfig__c.ConvoxCCS_Access_token__c</td>
           <td>API name contains “token”.</td>
-          <td>Org Convox API token from Setup → Settings. Every Convox HTTP call (login, hold, mute, ready, break) uses this token. Admins enter it once.</td>
-          <td>Released EncryptedText, masked (asterisk/all), Restricted. Name cannot be renamed. FLS controls access.</td>
+          <td>Deleted. The header is encrypted on the protected setting and is not returned to the screen.</td>
+          <td>Closed by removing the field. Not a current finding.</td>
         </tr>
         <tr>
           <td>2</td>
           <td>ProtectSensitiveData</td>
           <td>Convox_User__c.convox_access_token__c</td>
           <td>API name contains “token”.</td>
-          <td>Per-agent Convox access token after that user authenticates. Used for that agent’s API calls.</td>
-          <td>Released EncryptedText, masked, Restricted. Name cannot be renamed.</td>
+          <td>Deleted. The per-agent value is encrypted on Agent_Credential__c. Permission sets cannot read that field.</td>
+          <td>Closed by removing the field. Not a current finding.</td>
         </tr>
         <tr>
           <td>3</td>
@@ -90,16 +90,16 @@
           <td>ProtectSensitiveData</td>
           <td>convox_user_session__c.JWT_accesstoken__c</td>
           <td>API name contains “token”.</td>
-          <td>JWT returned by Convox at login. Stored on the active session while the agent is logged in (call control, status).</td>
-          <td>Released field name cannot be renamed. Access via FLS and sharing.</td>
+          <td>Deleted. The call value is encrypted on Call_Credential__c and decrypted only when Apex places a call.</td>
+          <td>Closed by removing the field. Not a current finding.</td>
         </tr>
         <tr>
           <td>5</td>
           <td>ProtectSensitiveData</td>
           <td>Convox_User_Session_History__c.JWT_accesstoken__c</td>
           <td>API name contains “token”.</td>
-          <td>Same JWT copied into history when the agent logs out, for audit of the old session.</td>
-          <td>Released field name cannot be renamed. History copy of the session JWT.</td>
+          <td>Deleted with the session field. History no longer stores that token.</td>
+          <td>Closed by removing the field. Not a current finding.</td>
         </tr>
         <tr>
           <td>6</td>

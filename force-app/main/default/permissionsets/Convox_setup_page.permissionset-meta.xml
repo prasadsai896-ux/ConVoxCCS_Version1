@@ -43,17 +43,7 @@
     </objectPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>Convox_User__c.Agent_Credential__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>true</editable>
         <field>Convox_User__c.Convox_Password__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>true</editable>
-        <field>convox_user_session__c.Call_Credential__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
@@ -90,8 +80,4 @@
         <tab>Convox_configuration</tab>
         <visibility>Visible</visibility>
     </tabSettings>
-    <userPermissions>
-        <enabled>true</enabled>
-        <name>ViewEncryptedData</name>
-    </userPermissions>
 </PermissionSet>

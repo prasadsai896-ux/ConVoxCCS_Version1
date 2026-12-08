@@ -298,5 +298,31 @@ private class PasswordEncryptionUtilTest {
             Assert.isTrue(current.startsWith('v3:'), 'New ciphertext should use managed IV');
         }
     }
+
+    @isTest
+    static void testOrgKeyIsCreatedWhenMissing() {
+        Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
+        if (setting == null) {
+            setting = new Convox_Encryption_Key__c();
+        }
+        setting.Key__c = null;
+        upsert setting;
+        PasswordEncryptionUtil.testPersistOrgKey = true;
+        Test.startTest();
+        String encrypted = PasswordEncryptionUtil.encryptPassword('OrgKey#1');
+        Test.stopTest();
+        Assert.isTrue(encrypted.startsWith('v3:'), 'Encryption should use the org key');
+        Assert.areEqual('OrgKey#1', PasswordEncryptionUtil.decryptPassword(encrypted), 'Org key should round-trip');
+    }
+
+    @isTest
+    static void testRejectsMalformedLegacyCipher() {
+        try {
+            PasswordEncryptionUtil.decryptPassword('v2:only-one-part');
+            Assert.fail('Malformed legacy cipher should be rejected');
+        } catch (Exception e) {
+            Assert.isTrue(String.isNotBlank(e.getMessage()), 'Expected a format error');
+        }
+    }
 }
 

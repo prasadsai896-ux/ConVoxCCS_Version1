@@ -8,5 +8,9 @@
         <members>convox_user_session__c.JWT_accesstoken__c</members>
         <name>CustomField</name>
     </types>
+    <types>
+        <members>ConvoxEncryptionConfig__mdt</members>
+        <name>CustomObject</name>
+    </types>
     <version>63.0</version>
 </Package>

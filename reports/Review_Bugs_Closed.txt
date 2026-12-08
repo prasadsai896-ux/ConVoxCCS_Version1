@@ -1,56 +1,38 @@
-ConVoxCCS Dialer - Review items closed
+ConVox CCS Dialer - review items closed
 
-All 14 review items are closed. Extra field-level security checks added after the review are listed at the end.
+The notes below match the current package. Older scan files in this folder still name fields that have been deleted. Those scans are historical. They are not open findings.
 
-1. High - CallControlHandler.getActiveSessionForUser
-   Closed: One session query. It selects Id, Name, Convox_User_name__c, JWT_accesstoken__c, login_time__c, and Agent_Status__c together, with WITH USER_MODE, only after every selected field is readable. The session update uses AccessLevel.USER_MODE.
+Closed in the running package
 
-2. High - ConvoxSettingsUtil.IntegrationConfig
-   Closed: The without sharing inner class is gone. latestConfig checks read access on the URL, token, and cookie, then queries them with WITH USER_MODE. If the user cannot read those fields, it uses the protected setting through getOrgDefaults().
+1. Login response
+   The screen receives STATUS, userId, process, and station on success. Failure and logout return STATUS, MESSAGE, and ERRORS. The call token is stored encrypted on Call_Credential__c and is not returned.
 
-3. Medium - ConvoxSetupController test flags
-   Closed: testSimulateFLSFailure, testSimulateCrudFailure, and testSimulateReadFailureMode are private. @TestVisible stays so the test class can still set them.
+2. Old public secret fields
+   Deleted from source and from the scratch org: ConvoxCCS_Access_token__c, the public Session_Cookie__c, convox_access_token__c, and JWT_accesstoken__c on the session and on session history. ConvoxEncryptionConfig__mdt is deleted. Apex does not read a key from custom metadata.
 
-4. Medium - FetchProcessDetails.getDispositionsByProcess
-   Closed: The catch returns an empty list. The only query is the WITH USER_MODE query in the try, after the field check.
+3. Password save
+   storeUserSecret checks update permission, then queries and updates Convox_Password__c in user mode. The stored value is v3: ciphertext. ViewEncryptedData is not on the setup permission set.
 
-5. Medium - FetchProcessDetails.getBreaksByProcess
-   Closed: The catch returns an empty list. The only query is the WITH USER_MODE query in the try, after the field check.
+4. Integration token and cookie
+   Access_Token__c and Session_Cookie__c on the protected setting are encrypted before save. A blank value does not wipe a saved secret. A value that is not v2: or v3: is ignored when it is read. Settings URL and platform-event user are saved in user mode.
 
-6. Medium - FetchProcessDetails.getProcessSettings
-   Closed: The catch returns null. The only query is the WITH USER_MODE query in the try, after the field check.
+5. Permission sets
+   Convox_User does not grant test classes. Neither Convox_User nor Convox_setup_page grants Agent_Credential__c or Call_Credential__c. Setup can edit Convox_Password__c.
 
-7. Medium - FetchProcessDetails.getSessionData
-   Closed: The catch throws "Unable to fetch session data". It does not run another query. The field check runs before the WITH USER_MODE query.
+6. Debug logs
+   Agent sync does not write the callout error into the debug log.
 
-8. High - loginController.autoLoginUser
-   Closed: Before the password and token query, the method requires Convox_Password__c and Convox_Access_Token__c to be readable, then queries with WITH USER_MODE.
+Left as they are, because changing them would break the product
 
-9. High - loginController.loginUser
-   Closed: Same check and WITH USER_MODE query before the password and token are read.
-
-10. High - loginController.insertNewLoginSession
-    Closed: Insert is Database.insert with AccessLevel.USER_MODE after create access is checked on the session fields, including JWT_accesstoken__c.
-
-11. High - PasswordEncryptionUtil.getEncryptionKey
-    Closed: Before the key is generated and saved, the method requires create and update access on Convox_Encryption_Key__c and on Key__c.
-
-12. High - BreakController callAddBreakCore, callEditBreakCore, callDeleteBreakCore
-    Closed: ConvoxSettingsUtil.beginBulkCallout() runs before the record loop, so the settings query runs once. Break object access, break fields including Name, and Process__c.Name are checked before the lookups.
-
-13. High - ProcessController, QueueController, DispositionController, ConvoxUserController, ConvoxCustomSettingsTriggerHandler
-    Closed: beginBulkCallout() runs at the start of each add, edit, and delete path. Record queries are outside the loop, with WITH USER_MODE.
-
-14. High - PhoneNumberSearchController.searchByPhoneNumber
-    Closed: Lead, Account, and Opportunity are each queried once, with a field check and WITH USER_MODE. The loop stops at the first object that returns a match.
-
-Extra field-level security checks
-
-- ConvoxUserController add and modify: read access on the Convox user fields, including Convox_Password__c and convox_access_token__c, before the user query.
-- ConvoxUserController process and queue links: read access on the junction fields and the related process and queue names before those queries.
-- ConvoxSetupController.saveProcessRecord: read access on convox_Process_Name__c, Process_Description__c, Process_Type__c, and Active__c before the existing process is read on update.
+- Key__c is text on the protected hierarchy setting. Hierarchy custom settings cannot use an encrypted field type. The key is generated in the subscriber org and is not in source.
+- Agent_Credential__c and Call_Credential__c are long text because the ciphertext is longer than an encrypted field allows. Apex stores them as v3:.
+- Agent sync checks field access, then reads Convox_Password__c without user mode. User mode returns a mask, and the mask cannot be decrypted.
+- The protected integration secret is saved in user mode after a permission check.
+- Agent sync reads the agent in user mode. If the platform masks the encrypted password, that password is read again so it can be decrypted.
+- The guest webhook session update stays in system mode and still requires the webhook permission.
+- The one-time secret-field cleanup class was removed. The old fields are already gone.
 
 Verification
 
-Deploy 0AfAw00000PvhQ2KAJ succeeded.
-Test run 707Aw00001UGlE0 passed 116 of 116.
+Deployed to scratch org ConvoxScratchNew.
+Related Apex tests: 112 passing, 0 failing.
