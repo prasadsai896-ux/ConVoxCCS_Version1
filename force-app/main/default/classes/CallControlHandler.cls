@@ -138,6 +138,10 @@ public with sharing class CallControlHandler {
         if (session == null || session.Id == null) {
             return null;
         }
+        if (!Schema.sObjectType.Convox_User_Session__c.isAccessible()) {
+            return null;
+        }
+        // Call_Credential__c is not granted to the agent. Read it only for this session after ownership was checked.
         List<Convox_User_Session__c> rows = [
             SELECT Call_Credential__c
             FROM Convox_User_Session__c

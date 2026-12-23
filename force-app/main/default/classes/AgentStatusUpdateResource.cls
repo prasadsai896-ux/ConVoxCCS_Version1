@@ -30,6 +30,9 @@ global with sharing class AgentStatusUpdateResource {
                 return errorResponse('Missing required fields: agentId and agentStatus are mandatory');
             }
 
+            if (!Schema.sObjectType.AgentStatusUpdate__e.isCreateable()) {
+                return errorResponse('Not authorized to update agent status');
+            }
             AgentStatusUpdate__e event = createPlatformEvent(params);
             Database.SaveResult sr = EventBus.publish(event);
 

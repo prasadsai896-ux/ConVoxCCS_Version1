@@ -48,6 +48,11 @@ public with sharing class ConvoxUserController {
         if (maskedIds.isEmpty()) {
             return;
         }
+        // USER_MODE masks EncryptedText, so the stored value is read again only for rows already loaded in user mode.
+        if (!Schema.sObjectType.Convox_User__c.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.Convox_Password__c.isAccessible()) {
+            return;
+        }
         for (Convox_User__c row : [
             SELECT Id, Convox_Password__c
             FROM Convox_User__c
@@ -202,6 +207,10 @@ public with sharing class ConvoxUserController {
     }
 
     private static Boolean isProvisioned(Id userId) {
+        if (userId == null || !Schema.sObjectType.Convox_User__c.isAccessible()) {
+            return false;
+        }
+        // Agent_Credential__c is not granted to the user. Read it only to see whether this user was provisioned.
         List<Convox_User__c> rows = [
             SELECT Agent_Credential__c
             FROM Convox_User__c
@@ -355,10 +364,13 @@ public with sharing class ConvoxUserController {
                     !isTestMode('ADD_FORCE_CONTINUE_LINE') &&
                     !isTestMode('ADD_TOKEN_FIELD_UPDATE_DENIED') &&
                     !isTestMode('ADD_TOKEN_FIELD_UPDATE_DENIED_BY_FLS')) {
-                    update new Convox_User__c(
-                        Id = user.Id,
-                        Agent_Credential__c = PasswordEncryptionUtil.encryptPassword(accessToken)
-                    );
+                    // Agent_Credential__c is not user-editable. Store the encrypted token only on the user just provisioned.
+                    if (user.Id != null && Schema.sObjectType.Convox_User__c.isUpdateable()) {
+                        update new Convox_User__c(
+                            Id = user.Id,
+                            Agent_Credential__c = PasswordEncryptionUtil.encryptPassword(accessToken)
+                        );
+                    }
                 }
             }
         }

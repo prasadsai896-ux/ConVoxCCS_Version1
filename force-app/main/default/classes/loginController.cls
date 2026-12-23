@@ -156,7 +156,6 @@ public with sharing class loginController {
             Convox_User_name__c = convoxUserId,
             Name = 'Session_' + System.currentTimeMillis(),
             Is_logged_in__c = true,
-            Call_Credential__c = PasswordEncryptionUtil.encryptPassword(authToken),
             Agent_Status__c = 'BREAK',
             Agent_Status_Reason__c = 'FIRSTLOGIN',
             login_time__c = System.now()
@@ -231,10 +230,35 @@ public with sharing class loginController {
         return JSON.serialize(safe);
     }
 
+    private static void storeCallCredential(Id sessionId, String cipher) {
+        if (sessionId == null || String.isBlank(cipher)) {
+            return;
+        }
+        List<Convox_User_Session__c> owned = [
+            SELECT Id
+            FROM Convox_User_Session__c
+            WHERE Id = :sessionId
+            AND Convox_User_name__r.salesforce_user__c = :UserInfo.getUserId()
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        if (owned.isEmpty()) {
+            return;
+        }
+        // Call_Credential__c is not user-editable. Write it only on the session just created for this user.
+        update new Convox_User_Session__c(
+            Id = sessionId,
+            Call_Credential__c = cipher
+        );
+    }
+
     private static String readOwnAccessToken(Id convoxUserId) {
-        if (convoxUserId == null) {
+        if (convoxUserId == null
+            || !Schema.sObjectType.Convox_User__c.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.salesforce_user__c.isAccessible()) {
             return null;
         }
+        // Agent_Credential__c is not granted to the agent. Read it only for the mapped user.
         List<Convox_User__c> owned = [
             SELECT Agent_Credential__c
             FROM Convox_User__c
@@ -275,10 +299,11 @@ public with sharing class loginController {
         assertLoginSessionCreatable(newSession);
         List<Convox_User_Session_History__c> historyRecords = buildSessionHistoryRecords(existingSessions);
         if (!historyRecords.isEmpty()) {
-            insert historyRecords;
-            delete existingSessions;
+            Database.insert(historyRecords, AccessLevel.USER_MODE);
+            Database.delete(existingSessions, AccessLevel.USER_MODE);
         }
-        insert newSession;
+        Database.insert(newSession, AccessLevel.USER_MODE);
+        storeCallCredential(newSession.Id, PasswordEncryptionUtil.encryptPassword(authToken));
         return JSON.serialize(new Map<String, Object>{
             'STATUS' => 'LI000',
             'userId' => userRecord.Convox_User_Id__c,
@@ -586,8 +611,8 @@ public with sharing class loginController {
                     if (isTestFailureMode('LOGOUT_USER_SESSION_DELETE_DENIED') || !Schema.sObjectType.Convox_User_Session__c.isDeletable()) {
                         throw new AuraHandledException('No permission to delete Convox User Session records');
                     }
-                    insert historyRecord;
-                    delete activeSessions[0];
+                    Database.insert(historyRecord, AccessLevel.USER_MODE);
+                    Database.delete(activeSessions[0], AccessLevel.USER_MODE);
                     return clientSafeBody(res.getBody());
                 }
             }

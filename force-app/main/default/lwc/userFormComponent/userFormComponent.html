@@ -76,6 +76,9 @@
                                 selected-label="Selected"
                                 options={queueOptions}
                                 value={selectedQueues}
+                                required
+                                min="1"
+                                message-when-value-missing="Select at least one queue."
                                 onchange={handleQueuesChange}>
                             </lightning-dual-listbox>
                         </template>

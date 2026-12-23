@@ -37,7 +37,7 @@ public with sharing class PasswordEncryptionUtil {
             setting = new Convox_Encryption_Key__c();
         }
         setting.Key__c = generated;
-        upsert setting;
+        Database.upsert(setting, AccessLevel.USER_MODE);
         encryptionKey = generated;
         return encryptionKey;
     }

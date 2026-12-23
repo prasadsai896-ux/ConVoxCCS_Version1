@@ -1,10 +1,13 @@
 /**
  * Applies a published agent-status event to the logged-in session.
  * Runs from the platform-event trigger, not from the site guest request.
+ * The trigger user cannot use USER_MODE here: the automated process user
+ * cannot see the agent session under user-mode sharing. Field access is
+ * checked before the query and again before the update.
  */
 public with sharing class AgentStatusSessionHandler {
     public static void apply(List<AgentStatusUpdate__e> events) {
-        if (events == null || events.isEmpty() || !canUpdateSession()) {
+        if (events == null || events.isEmpty() || !canReadSession() || !canUpdateSession()) {
             return;
         }
         Map<String, AgentStatusUpdate__e> latestByAgent = new Map<String, AgentStatusUpdate__e>();
@@ -15,6 +18,9 @@ public with sharing class AgentStatusSessionHandler {
             latestByAgent.put(eventRecord.Agent_Id__c, eventRecord);
         }
         if (latestByAgent.isEmpty()) {
+            return;
+        }
+        if (!canReadSession()) {
             return;
         }
         List<Convox_User_Session__c> sessions;
@@ -48,9 +54,23 @@ public with sharing class AgentStatusSessionHandler {
             session.Convox_Mute_Flag__c = eventRecord.Convox_Mute_Flag__c;
             updates.add(session);
         }
-        if (!updates.isEmpty()) {
-            Database.update(updates, false);
+        if (updates.isEmpty() || !canUpdateSession()) {
+            return;
         }
+        List<Convox_User_Session__c> safeUpdates = Security.stripInaccessible(
+            AccessType.UPDATABLE,
+            updates
+        ).getRecords();
+        if (!safeUpdates.isEmpty()) {
+            Database.update(safeUpdates, false);
+        }
+    }
+
+    private static Boolean canReadSession() {
+        return Schema.sObjectType.Convox_User_Session__c.isAccessible()
+            && Schema.sObjectType.Convox_User_Session__c.fields.Is_logged_in__c.isAccessible()
+            && Schema.sObjectType.Convox_User_Session__c.fields.Convox_User_name__c.isAccessible()
+            && Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible();
     }
 
     private static Boolean canUpdateSession() {
@@ -63,7 +83,9 @@ public with sharing class AgentStatusSessionHandler {
         };
         for (String fieldName : required) {
             Schema.SObjectField fieldToken = fields.get(fieldName);
-            if (fieldToken == null || !fieldToken.getDescribe().isUpdateable()) {
+            if (fieldToken == null
+                || !fieldToken.getDescribe().isAccessible()
+                || !fieldToken.getDescribe().isUpdateable()) {
                 return false;
             }
         }

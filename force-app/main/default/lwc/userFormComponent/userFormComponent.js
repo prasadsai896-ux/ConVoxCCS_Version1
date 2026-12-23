@@ -277,6 +277,14 @@ export default class UserFormComponent extends LightningElement {
             this.showToast('Error', 'Agent Station number must be exactly 10 digits.', 'error');
             return false;
         }
+        const queueBox = this.template.querySelector('lightning-dual-listbox');
+        if (queueBox) {
+            queueBox.reportValidity();
+        }
+        if (!this.selectedQueues || this.selectedQueues.length === 0) {
+            this.showToast('Error', 'Select at least one queue.', 'error');
+            return false;
+        }
         return allValid;
     }
 
