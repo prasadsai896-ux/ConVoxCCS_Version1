@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ConVox Dialer — version 1 and parked version 2</title>
+<style>
+  @page { size: A4 landscape; margin: 12mm; }
+  * { box-sizing: border-box; }
+  html, body { background: #ffffff; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #1a2332; line-height: 1.4; font-size: 11pt; margin: 24px auto; max-width: 1200px; }
+  h1 { font-size: 24pt; color: #0b3a66; margin: 0 0 6px; }
+  h2 { font-size: 15pt; color: #0b3a66; margin: 26px 0 8px; border-bottom: 2px solid #d6e2f0; padding-bottom: 4px; }
+  .lead { color: #334155; margin: 0 0 16px; }
+  .banner { background: #e8f6ee; border: 1px solid #9ddeb4; color: #14532d; padding: 10px 14px; border-radius: 6px; margin: 12px 0 18px; }
+  .note { background: #fff7ed; border: 1px solid #fdba74; padding: 10px 14px; border-radius: 6px; margin: 10px 0 16px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 18px; }
+  th, td { border: 1px solid #c5d4e6; padding: 8px 10px; vertical-align: top; text-align: left; }
+  th { color: white; }
+  th.item { background: #0b3a66; width: 18%; }
+  th.v1 { background: #166534; width: 41%; }
+  th.v2 { background: #9a3412; width: 41%; }
+  td.item { background: #f1f5f9; font-weight: 600; }
+  td.v1 { background: #f0fdf4; }
+  td.v2 { background: #fff7ed; }
+  tr:nth-child(even) td.v1 { background: #dcfce7; }
+  tr:nth-child(even) td.v2 { background: #ffedd5; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background: #ffffff; padding: 0 3px; word-break: break-all; }
+  .footer { margin-top: 22px; color: #64748b; font-size: 9pt; }
+</style>
+</head>
+<body>
+<h1>ConVox Dialer — version 1 and parked version 2</h1>
+<p class="lead">Left column is what version 1 ships now. Right column is what was removed from version 1 and parked for version 2. Full source stays on branch <code>full-version</code>. Version 2 waits until version 1 is approved.</p>
+<div class="banner">Version 1 is Salesforce login, sample call, call log, user create, and logout. Version 2 can restore live ConVox API, Site status, and configuration. The managed package must keep namespace <code>ConVoxCCS</code>.</div>
+
+<h2>1. Side by side summary</h2>
+<table>
+  <thead>
+    <tr>
+      <th class="item">Item</th>
+      <th class="v1">Version 1 — in this release</th>
+      <th class="v2">Removed / parked for version 2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="item">Purpose</td>
+      <td class="v1">Salesforce-native dialer. Sample call data only.</td>
+      <td class="v2">Live ConVox server call, Site status, and configuration.</td>
+    </tr>
+    <tr>
+      <td class="item">Login</td>
+      <td class="v1">Salesforce login against mapped active <code>Convox_User__c</code>. No server call.</td>
+      <td class="v2">Process junction check and live <code>LOGINUSER</code> callout.</td>
+    </tr>
+    <tr>
+      <td class="item">Call</td>
+      <td class="v1">Sample outbound call. Status written on the call log.</td>
+      <td class="v2">Live call control, conference, contact dialer, and server status.</td>
+    </tr>
+    <tr>
+      <td class="item">Call record</td>
+      <td class="v1"><code>Convox_Call_Log__c</code> with required fields only.</td>
+      <td class="v2">Session object, session history, request JSON, token, cookie, recording URL.</td>
+    </tr>
+    <tr>
+      <td class="item">User create</td>
+      <td class="v1">Name, user id, password, Salesforce user, station, active.</td>
+      <td class="v2">Process, queue, WebRTC, auto answer, follow-up, recording, SSO, agent credential.</td>
+    </tr>
+    <tr>
+      <td class="item">Configuration</td>
+      <td class="v1">Parked. Not in version 1 screens.</td>
+      <td class="v2">Process, queue, break, disposition, and settings screens.</td>
+    </tr>
+    <tr>
+      <td class="item">API and Site</td>
+      <td class="v1">None. No named credential, webhook, or REST receiver.</td>
+      <td class="v2">Named credential, remote site, CSP, Site, guest webhook, REST status receiver.</td>
+    </tr>
+    <tr>
+      <td class="item">Namespace</td>
+      <td class="v1">Required for the managed package. Namespace is <code>ConVoxCCS</code>. Installed names use the prefix, for example <code>ConVoxCCS__Convox_User__c</code>.</td>
+      <td class="v2">Same namespace <code>ConVoxCCS</code>. Do not change or remove it.</td>
+    </tr>
+    <tr>
+      <td class="item">When</td>
+      <td class="v1">First release. Submit after verification.</td>
+      <td class="v2">After version 1 is approved.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>2. Objects</h2>
+<table>
+  <thead>
+    <tr>
+      <th class="item">Item</th>
+      <th class="v1">Version 1 — in this release</th>
+      <th class="v2">Removed / parked for version 2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="item">User</td>
+      <td class="v1"><code>Convox_User__c</code></td>
+      <td class="v2">Same object, with extra configuration fields restored if needed.</td>
+    </tr>
+    <tr>
+      <td class="item">Call log</td>
+      <td class="v1"><code>Convox_Call_Log__c</code></td>
+      <td class="v2">Keep. Add a field only if version 2 requires it.</td>
+    </tr>
+    <tr>
+      <td class="item">Encryption</td>
+      <td class="v1"><code>Convox_Encryption_Key__c</code> with <code>Key__c</code> only</td>
+      <td class="v2"><code>Access_Token__c</code>, <code>Integration_Url__c</code>, <code>Session_Cookie__c</code></td>
+    </tr>
+    <tr>
+      <td class="item">Process</td>
+      <td class="v1">Not in version 1</td>
+      <td class="v2"><code>Process__c</code></td>
+    </tr>
+    <tr>
+      <td class="item">Queue</td>
+      <td class="v1">Not in version 1</td>
+      <td class="v2"><code>Convox_Queue__c</code></td>
+    </tr>
+    <tr>
+      <td class="item">Break</td>
+      <td class="v1">Not in version 1</td>
+      <td class="v2"><code>Convox_Break__c</code></td>
+    </tr>
+    <tr>
+      <td class="item">Disposition</td>
+      <td class="v1">Not in version 1</td>
+      <td class="v2"><code>Convox_Disposition__c</code></td>
+    </tr>
+    <tr>
+      <td class="item">Settings</td>
+      <td class="v1">Not in version 1</td>
+      <td class="v2"><code>ConvoxCustomConfig__c</code></td>
+    </tr>
+    <tr>
+      <td class="item">Session</td>
+      <td class="v1">Not in version 1</td>
+      <td class="v2"><code>convox_user_session__c</code>, <code>Convox_User_Session_History__c</code></td>
+    </tr>
+    <tr>
+      <td class="item">Junctions</td>
+      <td class="v1">Not in version 1</td>
+      <td class="v2"><code>junction_user_process__c</code>, <code>Junction_user_queue__c</code></td>
+    </tr>
+    <tr>
+      <td class="item">Status event</td>
+      <td class="v1">Not in version 1</td>
+      <td class="v2"><code>AgentStatusUpdate__e</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3. Fields</h2>
+<table>
+  <thead>
+    <tr>
+      <th class="item">Object</th>
+      <th class="v1">Version 1 — in this release</th>
+      <th class="v2">Removed / parked for version 2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="item"><code>Convox_User__c</code></td>
+      <td class="v1">Name, <code>Convox_User_Id__c</code>, <code>Convox_Password__c</code>, <code>salesforce_user__c</code>, <code>Agent_Station__c</code>, <code>Active__c</code></td>
+      <td class="v2"><code>Process__c</code>, <code>process_checked__c</code>, <code>queues_checked__c</code>, <code>Enable_Remote_Login__c</code>, <code>Enable_WebRTC_Phone__c</code>, <code>Enable_AutoAnswer__c</code>, <code>Enable_Followups__c</code>, <code>Allow_Hot_Transfer__c</code>, <code>CallRecordingEnable__c</code>, <code>single_sign_on__c</code>, <code>Agent_Credential__c</code></td>
+    </tr>
+    <tr>
+      <td class="item"><code>Convox_Call_Log__c</code></td>
+      <td class="v1">Name, <code>Convox_User__c</code>, <code>Salesforce_User__c</code>, <code>Customer_Number__c</code>, <code>Direction__c</code>, <code>Call_Status__c</code>, <code>Start_Time__c</code>, <code>End_Time__c</code>, <code>Call_Reference__c</code></td>
+      <td class="v2">Request JSON, response JSON, token, password, cookie, lead id, queue id, process id, action id, poll time, recording URL</td>
+    </tr>
+    <tr>
+      <td class="item"><code>Convox_Encryption_Key__c</code></td>
+      <td class="v1"><code>Key__c</code></td>
+      <td class="v2"><code>Access_Token__c</code>, <code>Integration_Url__c</code>, <code>Session_Cookie__c</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4. Screens</h2>
+<table>
+  <thead>
+    <tr>
+      <th class="item">Item</th>
+      <th class="v1">Version 1 — in this release</th>
+      <th class="v2">Removed / parked for version 2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="item">Dialer</td>
+      <td class="v1"><code>index</code>, <code>loginPage</code>, <code>dialerWidget</code></td>
+      <td class="v2"><code>dialerHeader</code>, <code>dialerFooter</code>, <code>conferencePanel</code>, <code>contactDialer</code></td>
+    </tr>
+    <tr>
+      <td class="item">User create</td>
+      <td class="v1"><code>userFormComponent</code></td>
+      <td class="v2">Process and queue required on save</td>
+    </tr>
+    <tr>
+      <td class="item">Helper</td>
+      <td class="v1"><code>convoxNs</code></td>
+      <td class="v2">Session update helper use</td>
+    </tr>
+    <tr>
+      <td class="item">Configuration</td>
+      <td class="v1">Not in version 1</td>
+      <td class="v2"><code>convoxSetupComponent</code>, <code>processFormComponent</code>, <code>queueFormComponent</code>, <code>breaksFormComponent</code>, <code>dispositionFormComponent</code>, <code>settingsFormComponent</code>, <code>generalInfoForm</code></td>
+    </tr>
+    <tr>
+      <td class="item">App tabs</td>
+      <td class="v1">Leads, Opportunities, Convox User, Convox Call Logs. Utility bar dialer.</td>
+      <td class="v2">Configuration screens inside Convox setup</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>5. Apex and triggers</h2>
+<table>
+  <thead>
+    <tr>
+      <th class="item">Item</th>
+      <th class="v1">Version 1 — in this release</th>
+      <th class="v2">Removed / parked for version 2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="item">Login</td>
+      <td class="v1"><code>loginController</code>, <code>loginControllerTest</code></td>
+      <td class="v2">Live login callout and process-junction check</td>
+    </tr>
+    <tr>
+      <td class="item">Call control</td>
+      <td class="v1"><code>CallControlHandler</code>, <code>CallControlHandlerTest</code></td>
+      <td class="v2">Live call, hold, mute, and hangup callouts</td>
+    </tr>
+    <tr>
+      <td class="item">User setup</td>
+      <td class="v1"><code>ConvoxUserSetupController</code>, <code>ConvoxUserSetupControllerTest</code></td>
+      <td class="v2"><code>ConvoxUserController</code></td>
+    </tr>
+    <tr>
+      <td class="item">Encryption</td>
+      <td class="v1"><code>PasswordEncryptionUtil</code>, <code>PasswordEncryptionUtilTest</code></td>
+      <td class="v2">Token and cookie encryption fields</td>
+    </tr>
+    <tr>
+      <td class="item">Configuration Apex</td>
+      <td class="v1">Not in version 1</td>
+      <td class="v2"><code>ProcessController</code>, <code>QueueController</code>, <code>BreakController</code>, <code>DispositionController</code>, <code>ConvoxSetupController</code>, <code>ConvoxSettingsUtil</code>, <code>ConvoxCustomSettingsTriggerHandler</code>, <code>FetchProcessDetails</code>, <code>PhoneNumberSearchController</code>, <code>ConvoxSchemaUtil</code></td>
+    </tr>
+    <tr>
+      <td class="item">Status Apex</td>
+      <td class="v1">Not in version 1</td>
+      <td class="v2"><code>AgentStatusSessionHandler</code>, <code>AgentStatusUpdateResource</code></td>
+    </tr>
+    <tr>
+      <td class="item">Triggers</td>
+      <td class="v1">None</td>
+      <td class="v2"><code>ConvoxUserTrigger</code>, <code>ConvoxProcess</code>, <code>ConvoxQueue</code>, <code>ConvoxBreak</code>, <code>ConvoxDisposition</code>, <code>ConvoxSettings</code>, <code>AgentStatusUpdateTrigger</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>6. Access, Site, and server</h2>
+<table>
+  <thead>
+    <tr>
+      <th class="item">Item</th>
+      <th class="v1">Version 1 — in this release</th>
+      <th class="v2">Removed / parked for version 2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="item">Permission sets</td>
+      <td class="v1"><code>Convox_User</code>, <code>Convox_setup_page</code></td>
+      <td class="v2"><code>Convox_Permisssions</code>, <code>Convox_Status_Webhook</code>, <code>Convox_Status_Webhook_Site</code></td>
+    </tr>
+    <tr>
+      <td class="item">Custom permission</td>
+      <td class="v1"><code>Convox_Application</code></td>
+      <td class="v2"><code>Convox_Status_Webhook</code></td>
+    </tr>
+    <tr>
+      <td class="item">Named credential</td>
+      <td class="v1">None</td>
+      <td class="v2"><code>Convox_API_NC</code></td>
+    </tr>
+    <tr>
+      <td class="item">Remote site and CSP</td>
+      <td class="v1">None for ConVox</td>
+      <td class="v2">ConVox remote site and CSP trusted site</td>
+    </tr>
+    <tr>
+      <td class="item">Site</td>
+      <td class="v1">Not used. Scratch org Site <code>ConVox</code> is Inactive.</td>
+      <td class="v2">Site guest webhook and status receiver</td>
+    </tr>
+    <tr>
+      <td class="item">Message channels</td>
+      <td class="v1">None</td>
+      <td class="v2"><code>AgentStatusUpdate</code>, <code>AgentStatusUpdateChannel</code></td>
+    </tr>
+    <tr>
+      <td class="item">Static resource</td>
+      <td class="v1"><code>convox_logo</code></td>
+      <td class="v2">Call icons, SLDS bundle, bootstrap, and other dialer images</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="note">Version 2 source is parked on branch <code>full-version</code>. Do not add it back until version 1 is approved. No passwords, keys, or tokens are written on this page.</div>
+<p class="footer">ConVox Dialer version 1 compared with parked version 2.</p>
+</body>
+</html>
