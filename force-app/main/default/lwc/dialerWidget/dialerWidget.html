@@ -2,16 +2,17 @@
     <div class="dialer">
         <div class="dialer-header">
             <div>
-                <p class="dialer-title">Convox Dialer</p>
+                <img class="dialer-logo" src={logoUrl} alt="ConVox" />
                 <p class="dialer-status">{agentStatus}</p>
             </div>
-            <lightning-button label="Logout" onclick={logout}></lightning-button>
+            <lightning-button label="Logout" icon-name="utility:logout" onclick={logout}></lightning-button>
         </div>
 
         <div class="dialer-number">
             <lightning-input
                 label="Phone number"
                 value={phoneNumber}
+                disabled={callDisabled}
                 onchange={handleNumberChange}>
             </lightning-input>
         </div>
@@ -27,8 +28,8 @@
         </div>
 
         <div class="dialer-actions">
-            <lightning-button label="Call" variant="brand" onclick={makeCall}></lightning-button>
-            <lightning-button label="End Call" variant="destructive" disabled={endCallDisabled} onclick={endCall}></lightning-button>
+            <lightning-button label="Call" icon-name="utility:call" variant="brand" disabled={callDisabled} onclick={makeCall}></lightning-button>
+            <lightning-button label="End Call" icon-name="utility:end_call" variant="destructive" disabled={endCallDisabled} onclick={endCall}></lightning-button>
         </div>
 
         <template if:true={activeCallNumber}>

@@ -6,6 +6,9 @@ public with sharing class CallControlHandler {
             if (agent == null || String.isBlank(phoneNumber)) {
                 return errorBody('Call could not be started.');
             }
+            if (openLog(userId) != null) {
+                return errorBody('A call is already in progress.');
+            }
             if (!canCreateLog()) {
                 return errorBody('You do not have permission to save the call log.');
             }
@@ -25,6 +28,7 @@ public with sharing class CallControlHandler {
                 'STATUS' => 'CL000',
                 'convoxid' => reference,
                 'callLogId' => logRecord.Id,
+                'callStatus' => 'DIALING',
                 'MESSAGE' => 'Sample call started in Salesforce.'
             });
         } catch (Exception e) {
@@ -35,15 +39,30 @@ public with sharing class CallControlHandler {
     @AuraEnabled
     public static String updateCallStatus(String userId, String statusValue) {
         try {
-            Convox_Call_Log__c logRecord = openLog(userId);
-            if (logRecord == null || String.isBlank(statusValue)) {
+            if (String.isBlank(statusValue)) {
                 return errorBody('No open call log.');
             }
             if (!canUpdateLog()) {
                 return errorBody('You do not have permission to update the call log.');
             }
+            if (statusValue == 'COMPLETED') {
+                List<Convox_Call_Log__c> openLogs = openLogs(userId);
+                if (openLogs.isEmpty()) {
+                    return errorBody('No open call log.');
+                }
+                closeOpenCalls(userId);
+                return JSON.serialize(new Map<String, String>{
+                    'STATUS' => 'OK000',
+                    'callLogId' => openLogs[0].Id,
+                    'callStatus' => 'COMPLETED'
+                });
+            }
+            Convox_Call_Log__c logRecord = openLog(userId);
+            if (logRecord == null) {
+                return errorBody('No open call log.');
+            }
             logRecord.Call_Status__c = statusValue;
-            if (statusValue == 'WRAPUP' || statusValue == 'COMPLETED') {
+            if (statusValue == 'WRAPUP') {
                 logRecord.End_Time__c = System.now();
             }
             Database.update(logRecord, AccessLevel.USER_MODE);

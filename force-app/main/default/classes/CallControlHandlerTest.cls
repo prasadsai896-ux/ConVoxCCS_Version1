@@ -50,6 +50,37 @@ private class CallControlHandlerTest {
     }
 
     @isTest
+    static void testOneCallMovesFromDialingToIdle() {
+        String started = CallControlHandler.makeOutboundCall('TestConvoxUser', '9999999999');
+        Map<String, Object> startedBody = (Map<String, Object>) JSON.deserializeUntyped(started);
+        Assert.areEqual('DIALING', startedBody.get('callStatus'));
+
+        String blocked = CallControlHandler.makeOutboundCall('TestConvoxUser', '8888888888');
+        Map<String, Object> blockedBody = (Map<String, Object>) JSON.deserializeUntyped(blocked);
+        Assert.areEqual('ERR', blockedBody.get('STATUS'));
+
+        Test.startTest();
+        CallControlHandler.updateCallStatus('TestConvoxUser', 'ONCALL');
+        CallControlHandler.updateCallStatus('TestConvoxUser', 'WRAPUP');
+        CallControlHandler.updateCallStatus('TestConvoxUser', 'COMPLETED');
+        Test.stopTest();
+
+        Convox_Call_Log__c logRecord = [
+            SELECT Call_Status__c, End_Time__c
+            FROM Convox_Call_Log__c
+            LIMIT 1
+        ];
+        Assert.areEqual('COMPLETED', logRecord.Call_Status__c);
+        Assert.isNotNull(logRecord.End_Time__c);
+        Assert.areEqual(0, [SELECT COUNT() FROM Convox_Call_Log__c WHERE Call_Status__c != 'COMPLETED']);
+
+        String nextCall = CallControlHandler.makeOutboundCall('TestConvoxUser', '7777777777');
+        Map<String, Object> nextBody = (Map<String, Object>) JSON.deserializeUntyped(nextCall);
+        Assert.areEqual('CL000', nextBody.get('STATUS'));
+        Assert.areEqual(2, [SELECT COUNT() FROM Convox_Call_Log__c]);
+    }
+
+    @isTest
     static void testCallWithoutAgentFails() {
         String response = CallControlHandler.makeOutboundCall('MissingUser', '9999999999');
         Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(response);

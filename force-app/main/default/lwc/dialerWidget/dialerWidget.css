@@ -6,16 +6,15 @@
 .dialer-header {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.75rem;
     margin-bottom: 0.75rem;
 }
 
-.dialer-title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
-    color: #1b3a8a;
+.dialer-logo {
+    display: block;
+    width: 118px;
+    height: auto;
 }
 
 .dialer-status {
