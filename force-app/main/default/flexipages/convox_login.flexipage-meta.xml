@@ -3,8 +3,8 @@
     <flexiPageRegions>
         <itemInstances>
             <componentInstance>
-                <componentName>convoxSetupComponent</componentName>
-                <identifier>c_convoxSetupComponent</identifier>
+                <componentName>userFormComponent</componentName>
+                <identifier>c_userFormComponent</identifier>
                 <visibilityRule>
                     <criteria>
                         <leftValue>{!$Permission.CustomPermission.Convox_Application}</leftValue>

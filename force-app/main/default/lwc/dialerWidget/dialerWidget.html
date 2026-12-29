@@ -1,45 +1,19 @@
 <template>
-    <c-dialer-header onendcall={endCall}   dispositions={dispositions}
-        break-options={breakOptions}
-        process-settings={processSettings}
-        agent-status={agentStatus}
-        break-name={breakName}
-        last-updated-time={lastUpdatedTime}
-        is-on-break={onBreak}
-        onagentready={handleAgentReady}></c-dialer-header>
-
-    <template if:true={isPhoneSelected}>
-        <c-contact-dialer onmakecall={makeCall}
-            agent-status={agentStatus}
-            dispositions={dispositions}
-            break-options={breakOptions}
-            process-settings={processSettings}></c-contact-dialer>
-    </template>
-
-    <template if:true={isGeneralInfoSelected}>
-        <c-general-info-form onsectionselect={handleFooterSelection}  onendcall={endCall} dispositions={dispositions}
-            break-options={breakOptions}
-            process-settings={processSettings}
-            call-hit-reference-no={callHitReferenceNo}
-            active-call-number={activeCallNumber}
-            user-settings={userSettings}
-            hold-flag={holdFlag}
-            mute-flag={muteFlag}
-            call-mode={callMode} 
-            agent-status={agentStatus}
-            >
-        </c-general-info-form>
-    </template>
-
-   
-    <template if:true={isConferenceSelected}>
-        <c-conference-panel    dispositions={dispositions}
-            break-options={breakOptions}
-            process-settings={processSettings}></c-conference-panel>
-    </template>
-
-    <c-dialer-footer onsectionselect={handleFooterSelection}   dispositions={dispositions}
-        break-options={breakOptions}
-        process-settings={processSettings}
-        selected-section ={selectedSection}></c-dialer-footer>
+    <lightning-card title="Convox Dialer">
+        <div class="slds-p-around_small">
+            <p class="slds-m-bottom_x-small"><strong>Status:</strong> {agentStatus}</p>
+            <p class="slds-m-bottom_x-small"><strong>Number:</strong> {activeCallNumber}</p>
+            <p class="slds-m-bottom_small"><strong>Reference:</strong> {callHitReferenceNo}</p>
+            <lightning-input label="Phone number" value={phoneNumber} onchange={handleNumberChange}></lightning-input>
+            <div class="slds-m-top_small slds-grid slds-wrap">
+                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="Call" variant="brand" onclick={makeCall}></lightning-button>
+                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="Hold" onclick={holdCall}></lightning-button>
+                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="Unhold" onclick={unholdCall}></lightning-button>
+                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="Mute" onclick={muteCall}></lightning-button>
+                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="Unmute" onclick={unmuteCall}></lightning-button>
+                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="End" variant="destructive" onclick={endCall}></lightning-button>
+                <lightning-button label="Logout" onclick={logout}></lightning-button>
+            </div>
+        </div>
+    </lightning-card>
 </template>

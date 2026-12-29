@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ConVox Dialer — version 1 kept and removed</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  html, body { background: #ffffff; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #1a2332; line-height: 1.45; font-size: 11pt; margin: 28px auto; max-width: 1100px; }
+  h1 { font-size: 24pt; color: #0b3a66; margin: 0 0 6px; }
+  h2 { font-size: 15pt; color: #0b3a66; margin: 26px 0 8px; border-bottom: 2px solid #d6e2f0; padding-bottom: 4px; }
+  h3 { font-size: 12.5pt; color: #0b3a66; margin: 16px 0 6px; }
+  .lead { color: #334155; margin: 0 0 16px; }
+  .banner { background: #e8f6ee; border: 1px solid #9ddeb4; color: #14532d; padding: 10px 14px; border-radius: 6px; margin: 12px 0 18px; }
+  .note { background: #fff7ed; border: 1px solid #fdba74; padding: 10px 14px; border-radius: 6px; margin: 10px 0 16px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; }
+  th, td { border: 1px solid #c5d4e6; padding: 7px 8px; vertical-align: top; text-align: left; background: #ffffff; color: #1a2332; }
+  th { background: #0b3a66; color: white; }
+  tr:nth-child(even) td { background: #f7fafc; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background: #f1f5f9; padding: 0 3px; word-break: break-all; }
+  td, th { word-break: break-word; }
+  ul, ol { margin: 6px 0 12px; padding-left: 22px; }
+  li { margin: 0 0 4px; }
+  .footer { margin-top: 22px; color: #64748b; font-size: 9pt; }
+</style>
+</head>
+<body>
+<h1>ConVox Dialer — version 1</h1>
+<p class="lead">This page lists what version 1 gives, and what was removed from the full project. Full source remains on branch <code>full-version</code>. Version 1 is Salesforce login, sample call, call log, and logout. No live ConVox server call is made.</p>
+<div class="banner">Version 1 ships Salesforce-native login, a sample outbound call, a call log, user create, and logout. Server APIs, Sites, webhooks, process, queue, break, disposition, and session objects are removed from this version.</div>
+
+<h2>1. What this version gives</h2>
+<table>
+  <thead><tr><th>Area</th><th>What version 1 includes</th></tr></thead>
+  <tbody>
+    <tr><td>Login</td><td>Salesforce login against the mapped active <code>Convox_User__c</code> row. Password is compared in Apex. The login response does not return the password.</td></tr>
+    <tr><td>Sample call</td><td>Call, hold, unhold, mute, unmute, and end write sample status on the call log. Call reference starts with <code>SAMPLE-</code>.</td></tr>
+    <tr><td>Call log</td><td>Each sample call creates <code>Convox_Call_Log__c</code>. Logout sets open rows to <code>COMPLETED</code>.</td></tr>
+    <tr><td>User create</td><td>Convox User tab creates and maps an agent with name, user id, password, Salesforce user, station, and active.</td></tr>
+    <tr><td>Encryption</td><td>Password stays EncryptedText. Org key stays on protected setting <code>Convox_Encryption_Key__c.Key__c</code>. The package does not ship a key.</td></tr>
+    <tr><td>App</td><td>ConvoxCCS utility bar hosts the dialer. Tabs: Leads, Opportunities, Convox User, Convox Call Logs.</td></tr>
+  </tbody>
+</table>
+
+<h3>Objects and fields kept</h3>
+<table>
+  <thead><tr><th>Object</th><th>Fields kept</th></tr></thead>
+  <tbody>
+    <tr><td><code>Convox_User__c</code></td><td>Name, <code>Convox_User_Id__c</code>, <code>Convox_Password__c</code>, <code>salesforce_user__c</code>, <code>Agent_Station__c</code>, <code>Active__c</code></td></tr>
+    <tr><td><code>Convox_Call_Log__c</code></td><td>Name, <code>Convox_User__c</code>, <code>Salesforce_User__c</code>, <code>Customer_Number__c</code>, <code>Direction__c</code>, <code>Call_Status__c</code>, <code>Start_Time__c</code>, <code>End_Time__c</code>, <code>Call_Reference__c</code></td></tr>
+    <tr><td><code>Convox_Encryption_Key__c</code></td><td><code>Key__c</code> only</td></tr>
+  </tbody>
+</table>
+
+<h3>Screens, Apex, and access kept</h3>
+<table>
+  <thead><tr><th>Type</th><th>Kept in version 1</th></tr></thead>
+  <tbody>
+    <tr><td>Lightning components</td><td><code>index</code>, <code>loginPage</code>, <code>dialerWidget</code>, <code>userFormComponent</code>, helper <code>convoxNs</code></td></tr>
+    <tr><td>Apex</td><td><code>loginController</code>, <code>CallControlHandler</code>, <code>ConvoxUserSetupController</code>, <code>PasswordEncryptionUtil</code>, and their tests</td></tr>
+    <tr><td>Permission sets</td><td><code>Convox_User</code>, <code>Convox_setup_page</code></td></tr>
+    <tr><td>Custom permission</td><td><code>Convox_Application</code></td></tr>
+    <tr><td>Pages and tabs</td><td>Flexipages <code>ConvoxCCS_UtilityBar</code> and <code>convox_login</code>. Tabs <code>Convox_configuration</code> and <code>Convox_Call_Log__c</code></td></tr>
+    <tr><td>Layouts</td><td>Convox User layout and Convox Call Log layout. Password is omitted from the user layout.</td></tr>
+    <tr><td>Static resource</td><td><code>convox_logo</code></td></tr>
+  </tbody>
+</table>
+
+<h2>2. What was removed</h2>
+<p>These items belonged to the full version. They are not in version 1 source, and they were removed from scratch org ConvoxScratch30.</p>
+
+<h3>Objects removed</h3>
+<table>
+  <thead><tr><th>Removed object</th><th>Why it is out of version 1</th></tr></thead>
+  <tbody>
+    <tr><td><code>Process__c</code></td><td>Process configuration is parked for a later version.</td></tr>
+    <tr><td><code>Convox_Queue__c</code></td><td>Queue configuration is parked.</td></tr>
+    <tr><td><code>Convox_Break__c</code></td><td>Break configuration is parked.</td></tr>
+    <tr><td><code>Convox_Disposition__c</code></td><td>Disposition configuration is parked.</td></tr>
+    <tr><td><code>ConvoxCustomConfig__c</code></td><td>Server URL and settings object are not used. Version 1 does not call a ConVox host.</td></tr>
+    <tr><td><code>convox_user_session__c</code></td><td>Live agent session store is not used. Call state is on the call log.</td></tr>
+    <tr><td><code>Convox_User_Session_History__c</code></td><td>Session history is not used.</td></tr>
+    <tr><td><code>junction_user_process__c</code></td><td>User-to-process mapping is not required for Salesforce login.</td></tr>
+    <tr><td><code>Junction_user_queue__c</code></td><td>User-to-queue mapping is not required.</td></tr>
+    <tr><td><code>AgentStatusUpdate__e</code></td><td>Platform event for server status posts is not used.</td></tr>
+  </tbody>
+</table>
+
+<h3>User and key fields removed</h3>
+<table>
+  <thead><tr><th>Object</th><th>Removed fields</th></tr></thead>
+  <tbody>
+    <tr><td><code>Convox_User__c</code></td><td><code>Process__c</code>, <code>process_checked__c</code>, <code>queues_checked__c</code>, <code>Enable_Remote_Login__c</code>, <code>Enable_WebRTC_Phone__c</code>, <code>Enable_AutoAnswer__c</code>, <code>Enable_Followups__c</code>, <code>Allow_Hot_Transfer__c</code>, <code>CallRecordingEnable__c</code>, <code>single_sign_on__c</code>, <code>Agent_Credential__c</code></td></tr>
+    <tr><td><code>Convox_Encryption_Key__c</code></td><td><code>Access_Token__c</code>, <code>Integration_Url__c</code>, <code>Session_Cookie__c</code></td></tr>
+  </tbody>
+</table>
+
+<h3>Apex, triggers, and screens removed</h3>
+<table>
+  <thead><tr><th>Type</th><th>Removed</th></tr></thead>
+  <tbody>
+    <tr><td>Apex classes</td><td><code>AgentStatusSessionHandler</code>, <code>AgentStatusUpdateResource</code>, <code>BreakController</code>, <code>ConvoxCustomSettingsTriggerHandler</code>, <code>ConvoxSchemaUtil</code>, <code>ConvoxSettingsUtil</code>, <code>ConvoxSetupController</code>, <code>ConvoxUserController</code>, <code>DispositionController</code>, <code>FetchProcessDetails</code>, <code>PhoneNumberSearchController</code>, <code>ProcessController</code>, <code>QueueController</code>, and their tests</td></tr>
+    <tr><td>Triggers</td><td><code>ConvoxUserTrigger</code>, <code>ConvoxProcess</code>, <code>ConvoxQueue</code>, <code>ConvoxBreak</code>, <code>ConvoxDisposition</code>, <code>ConvoxSettings</code>, <code>AgentStatusUpdateTrigger</code></td></tr>
+    <tr><td>Lightning components</td><td><code>convoxSetupComponent</code>, <code>processFormComponent</code>, <code>queueFormComponent</code>, <code>breaksFormComponent</code>, <code>dispositionFormComponent</code>, <code>settingsFormComponent</code>, <code>generalInfoForm</code>, <code>dialerHeader</code>, <code>dialerFooter</code>, <code>conferencePanel</code>, <code>contactDialer</code></td></tr>
+  </tbody>
+</table>
+
+<h3>Server, Site, and extra access removed</h3>
+<table>
+  <thead><tr><th>Type</th><th>Removed</th></tr></thead>
+  <tbody>
+    <tr><td>Named credential</td><td><code>Convox_API_NC</code></td></tr>
+    <tr><td>Remote site and CSP</td><td>Convox remote site and CSP trusted site used for the ConVox host</td></tr>
+    <tr><td>Site</td><td>Site <code>ConVox</code> is not used by version 1. Salesforce does not allow deleting a Site, so the scratch org Site remains Inactive.</td></tr>
+    <tr><td>Permission sets</td><td><code>Convox_Permisssions</code>, <code>Convox_Status_Webhook</code>, <code>Convox_Status_Webhook_Site</code></td></tr>
+    <tr><td>Custom permission</td><td><code>Convox_Status_Webhook</code></td></tr>
+    <tr><td>Message channels</td><td><code>AgentStatusUpdate</code>, <code>AgentStatusUpdateChannel</code></td></tr>
+    <tr><td>Static resources</td><td>Call icons, SLDS bundle, bootstrap, and other dialer image resources. Version 1 keeps <code>convox_logo</code> only.</td></tr>
+    <tr><td>Live callouts</td><td>Login, call control, hold, mute, and logout no longer post to a ConVox server.</td></tr>
+  </tbody>
+</table>
+
+<h3>Local files removed</h3>
+<table>
+  <thead><tr><th>Removed from the project folder</th></tr></thead>
+  <tbody>
+    <tr><td>Deploy scripts, webhook files, destructive manifests, coverage, reports, and old review HTML/PDF files</td></tr>
+    <tr><td>Parked full-version metadata that is not part of version 1</td></tr>
+  </tbody>
+</table>
+
+<h2>3. Review of this version</h2>
+<table>
+  <thead><tr><th>Check</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Source scope</td><td><code>force-app</code> contains only the version 1 classes, components, objects, permission sets, pages, tabs, layouts, and logo.</td></tr>
+    <tr><td>Callouts</td><td>No HTTP callout, named credential, webhook, or REST receiver remains in version 1 source.</td></tr>
+    <tr><td>Password and key</td><td><code>Convox_Password__c</code> stays EncryptedText. <code>Key__c</code> stays plain text on the protected setting. Login does not return the password to the screen.</td></tr>
+    <tr><td>User save</td><td>The user form saves the record without the password field, then stores the encrypted password in Apex.</td></tr>
+    <tr><td>Scratch org</td><td>ConvoxScratch30 was updated with the version 1 manifest. 33 Apex tests passed.</td></tr>
+    <tr><td>Org leftovers</td><td>Custom objects left: <code>Convox_User__c</code>, <code>Convox_Call_Log__c</code>, <code>Convox_Encryption_Key__c</code>. No Convox triggers. Lightning components left: the five version 1 bundles.</td></tr>
+  </tbody>
+</table>
+<div class="note">Salesforce default Site controllers, remote site ApexDevNet, and static resource SiteSamples were left in the scratch org because they belong to the Salesforce org, not to this dialer package. Site ConVox remains Inactive.</div>
+
+<h2>4. Later version</h2>
+<p>Version 2 can restore live ConVox API, Site status posts, and configuration after version 1 is approved. That full source is kept on branch <code>full-version</code>.</p>
+<p class="footer">ConVox Dialer version 1. No passwords, keys, or tokens are written on this page.</p>
+</body>
+</html>

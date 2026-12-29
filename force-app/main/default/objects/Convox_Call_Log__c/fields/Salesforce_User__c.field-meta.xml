@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Salesforce_User__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <label>Salesforce User</label>
+    <referenceTo>User</referenceTo>
+    <relationshipName>Convox_Call_Logs</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

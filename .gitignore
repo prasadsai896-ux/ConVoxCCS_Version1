@@ -5,25 +5,6 @@
 .vscode/
 .idea/
 
-# Secrets / org login handoff
-convox-new-scratch-login.html
-deploy/**/*request*.json
-deploy/**/diag-*.apex
-deploy/**/probe-*.apex
-deploy/**/probe-*.py
-deploy/**/clear-*.apex
-deploy/**/push-*.apex
-deploy/**/push-*.txt
-deploy/**/sync-webhook*
-deploy/**/find-*.py
-deploy/**/read-*.py
-deploy/**/patch-*.py
-deploy/**/finish-*.py
-deploy/**/tail-*.py
-deploy/**/write-*.py
-deploy/webhook-*.json
-deploy/webhook-*.txt
-
 # OS
 Thumbs.db
 Desktop.ini

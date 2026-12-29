@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
     <classAccesses>
-        <apexClass>ConvoxSetupController</apexClass>
-        <enabled>true</enabled>
-    </classAccesses>
-    <classAccesses>
-        <apexClass>ConvoxUserController</apexClass>
+        <apexClass>ConvoxUserSetupController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <customPermissions>
@@ -16,15 +12,6 @@
     <label>Convox_setup_page</label>
     <objectPermissions>
         <allowCreate>true</allowCreate>
-        <allowDelete>false</allowDelete>
-        <allowEdit>true</allowEdit>
-        <allowRead>true</allowRead>
-        <modifyAllRecords>false</modifyAllRecords>
-        <object>ConvoxCustomConfig__c</object>
-        <viewAllRecords>false</viewAllRecords>
-    </objectPermissions>
-    <objectPermissions>
-        <allowCreate>true</allowCreate>
         <allowDelete>true</allowDelete>
         <allowEdit>true</allowEdit>
         <allowRead>true</allowRead>
@@ -33,13 +20,13 @@
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <objectPermissions>
-        <allowCreate>false</allowCreate>
+        <allowCreate>true</allowCreate>
         <allowDelete>false</allowDelete>
-        <allowEdit>false</allowEdit>
+        <allowEdit>true</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>false</modifyAllRecords>
-        <object>convox_user_session__c</object>
-        <viewAllRecords>false</viewAllRecords>
+        <object>Convox_Call_Log__c</object>
+        <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <fieldPermissions>
         <editable>true</editable>
@@ -63,21 +50,50 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>Convox_User__c.Process__c</field>
+        <field>Convox_Call_Log__c.Call_Reference__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>ConvoxCustomConfig__c.ConVox_URL__c</field>
+        <field>Convox_Call_Log__c.Call_Status__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>ConvoxCustomConfig__c.Salesforce_Platform_Event_reciever_User__c</field>
+        <field>Convox_Call_Log__c.Convox_User__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Convox_Call_Log__c.Customer_Number__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Convox_Call_Log__c.Direction__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Convox_Call_Log__c.End_Time__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Convox_Call_Log__c.Salesforce_User__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Convox_Call_Log__c.Start_Time__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <tabSettings>
         <tab>Convox_configuration</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Convox_Call_Log__c</tab>
         <visibility>Visible</visibility>
     </tabSettings>
 </PermissionSet>

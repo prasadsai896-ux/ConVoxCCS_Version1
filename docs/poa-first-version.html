@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ConVox Dialer — First version POA</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  html, body { background: #ffffff; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #1a2332; line-height: 1.45; font-size: 11pt; margin: 28px auto; max-width: 1100px; }
+  h1 { font-size: 24pt; color: #0b3a66; margin: 0 0 6px; }
+  h2 { font-size: 15pt; color: #0b3a66; margin: 26px 0 8px; border-bottom: 2px solid #d6e2f0; padding-bottom: 4px; }
+  h3 { font-size: 12.5pt; color: #0b3a66; margin: 16px 0 6px; }
+  .lead { color: #334155; margin: 0 0 16px; }
+  .banner { background: #e8f6ee; border: 1px solid #9ddeb4; color: #14532d; padding: 10px 14px; border-radius: 6px; margin: 12px 0 18px; }
+  .note { background: #fff7ed; border: 1px solid #fdba74; padding: 10px 14px; border-radius: 6px; margin: 10px 0 16px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; }
+  th, td { border: 1px solid #c5d4e6; padding: 7px 8px; vertical-align: top; text-align: left; background: #ffffff; color: #1a2332; }
+  th { background: #0b3a66; color: white; }
+  tr:nth-child(even) td { background: #f7fafc; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background: #f1f5f9; padding: 0 3px; word-break: break-all; }
+  td, th { word-break: break-word; }
+  ul, ol { margin: 6px 0 12px; padding-left: 22px; }
+  li { margin: 0 0 4px; }
+  .footer { margin-top: 22px; color: #64748b; font-size: 9pt; }
+</style>
+</head>
+<body>
+<h1>ConVox Dialer — First version POA</h1>
+<p class="lead">This page is the plan of action for Hemath’s lightweight first version. No Salesforce source, scratch org, or package was changed to write it.</p>
+<div class="banner">First version ships a light Salesforce package: 2 objects, 2 LWCs, and Convox user create wherever it is needed. The call log keeps only required fields. Configuration is parked for the next release. If configuration data is needed in the first version, import it. Do not build configuration screens now.</div>
+
+<h2>1. Hemath’s three points</h2>
+<table>
+  <thead><tr><th>Point</th><th>Meaning for the first version</th></tr></thead>
+  <tbody>
+    <tr><td>1. Lightweight package</td><td>Keep 2 objects and 2 LWCs. Convox user create stays available wherever the admin needs it.</td></tr>
+    <tr><td>2. Call log object</td><td>Keep only the fields required to record a call. Remove every other call-log field.</td></tr>
+    <tr><td>3. Configuration parked</td><td>Process, queue, break, disposition, and settings screens wait for the next release. If the first version needs that data, import it. Do not build configuration in version 1.</td></tr>
+  </tbody>
+</table>
+<p>This first version still follows the earlier Salesforce-native rule: no live ConVox API callout and no Site receiver. The dialer writes Salesforce data and can return sample call data. Live API and Sites come back in a later package, after configuration.</p>
+
+<h2>2. The 2 objects in the first version</h2>
+<table>
+  <thead><tr><th>Object</th><th>Why it stays</th><th>What it does in version 1</th></tr></thead>
+  <tbody>
+    <tr><td><code>Convox_User__c</code></td><td>Convox user create needs a Salesforce record for the agent.</td><td>Store the agent, mapped Salesforce user, user id, password, station, and active flag.</td></tr>
+    <tr><td>Call log object</td><td>Each call must leave a Salesforce record. There is no call log object in source today.</td><td>Create one row per call. Keep only required fields. Use this row for call status in Salesforce.</td></tr>
+  </tbody>
+</table>
+<div class="note">
+  <p>Password encryption stays. <code>Convox_Password__c</code> stays EncryptedText. <code>Key__c</code> stays plain text on the protected hierarchy setting. That setting is security material, not a configuration screen. Do not grant View Encrypted Data. Do not change those field types.</p>
+</div>
+
+<h3>Convox user fields to keep</h3>
+<table>
+  <thead><tr><th>Field</th><th>Why it is required in version 1</th></tr></thead>
+  <tbody>
+    <tr><td>Name</td><td>Agent name.</td></tr>
+    <tr><td><code>Convox_User_Id__c</code></td><td>Agent id used at login and on the call log.</td></tr>
+    <tr><td><code>Convox_Password__c</code></td><td>Encrypted agent password. Type stays EncryptedText.</td></tr>
+    <tr><td><code>salesforce_user__c</code></td><td>Salesforce user allowed to use this agent.</td></tr>
+    <tr><td><code>Agent_Station__c</code></td><td>Station used at login.</td></tr>
+    <tr><td><code>Active__c</code></td><td>Inactive agents cannot log in.</td></tr>
+  </tbody>
+</table>
+<p>Park these user fields with configuration, unless a later review proves one is required for user create: <code>Process__c</code>, <code>process_checked__c</code>, <code>queues_checked__c</code>, <code>Enable_Remote_Login__c</code>, <code>Enable_WebRTC_Phone__c</code>, <code>Enable_AutoAnswer__c</code>, <code>Enable_Followups__c</code>, <code>Allow_Hot_Transfer__c</code>, <code>CallRecordingEnable__c</code>, <code>single_sign_on__c</code>, and <code>Agent_Credential__c</code>. Version 1 user create does not require a process or a queue, because configuration is parked.</p>
+
+<h3>Call log fields to keep</h3>
+<p>Proposed object name: <code>Convox_Call_Log__c</code>. Keep only these fields. Remove any other field.</p>
+<table>
+  <thead><tr><th>Field</th><th>Why it is required</th></tr></thead>
+  <tbody>
+    <tr><td>Name</td><td>Call log name.</td></tr>
+    <tr><td>Convox user lookup</td><td>Which agent made or received the call.</td></tr>
+    <tr><td>Salesforce user</td><td>Which Salesforce user ran the dialer.</td></tr>
+    <tr><td>Customer number</td><td>Number dialed or received.</td></tr>
+    <tr><td>Call direction</td><td>Outbound or inbound.</td></tr>
+    <tr><td>Call status</td><td>Dialing, on call, hold, wrap-up, completed, or missed. This is the Salesforce status for version 1.</td></tr>
+    <tr><td>Start time</td><td>When the call started.</td></tr>
+    <tr><td>End time</td><td>When the call ended.</td></tr>
+    <tr><td>Call reference</td><td>Sample reference in version 1. Live ConVox reference in the later API package.</td></tr>
+  </tbody>
+</table>
+<p>Do not put these on the first-version call log: request JSON, response JSON, access token, password, cookie, hold flag, mute flag, lead id, queue id, process id, action id, poll time, and recording URL. Those can return later if a release needs them.</p>
+
+<h2>3. The 2 LWCs in the first version</h2>
+<table>
+  <thead><tr><th>LWC</th><th>Where it is used</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Convox user create</td><td>Wherever the admin needs it: app tab, record page, or a simple user page. It is not locked inside the configuration screen.</td><td>Create and edit a Convox user with the required user fields only.</td></tr>
+    <tr><td>Dialer</td><td>ConvoxCCS utility bar.</td><td>Login, place a sample call, update call status, write the call log, and logout.</td></tr>
+  </tbody>
+</table>
+<p>Today the utility bar hosts <code>index</code>, and <code>index</code> hosts <code>loginPage</code> and <code>dialerWidget</code>. For the light package, those dialer pieces become the one dialer LWC. Child pieces stay inside that LWC only when the dialer cannot run without them. Extra screens such as conference panel, contact dialer, header, footer, and general info are removed from version 1 unless the dialer cannot place and end a call without them.</p>
+<p>Shared helper <code>convoxNs</code> can stay as an internal helper. It is not a third screen.</p>
+
+<h2>4. What is parked for the next release</h2>
+<p>Configuration is not built in version 1. If a customer needs process or queue data, import the records. Do not ship the configuration UI.</p>
+<table>
+  <thead><tr><th>Parked item</th><th>Current source</th><th>Version 1 action</th></tr></thead>
+  <tbody>
+    <tr><td>Process</td><td><code>Process__c</code>, <code>processFormComponent</code>, <code>ProcessController</code>, <code>ConvoxProcess</code></td><td>Park. Import only if a later step proves a process name is required.</td></tr>
+    <tr><td>Queue</td><td><code>Convox_Queue__c</code>, <code>queueFormComponent</code>, <code>QueueController</code>, <code>ConvoxQueue</code></td><td>Park. User create does not require a queue in version 1.</td></tr>
+    <tr><td>Break</td><td><code>Convox_Break__c</code>, <code>breaksFormComponent</code>, <code>BreakController</code>, <code>ConvoxBreak</code></td><td>Park.</td></tr>
+    <tr><td>Disposition</td><td><code>Convox_Disposition__c</code>, <code>dispositionFormComponent</code>, <code>DispositionController</code>, <code>ConvoxDisposition</code></td><td>Park.</td></tr>
+    <tr><td>User process and queue links</td><td><code>junction_user_process__c</code>, <code>Junction_user_queue__c</code></td><td>Park with configuration.</td></tr>
+    <tr><td>Settings</td><td><code>ConvoxCustomConfig__c</code>, <code>settingsFormComponent</code>, <code>ConvoxSetupController</code>, <code>ConvoxCustomSettingsTriggerHandler</code></td><td>Park. Version 1 does not call a ConVox host and does not send a webhook address.</td></tr>
+    <tr><td>Configuration screen</td><td><code>convoxSetupComponent</code> and tab <code>Convox_configuration</code></td><td>Park. Replace with the user-create LWC wherever user create is needed.</td></tr>
+    <tr><td>Live session objects</td><td><code>convox_user_session__c</code>, <code>Convox_User_Session_History__c</code></td><td>Do not ship in the light package. Call status lives on the call log.</td></tr>
+    <tr><td>Site and live API</td><td><code>AgentStatusUpdateResource</code>, Site guest set, callouts in login, call control, and setup</td><td>Out of version 1. Next configuration or API package can add them.</td></tr>
+  </tbody>
+</table>
+
+<h2>5. How version 1 works</h2>
+<ol>
+  <li>Admin opens Convox user create wherever it is placed and saves a Convox user mapped to a Salesforce user.</li>
+  <li>That Salesforce user opens the dialer in the utility bar and logs in with the stored agent.</li>
+  <li>Login stays in Salesforce. No ConVox HTTP post is made.</li>
+  <li>The agent places a call. Apex returns sample call data and creates a call log with the required fields.</li>
+  <li>Hold, mute, end, and logout update the same call log status. Status stays in Salesforce.</li>
+  <li>No configuration screen is required for this path.</li>
+</ol>
+
+<h2>6. Plan of action, in order</h2>
+<table>
+  <thead><tr><th>Step</th><th>Action</th><th>Done when</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Accept this first-version scope: 2 objects, 2 LWCs, user create wherever, required call-log fields only, configuration parked.</td><td>This page is the agreed version 1 scope.</td></tr>
+    <tr><td>2</td><td>List every current object, LWC, Apex class, trigger, and tab as Keep, Park, or Remove.</td><td>The package list for version 1 has only the keep items.</td></tr>
+    <tr><td>3</td><td>Trim <code>Convox_User__c</code> to the required user-create fields. Leave password encryption unchanged.</td><td>User create saves with name, user id, password, Salesforce user, station, and active.</td></tr>
+    <tr><td>4</td><td>Add <code>Convox_Call_Log__c</code> with only the required fields in section 2.</td><td>A call can create one log row. Extra fields are not on the object.</td></tr>
+    <tr><td>5</td><td>Make Convox user create a standalone LWC that can be placed on a tab or record page.</td><td>An admin can create a user without opening configuration.</td></tr>
+    <tr><td>6</td><td>Make one dialer LWC for login, sample call, status, call log write, and logout.</td><td>The utility bar runs the dialer with no configuration screen.</td></tr>
+    <tr><td>7</td><td>Park configuration objects, forms, controllers, triggers, junctions, settings, session objects, Site class, and live callouts from the version 1 package.</td><td>A version 1 deploy does not include configuration UI or live API or Site classes.</td></tr>
+    <tr><td>8</td><td>If a test org needs process or queue data, import it. Do not build the parked screens to load it.</td><td>Imported data is optional. Version 1 still runs without configuration screens.</td></tr>
+    <tr><td>9</td><td>Update permission sets so agents can use the dialer and the call log, and admins can create users. Do not grant credential fields or View Encrypted Data.</td><td>Agent and admin access match the light package.</td></tr>
+    <tr><td>10</td><td>Update tests for user create, login, sample call, and call log. Remove tests that only cover parked configuration or Site callouts from the version 1 run.</td><td>Version 1 tests pass.</td></tr>
+    <tr><td>11</td><td>Deploy version 1 to the scratch org and walk user create, login, sample call, call log, and logout.</td><td>The light package works with 2 objects and 2 LWCs.</td></tr>
+    <tr><td>12</td><td>After version 1 is accepted, start the next release: configuration screens if needed, then live API and Sites.</td><td>The next release plan starts only after version 1 is closed.</td></tr>
+  </tbody>
+</table>
+
+<h2>7. Current package compared with version 1</h2>
+<table>
+  <thead><tr><th>Today</th><th>Count</th><th>Version 1</th></tr></thead>
+  <tbody>
+    <tr><td>Custom objects and event</td><td>12</td><td>2 objects: Convox user and call log. Encryption setting stays for the password key.</td></tr>
+    <tr><td>LWC bundles</td><td>16</td><td>2 screens: user create and dialer.</td></tr>
+    <tr><td>Configuration objects</td><td>Process, queue, break, disposition, settings, junctions</td><td>Parked. Import only if needed.</td></tr>
+    <tr><td>Call log</td><td>No call log object. Call state sits on the session.</td><td>New call log with required fields only.</td></tr>
+    <tr><td>Live API and Site</td><td>Apex callouts and <code>AgentStatusUpdateResource</code></td><td>Out of version 1.</td></tr>
+  </tbody>
+</table>
+
+<h2>8. Next release, after version 1</h2>
+<ol>
+  <li>Add configuration only if the next release needs it: process, queue, break, disposition, and settings.</li>
+  <li>If configuration data is already imported, the next release can attach those records to the user and the call log.</li>
+  <li>Add live ConVox API callouts after configuration, using the same user and call-log records.</li>
+  <li>Add the Site status path after the live API, so ConVox can update call status.</li>
+  <li>Add extra call-log fields only when a later release requires them.</li>
+</ol>
+
+<h2>9. Out of scope for this planning page</h2>
+<ul>
+  <li>No Apex, Lightning, object, permission set, or scratch org change was made.</li>
+  <li>No package version was built.</li>
+  <li>No commit was made.</li>
+  <li>Encryption, password field type, and key field type stay as they are.</li>
+</ul>
+
+<p class="footer">Plan only. Open <code>docs/poa-first-version.html</code> in a browser. Implementation starts only after this first-version plan is accepted.</p>
+</body>
+</html>

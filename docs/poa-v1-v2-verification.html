@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ConVox Dialer — version 1 and version 2 tables</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  html, body { background: #ffffff; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #1a2332; line-height: 1.45; font-size: 11pt; margin: 28px auto; max-width: 1100px; }
+  h1 { font-size: 24pt; color: #0b3a66; margin: 0 0 6px; }
+  h2 { font-size: 15pt; color: #0b3a66; margin: 26px 0 8px; border-bottom: 2px solid #d6e2f0; padding-bottom: 4px; }
+  h3 { font-size: 12.5pt; color: #0b3a66; margin: 16px 0 6px; }
+  .lead { color: #334155; margin: 0 0 16px; }
+  .banner { background: #e8f6ee; border: 1px solid #9ddeb4; color: #14532d; padding: 10px 14px; border-radius: 6px; margin: 12px 0 18px; }
+  .note { background: #fff7ed; border: 1px solid #fdba74; padding: 10px 14px; border-radius: 6px; margin: 10px 0 16px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; }
+  th, td { border: 1px solid #c5d4e6; padding: 7px 8px; vertical-align: top; text-align: left; background: #ffffff; color: #1a2332; }
+  th { background: #0b3a66; color: white; }
+  tr:nth-child(even) td { background: #f7fafc; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background: #f1f5f9; padding: 0 3px; word-break: break-all; }
+  td, th { word-break: break-word; }
+  .footer { margin-top: 22px; color: #64748b; font-size: 9pt; }
+</style>
+</head>
+<body>
+<h1>ConVox Dialer — version 1 and version 2 tables</h1>
+<p class="lead">Version 1 and version 2 are shown in tables. No Salesforce source, scratch org, package, or AppExchange change was made to write this page.</p>
+<div class="banner">Build and verify version 1 lightweight. After AppExchange approves version 1, update AppExchange with that approved version. Then build and verify version 2 from the approved version 1 package.</div>
+
+<h2>1. Version 1 and version 2 side by side</h2>
+<table>
+  <thead><tr><th>Item</th><th>Version 1 lightweight</th><th>Version 2</th></tr></thead>
+  <tbody>
+    <tr><td>When</td><td>First. Build, verify, then AppExchange.</td><td>After version 1 is approved and released.</td></tr>
+    <tr><td>Package base</td><td>Current project, reduced to the light package. Ancestor <code>1.4.0.1</code>.</td><td>Approved version 1 package.</td></tr>
+    <tr><td>Objects</td><td><code>Convox_User__c</code> and <code>Convox_Call_Log__c</code>. Encryption setting stays for the password key.</td><td>Version 1 objects, plus configuration objects if needed.</td></tr>
+    <tr><td>Screens</td><td>2 LWCs: user create and dialer.</td><td>Version 1 screens, plus configuration screens if needed.</td></tr>
+    <tr><td>User create</td><td>Standalone. Name, user id, password, Salesforce user, station, active. No process or queue.</td><td>Version 1 user create. Process and queue return if configuration is in version 2.</td></tr>
+    <tr><td>Call log</td><td>Required fields only.</td><td>Same call log. Extra field only if version 2 requires it.</td></tr>
+    <tr><td>Login and call</td><td>Salesforce login. Sample call data. Status on the call log.</td><td>Live ConVox API. Real response. Site status after the live API.</td></tr>
+    <tr><td>Configuration</td><td>Parked. Import only if a test needs it.</td><td>Add configuration screens if needed.</td></tr>
+    <tr><td>API and Site</td><td>Out of version 1.</td><td>Live API first. Site path after the live API.</td></tr>
+    <tr><td>AppExchange</td><td>Submit after version 1 verification. Update AppExchange after approval.</td><td>Submit only after version 1 is approved and released.</td></tr>
+  </tbody>
+</table>
+
+<h2>2. Version 1 lightweight</h2>
+<h3>Version 1 scope</h3>
+<table>
+  <thead><tr><th>Area</th><th>Version 1 keeps</th><th>Version 1 parks</th></tr></thead>
+  <tbody>
+    <tr><td>Objects</td><td><code>Convox_User__c</code>, <code>Convox_Call_Log__c</code>, encryption setting</td><td>Process, queue, break, disposition, settings, junctions, session, session history, status event</td></tr>
+    <tr><td>Screens</td><td>User create LWC, dialer LWC</td><td>Configuration tab and setup forms, extra dialer panels</td></tr>
+    <tr><td>User create</td><td>Place on a tab or record page</td><td>Process and queue required fields</td></tr>
+    <tr><td>Call record</td><td>Call log with required fields only</td><td>Request JSON, token, password, cookie, lead, queue, process, recording URL</td></tr>
+    <tr><td>API and Site</td><td>None. Sample data only</td><td>Live callouts, Site, guest webhook set, REST receiver</td></tr>
+  </tbody>
+</table>
+
+<h3>Version 1 call log fields</h3>
+<table>
+  <thead><tr><th>Field</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>Name</td><td>Call log name</td></tr>
+    <tr><td>Convox user</td><td>Agent on the call</td></tr>
+    <tr><td>Salesforce user</td><td>User who ran the dialer</td></tr>
+    <tr><td>Customer number</td><td>Number dialed or received</td></tr>
+    <tr><td>Direction</td><td>Outbound or inbound</td></tr>
+    <tr><td>Call status</td><td>Dialing, on call, hold, wrap-up, completed, or missed</td></tr>
+    <tr><td>Start time</td><td>When the call started</td></tr>
+    <tr><td>End time</td><td>When the call ended</td></tr>
+    <tr><td>Call reference</td><td>Sample reference in version 1</td></tr>
+  </tbody>
+</table>
+
+<h3>Version 1 verification</h3>
+<table>
+  <thead><tr><th>No.</th><th>Check</th><th>Pass when</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Package size</td><td>2 objects and 2 LWCs. Parked items are not in the package.</td><td></td></tr>
+    <tr><td>2</td><td>User create place</td><td>User create opens from a tab or record page.</td><td></td></tr>
+    <tr><td>3</td><td>User create fields</td><td>User saves without process or queue.</td><td></td></tr>
+    <tr><td>4</td><td>Password</td><td>Password stays EncryptedText. View Encrypted Data is not granted.</td><td></td></tr>
+    <tr><td>5</td><td>Login</td><td>Mapped user logs in with no process junction and no ConVox callout.</td><td></td></tr>
+    <tr><td>6</td><td>Sample call</td><td>Dialer places a sample call and returns sample data.</td><td></td></tr>
+    <tr><td>7</td><td>Call log create</td><td>One call log row is created with required fields only.</td><td></td></tr>
+    <tr><td>8</td><td>Call status</td><td>Hold, mute, end, and logout update the same call log.</td><td></td></tr>
+    <tr><td>9</td><td>No live API</td><td>No HTTP post to a ConVox host.</td><td></td></tr>
+    <tr><td>10</td><td>No Site</td><td>Site, guest webhook set, and REST receiver are not required.</td><td></td></tr>
+    <tr><td>11</td><td>Permission sets</td><td>Agent uses dialer and call log. Admin creates users. Credential fields are not granted.</td><td></td></tr>
+    <tr><td>12</td><td>Tests</td><td>Version 1 tests pass for user create, login, sample call, call log, and logout.</td><td></td></tr>
+    <tr><td>13</td><td>Security</td><td>Key, token, and password are not in LWC or docs.</td><td></td></tr>
+  </tbody>
+</table>
+
+<h3>Version 1 AppExchange</h3>
+<table>
+  <thead><tr><th>No.</th><th>Step</th><th>Done when</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Finish version 1 verification.</td><td>Every version 1 check is Pass.</td></tr>
+    <tr><td>2</td><td>Create the version 1 package from verified source.</td><td>Package version exists. Create only when asked.</td></tr>
+    <tr><td>3</td><td>Install version 1 in a clean review org and repeat the checks.</td><td>Review-org checks pass.</td></tr>
+    <tr><td>4</td><td>Run AppExchange security review items.</td><td>CRUD/FLS, encrypted password, no secrets, no unused Site guest path.</td></tr>
+    <tr><td>5</td><td>Submit version 1 for AppExchange approval.</td><td>Version 1 is in review.</td></tr>
+    <tr><td>6</td><td>Fix only returned findings, re-verify, and resubmit if needed.</td><td>AppExchange approves version 1.</td></tr>
+    <tr><td>7</td><td>Update AppExchange with the approved version 1.</td><td>Approved lightweight version is released.</td></tr>
+    <tr><td>8</td><td>Record the approved version id.</td><td>Version 2 can use it as ancestor.</td></tr>
+  </tbody>
+</table>
+
+<h2>3. Version 2</h2>
+<h3>Version 2 scope</h3>
+<table>
+  <thead><tr><th>Area</th><th>Version 2 adds</th><th>Version 2 keeps from version 1</th></tr></thead>
+  <tbody>
+    <tr><td>Base</td><td>Built from the approved version 1 package</td><td>Version 1 objects, LWCs, call log, security rules</td></tr>
+    <tr><td>Configuration</td><td>Process, queue, break, disposition, settings, junctions, if needed</td><td>User create and dialer</td></tr>
+    <tr><td>User links</td><td>Process and queue on the user, if configuration is in version 2</td><td>Required version 1 user fields</td></tr>
+    <tr><td>API</td><td>Live callouts for login, user sync, call control, and configuration sync</td><td>Call log write</td></tr>
+    <tr><td>Site</td><td>Site, guest set, REST receiver, platform event, status update</td><td>Guest cannot edit the call log or session</td></tr>
+    <tr><td>Settings</td><td>ConVox URL and full receiver URL, including <code>/services/apexrest/agent-status-update/</code></td><td>No secrets in LWC</td></tr>
+    <tr><td>Call log</td><td>Extra field only if version 2 requires it</td><td>Required version 1 fields</td></tr>
+  </tbody>
+</table>
+
+<h3>Version 2 verification</h3>
+<table>
+  <thead><tr><th>No.</th><th>Check</th><th>Pass when</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Ancestor</td><td>Version 2 is built from the approved version 1 package.</td><td></td></tr>
+    <tr><td>2</td><td>Version 1 still works</td><td>User create, login, call log, and logout from version 1 still pass.</td><td></td></tr>
+    <tr><td>3</td><td>Configuration</td><td>If configuration is in version 2, process, queue, break, disposition, and settings save.</td><td></td></tr>
+    <tr><td>4</td><td>User links</td><td>If configuration is in version 2, user create can attach process and queue.</td><td></td></tr>
+    <tr><td>5</td><td>Live API</td><td>Login, call, user sync, and configuration sync use the real ConVox response.</td><td></td></tr>
+    <tr><td>6</td><td>Remote site</td><td>The org allows the real ConVox host.</td><td></td></tr>
+    <tr><td>7</td><td>Site path</td><td>ConVox posts to the full receiver URL and status updates in Salesforce.</td><td></td></tr>
+    <tr><td>8</td><td>Guest limit</td><td>Guest can publish the status event and cannot edit the call log or session.</td><td></td></tr>
+    <tr><td>9</td><td>Call log</td><td>A live call still writes the call log.</td><td></td></tr>
+    <tr><td>10</td><td>Security</td><td>Password and key types stay unchanged. View Encrypted Data is not granted.</td><td></td></tr>
+    <tr><td>11</td><td>Tests</td><td>Version 2 tests pass for configuration, live API, Site status, and the version 1 path.</td><td></td></tr>
+    <tr><td>12</td><td>AppExchange</td><td>Version 2 is submitted only after version 1 is approved and released.</td><td></td></tr>
+  </tbody>
+</table>
+
+<h3>Version 2 AppExchange</h3>
+<table>
+  <thead><tr><th>No.</th><th>Step</th><th>Done when</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Confirm version 1 is approved and released on AppExchange.</td><td>Approved version 1 id is recorded.</td></tr>
+    <tr><td>2</td><td>Build version 2 from that approved version 1.</td><td>Version 2 source is ready.</td></tr>
+    <tr><td>3</td><td>Finish version 2 verification.</td><td>Every version 2 check is Pass.</td></tr>
+    <tr><td>4</td><td>Create and submit the version 2 package.</td><td>Version 2 is in review. Create only when asked.</td></tr>
+    <tr><td>5</td><td>Fix only returned findings, re-verify, and resubmit if needed.</td><td>AppExchange approves version 2.</td></tr>
+    <tr><td>6</td><td>Update AppExchange with the approved version 2.</td><td>Approved version 2 is released.</td></tr>
+  </tbody>
+</table>
+
+<h2>4. Full POA in table order</h2>
+<table>
+  <thead><tr><th>No.</th><th>Version</th><th>Action</th><th>Done when</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Both</td><td>Accept this POA.</td><td>This page is the agreed plan.</td></tr>
+    <tr><td>2</td><td>Version 1</td><td>Build the lightweight package.</td><td>Light package is on ConvoxScratch30.</td></tr>
+    <tr><td>3</td><td>Version 1</td><td>Run the version 1 verification table.</td><td>Every version 1 check is Pass.</td></tr>
+    <tr><td>4</td><td>Version 1</td><td>Submit version 1 for AppExchange approval.</td><td>Version 1 is in review.</td></tr>
+    <tr><td>5</td><td>Version 1</td><td>Close findings and get approval.</td><td>AppExchange approves version 1.</td></tr>
+    <tr><td>6</td><td>Version 1</td><td>Update AppExchange with approved version 1.</td><td>Approved lightweight version is released.</td></tr>
+    <tr><td>7</td><td>Version 2</td><td>Build version 2 from approved version 1.</td><td>Version 2 source is ready.</td></tr>
+    <tr><td>8</td><td>Version 2</td><td>Run the version 2 verification table.</td><td>Every version 2 check is Pass.</td></tr>
+    <tr><td>9</td><td>Version 2</td><td>Submit version 2 for AppExchange approval.</td><td>Version 2 is in review after version 1 release.</td></tr>
+  </tbody>
+</table>
+
+<h2>5. Unchanged in both versions</h2>
+<table>
+  <thead><tr><th>Item</th><th>Rule</th></tr></thead>
+  <tbody>
+    <tr><td><code>Convox_Password__c</code></td><td>Stays EncryptedText.</td></tr>
+    <tr><td><code>Key__c</code></td><td>Stays plain text on the protected hierarchy setting.</td></tr>
+    <tr><td>View Encrypted Data</td><td>Not granted.</td></tr>
+    <tr><td>Secrets</td><td>Encryption key, access token, and agent password stay out of docs and LWC.</td></tr>
+    <tr><td>Guest user</td><td>Must not update the call log or session.</td></tr>
+  </tbody>
+</table>
+
+<p class="footer">Plan only. Open <code>docs/poa-v1-v2-verification.html</code> in a browser. Version 1 build starts only after this plan is accepted.</p>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ConVox Dialer — lightweight update POA</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  html, body { background: #ffffff; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #1a2332; line-height: 1.45; font-size: 11pt; margin: 28px auto; max-width: 1100px; }
+  h1 { font-size: 24pt; color: #0b3a66; margin: 0 0 6px; }
+  h2 { font-size: 15pt; color: #0b3a66; margin: 26px 0 8px; border-bottom: 2px solid #d6e2f0; padding-bottom: 4px; }
+  h3 { font-size: 12.5pt; color: #0b3a66; margin: 16px 0 6px; }
+  .lead { color: #334155; margin: 0 0 16px; }
+  .banner { background: #e8f6ee; border: 1px solid #9ddeb4; color: #14532d; padding: 10px 14px; border-radius: 6px; margin: 12px 0 18px; }
+  .note { background: #fff7ed; border: 1px solid #fdba74; padding: 10px 14px; border-radius: 6px; margin: 10px 0 16px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; }
+  th, td { border: 1px solid #c5d4e6; padding: 7px 8px; vertical-align: top; text-align: left; background: #ffffff; color: #1a2332; }
+  th { background: #0b3a66; color: white; }
+  tr:nth-child(even) td { background: #f7fafc; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background: #f1f5f9; padding: 0 3px; word-break: break-all; }
+  td, th { word-break: break-word; }
+  ul, ol { margin: 6px 0 12px; padding-left: 22px; }
+  li { margin: 0 0 4px; }
+  .footer { margin-top: 22px; color: #64748b; font-size: 9pt; }
+</style>
+</head>
+<body>
+<h1>ConVox Dialer — lightweight update POA</h1>
+<p class="lead">This is the updated plan of action for the lightweight first version. It starts from the current full project. No Salesforce source, scratch org, or package was changed to write it.</p>
+<div class="banner">Update the current full dialer into a light Salesforce package: 2 objects, 2 LWCs, Convox user create wherever it is needed, a call log with required fields only, and configuration parked for the next release. If configuration data is needed, import it. Do not build configuration screens in this update.</div>
+
+<h2>1. Current project and target update</h2>
+<table>
+  <thead><tr><th>Item</th><th>Current full project</th><th>Lightweight update</th></tr></thead>
+  <tbody>
+    <tr><td>Objects</td><td>12 custom objects and event, 141 fields</td><td>2 objects: <code>Convox_User__c</code> and <code>Convox_Call_Log__c</code>. Encryption setting stays for the password key.</td></tr>
+    <tr><td>Screens</td><td>16 LWC bundles, configuration tab, utility bar dialer</td><td>2 LWCs: user create and dialer</td></tr>
+    <tr><td>Call record</td><td>No call log. Call state is on the session</td><td>New call log with required fields only</td></tr>
+    <tr><td>User create</td><td>Inside configuration. Requires process and at least one queue</td><td>Standalone LWC. Required user fields only. No process or queue in this update</td></tr>
+    <tr><td>Login</td><td>Reads process junction, then posts <code>LOGINUSER</code> to ConVox</td><td>Salesforce login only. No process junction. No live callout</td></tr>
+    <tr><td>API and Site</td><td>Live callouts and Site status posts</td><td>Out of this update. Sample call data. Status on the call log</td></tr>
+    <tr><td>Configuration</td><td>Process, queue, break, disposition, settings</td><td>Parked. Import only if needed</td></tr>
+  </tbody>
+</table>
+
+<h2>2. Hemath’s three points, updated</h2>
+<table>
+  <thead><tr><th>Point</th><th>How this update does it</th></tr></thead>
+  <tbody>
+    <tr><td>1. Lightweight package</td><td>Ship 2 objects and 2 LWCs. Place Convox user create on a tab or record page, not only inside configuration.</td></tr>
+    <tr><td>2. Call log object</td><td>Add the call log. Keep only required fields. Remove every other call-log field.</td></tr>
+    <tr><td>3. Configuration parked</td><td>Do not build process, queue, break, disposition, or settings screens in this update. Import configuration data only if a test needs it.</td></tr>
+  </tbody>
+</table>
+
+<h2>3. Keep, park, and add</h2>
+<h3>Keep</h3>
+<table>
+  <thead><tr><th>Item</th><th>Update action</th></tr></thead>
+  <tbody>
+    <tr><td><code>Convox_User__c</code></td><td>Keep the object. Trim to name, user id, encrypted password, Salesforce user, station, and active.</td></tr>
+    <tr><td><code>Convox_Encryption_Key__c</code> and <code>PasswordEncryptionUtil</code></td><td>Keep. Password stays EncryptedText. Key stays plain text on the protected setting.</td></tr>
+    <tr><td>User create LWC</td><td>Keep <code>userFormComponent</code>, then remove process, queue, and extra flags from the form.</td></tr>
+    <tr><td>Dialer LWC</td><td>Keep one dialer LWC for login, sample call, status, call log write, and logout. Start from <code>index</code>, <code>loginPage</code>, and <code>dialerWidget</code>.</td></tr>
+    <tr><td><code>loginController</code> and <code>CallControlHandler</code></td><td>Keep the Salesforce work. Remove live callouts and the process-junction login check.</td></tr>
+    <tr><td><code>Convox_User</code> and setup permission sets</td><td>Trim them to the light package. Do not grant credential fields or View Encrypted Data.</td></tr>
+  </tbody>
+</table>
+
+<h3>Add</h3>
+<table>
+  <thead><tr><th>Item</th><th>Required fields or job</th></tr></thead>
+  <tbody>
+    <tr><td><code>Convox_Call_Log__c</code></td><td>Name, Convox user, Salesforce user, customer number, direction, call status, start time, end time, call reference.</td></tr>
+    <tr><td>Call log Apex</td><td>Create the log on call start. Update status, hold, mute, end, and logout on the same row.</td></tr>
+  </tbody>
+</table>
+<p>Do not add request JSON, response JSON, token, password, cookie, lead id, queue id, process id, action id, poll time, or recording URL to the first-version call log.</p>
+
+<h3>Park for the next release</h3>
+<table>
+  <thead><tr><th>Parked item</th><th>Current source</th></tr></thead>
+  <tbody>
+    <tr><td>Process, queue, break, disposition</td><td>Objects, forms, controllers, and triggers</td></tr>
+    <tr><td>User process and queue links</td><td><code>junction_user_process__c</code>, <code>Junction_user_queue__c</code></td></tr>
+    <tr><td>Settings and configuration tab</td><td><code>ConvoxCustomConfig__c</code>, <code>settingsFormComponent</code>, <code>convoxSetupComponent</code>, <code>Convox_configuration</code></td></tr>
+    <tr><td>Session objects</td><td><code>convox_user_session__c</code>, <code>Convox_User_Session_History__c</code></td></tr>
+    <tr><td>Live API</td><td>Callouts in login, call control, user sync, and setup</td></tr>
+    <tr><td>Site path</td><td><code>AgentStatusUpdateResource</code>, <code>AgentStatusUpdate__e</code>, status trigger, guest permission set, Site</td></tr>
+    <tr><td>Extra dialer screens</td><td>Conference panel, unused message channels, extra static images not needed by the 2 LWCs</td></tr>
+    <tr><td>Named credential, remote site, CSP</td><td>Not needed while this update makes no callout</td></tr>
+  </tbody>
+</table>
+
+<h2>4. Current findings this update must handle</h2>
+<table>
+  <thead><tr><th>Current finding</th><th>Lightweight update action</th></tr></thead>
+  <tbody>
+    <tr><td>User create requires process and queue</td><td>Remove those required fields from the version 1 form. Configuration is parked.</td></tr>
+    <tr><td>Login reads <code>junction_user_process__c</code></td><td>Change login so it uses the mapped Convox user only. Do not require a process link.</td></tr>
+    <tr><td>No call log object</td><td>Add <code>Convox_Call_Log__c</code> with required fields only.</td></tr>
+    <tr><td>Status lives on the session and comes from the Site</td><td>Write status on the call log in Salesforce. Do not use the Site in this update.</td></tr>
+    <tr><td>Settings stores only the Site origin</td><td>Park Settings. This update does not send a webhook address.</td></tr>
+    <tr><td>Manifest is incomplete</td><td>Build a new light manifest with only the keep and add items.</td></tr>
+    <tr><td>Queue waiting message is not synced</td><td>Park queue. Do not fix queue sync in this update.</td></tr>
+    <tr><td>Conference panel and message channels are unused or sample-only</td><td>Leave them out of the light package.</td></tr>
+  </tbody>
+</table>
+
+<h2>5. How the lightweight update works</h2>
+<ol>
+  <li>Admin opens Convox user create wherever it is placed and saves a user mapped to a Salesforce user.</li>
+  <li>That Salesforce user opens the dialer and logs in. Login stays in Salesforce.</li>
+  <li>The agent places a sample call. Apex creates a call log with the required fields.</li>
+  <li>Hold, mute, end, and logout update the same call log. Status stays in Salesforce.</li>
+  <li>No configuration screen, live API, or Site is required for this path.</li>
+</ol>
+
+<h2>6. Update steps, in order</h2>
+<table>
+  <thead><tr><th>Step</th><th>Action</th><th>Done when</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Accept this lightweight update POA.</td><td>This page is the agreed update scope.</td></tr>
+    <tr><td>2</td><td>Mark every current object, LWC, class, trigger, tab, and permission set as Keep, Park, or Add.</td><td>The light package list is fixed.</td></tr>
+    <tr><td>3</td><td>Trim Convox user fields and the user-create LWC. Remove process and queue from version 1 user create.</td><td>A user can be created with the required fields only, from a tab or record page.</td></tr>
+    <tr><td>4</td><td>Add the call log object with required fields only, plus permission set access.</td><td>The object exists and has no extra fields.</td></tr>
+    <tr><td>5</td><td>Change login to Salesforce-only. Remove the process-junction requirement and the live <code>LOGINUSER</code> callout.</td><td>A mapped user can log in with no process and no ConVox host.</td></tr>
+    <tr><td>6</td><td>Change the dialer to one LWC. Sample call, hold, mute, end, and logout write the call log.</td><td>The utility bar completes a sample call and the call log shows the status.</td></tr>
+    <tr><td>7</td><td>Park configuration, session objects, live API, Site classes, and extra screens from the light package.</td><td>The light deploy does not include parked items.</td></tr>
+    <tr><td>8</td><td>If a test org needs process or queue data, import it. Do not build parked screens to load it.</td><td>Import is optional. The light package still runs without configuration screens.</td></tr>
+    <tr><td>9</td><td>Write a light manifest and permission sets for the 2 objects and 2 LWCs.</td><td>The manifest matches the light package.</td></tr>
+    <tr><td>10</td><td>Update tests for user create, login, sample call, call log, and logout.</td><td>Light-package tests pass.</td></tr>
+    <tr><td>11</td><td>Deploy to ConvoxScratch30 and walk user create, login, sample call, call log, and logout.</td><td>The lightweight update works on the scratch org.</td></tr>
+    <tr><td>12</td><td>After this update is accepted, start the next release: configuration if needed, then live API and Sites.</td><td>The next release starts only after this update is closed.</td></tr>
+  </tbody>
+</table>
+
+<h2>7. Next release, after this update</h2>
+<ol>
+  <li>Add configuration screens only if the next release needs them.</li>
+  <li>Attach imported or new process and queue records to the user and the call log.</li>
+  <li>Add live ConVox API callouts.</li>
+  <li>Add the Site status path.</li>
+  <li>Add extra call-log fields only when a later release requires them.</li>
+</ol>
+
+<h2>8. What stays unchanged</h2>
+<ul>
+  <li><code>Convox_Password__c</code> stays EncryptedText.</li>
+  <li><code>Key__c</code> stays plain text on the protected hierarchy setting.</li>
+  <li>Do not grant View Encrypted Data.</li>
+  <li>Do not put the encryption key, access token, or agent password in docs or LWC.</li>
+  <li>No source, scratch org, or package change was made for this POA.</li>
+</ul>
+
+<p class="footer">Plan only. Open <code>docs/poa-lightweight-update.html</code> in a browser. Implementation starts only after this update plan is accepted.</p>
+</body>
+</html>

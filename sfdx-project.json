@@ -7,7 +7,7 @@
       "default": true,
       "package": "ConVox_Dialer",
       "ancestorVersion": "1.4.0.1",
-      "versionDescription": "ConVox_Dialer 1.4.0: dummy URL required on Named Credential, Remote Site, and CSP. Apex uses subscriber ConVox_URL__c."
+      "versionDescription": "ConVox_Dialer version 1: Salesforce login, sample call, call log, and logout."
     }
   ],
   "namespace": "ConVoxCCS",

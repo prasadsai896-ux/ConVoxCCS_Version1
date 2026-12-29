@@ -9,7 +9,6 @@
   body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #1a2332; line-height: 1.45; font-size: 11pt; margin: 28px auto; max-width: 980px; }
   h1 { font-size: 24pt; color: #0b3a66; margin: 0 0 6px; }
   h2 { font-size: 15pt; color: #0b3a66; margin: 26px 0 8px; border-bottom: 2px solid #d6e2f0; padding-bottom: 4px; }
-  h3 { font-size: 12.5pt; color: #0b3a66; margin: 18px 0 6px; }
   .lead { color: #334155; margin: 0 0 16px; }
   .banner { background: #e8f6ee; border: 1px solid #9ddeb4; color: #14532d; padding: 10px 14px; border-radius: 6px; margin: 12px 0 18px; }
   table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; }
@@ -23,8 +22,8 @@
 </head>
 <body>
 <h1>How encryption works</h1>
-<p class="lead">ConVox Dialer — plain-language note for security review. No live passwords, access headers, or encryption keys are written in this page.</p>
-<div class="banner"><strong>The package does not include an encryption key.</strong> Each Salesforce org creates its own key the first time encryption runs, and keeps that key in a protected custom setting. The dialer screen never receives the key or unlocked secrets.</div>
+<p class="lead">ConVox Dialer version 1. No live passwords or encryption keys are written on this page.</p>
+<div class="banner"><strong>The package does not include an encryption key.</strong> Each Salesforce org creates its own key the first time encryption runs, and keeps that key in a protected custom setting. The dialer screen never receives the key or the unlocked password.</div>
 
 <h2>Do we include a key in the package?</h2>
 <table>
@@ -55,53 +54,29 @@
 
 <h2>How we encrypt and decrypt</h2>
 <ol>
-  <li>A secret comes in (password, access token, call token).</li>
+  <li>The user-create screen sends the Convox password to Apex.</li>
   <li><code>PasswordEncryptionUtil.encryptPassword</code> locks it with AES-256 using <code>Crypto.encryptWithManagedIV</code>.</li>
-  <li>The stored value looks like <code>v3:</code> plus Base64 text (scrambled). Example shape only: <code>v3:aGVsbG8...</code>.</li>
-  <li>When Salesforce must call ConVox, Apex decrypts with <code>Crypto.decryptWithManagedIV</code>, uses the plain value in the HTTP call, and does <strong>not</strong> return it to Lightning.</li>
+  <li>The stored value looks like <code>v3:</code> plus Base64 text. Example shape only: <code>v3:aGVsbG8...</code>.</li>
+  <li>On login, Apex decrypts with <code>Crypto.decryptWithManagedIV</code> and compares the password. The password is not returned to Lightning.</li>
 </ol>
 
-<h2>Where the locked <code>v3:</code> values are stored</h2>
+<h2>Where the locked values are stored</h2>
 <table>
   <thead>
     <tr><th>Secret</th><th>Object</th><th>Field</th><th>Source path</th></tr>
   </thead>
   <tbody>
     <tr>
-      <td>Org encryption key (not a <code>v3:</code> value; raw key hex)</td>
+      <td>Org encryption key (raw key hex, not a <code>v3:</code> value)</td>
       <td><code>Convox_Encryption_Key__c</code></td>
       <td><code>Key__c</code></td>
       <td><code>force-app/main/default/objects/Convox_Encryption_Key__c/fields/Key__c.field-meta.xml</code></td>
-    </tr>
-    <tr>
-      <td>Integration access secret</td>
-      <td><code>Convox_Encryption_Key__c</code></td>
-      <td><code>Access_Token__c</code></td>
-      <td><code>force-app/main/default/objects/Convox_Encryption_Key__c/fields/Access_Token__c.field-meta.xml</code></td>
-    </tr>
-    <tr>
-      <td>Session cookie (if used)</td>
-      <td><code>Convox_Encryption_Key__c</code></td>
-      <td><code>Session_Cookie__c</code></td>
-      <td><code>force-app/main/default/objects/Convox_Encryption_Key__c/fields/Session_Cookie__c.field-meta.xml</code></td>
     </tr>
     <tr>
       <td>Agent password</td>
       <td><code>Convox_User__c</code></td>
       <td><code>Convox_Password__c</code></td>
       <td><code>force-app/main/default/objects/Convox_User__c/fields/Convox_Password__c.field-meta.xml</code></td>
-    </tr>
-    <tr>
-      <td>Agent ConVox access value</td>
-      <td><code>Convox_User__c</code></td>
-      <td><code>Agent_Credential__c</code></td>
-      <td><code>force-app/main/default/objects/Convox_User__c/fields/Agent_Credential__c.field-meta.xml</code></td>
-    </tr>
-    <tr>
-      <td>Call / session bearer after login</td>
-      <td><code>convox_user_session__c</code></td>
-      <td><code>Call_Credential__c</code></td>
-      <td><code>force-app/main/default/objects/convox_user_session__c/fields/Call_Credential__c.field-meta.xml</code></td>
     </tr>
   </tbody>
 </table>
@@ -110,15 +85,13 @@
 <ul>
   <li><code>force-app/main/default/classes/PasswordEncryptionUtil.cls</code> — encrypt / decrypt / key lookup</li>
   <li><code>force-app/main/default/classes/PasswordEncryptionUtilTest.cls</code> — tests</li>
-  <li><code>force-app/main/default/objects/Convox_Encryption_Key__c/</code> — protected setting (live key + encrypted integration secret)</li>
-  <li><code>force-app/main/default/classes/ConvoxSettingsUtil.cls</code> — settings secret save / read</li>
-  <li><code>force-app/main/default/classes/ConvoxUserController.cls</code> — agent password / credential encrypt</li>
-  <li><code>force-app/main/default/classes/loginController.cls</code> — login decrypt; session <code>Call_Credential__c</code> encrypt</li>
-  <li><code>force-app/main/default/classes/CallControlHandler.cls</code> — Ready / Call / End Call decrypt for callouts</li>
+  <li><code>force-app/main/default/objects/Convox_Encryption_Key__c/</code> — protected setting that holds the org key</li>
+  <li><code>force-app/main/default/classes/ConvoxUserSetupController.cls</code> — encrypts the password on user save</li>
+  <li><code>force-app/main/default/classes/loginController.cls</code> — decrypts the password for login compare</li>
 </ul>
 
-<p><strong>One sentence:</strong> The package does not include a key; each org generates its own key into <code>Convox_Encryption_Key__c.Key__c</code>; secrets are stored as <code>v3:</code> ciphertext in the fields above; only Apex in <code>PasswordEncryptionUtil.cls</code> unlocks them for ConVox callouts.</p>
+<p><strong>One sentence:</strong> The package does not include a key; each org generates its own key into <code>Convox_Encryption_Key__c.Key__c</code>; the agent password is stored as <code>v3:</code> ciphertext on <code>Convox_User__c.Convox_Password__c</code>; only Apex in <code>PasswordEncryptionUtil.cls</code> unlocks it for the login compare.</p>
 
-<p class="footer">ConVox CCS dialer. Encryption how-it-works. No live secrets are included. Related close-out: security-review-closeout.html</p>
+<p class="footer">ConVox CCS dialer version 1. Encryption how-it-works. No live secrets are included.</p>
 </body>
 </html>

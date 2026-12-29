@@ -2,6 +2,6 @@
 <CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
     <description>Created by Lightning App Builder</description>
     <flexiPage>convox_login</flexiPage>
-    <label>Convox Configuration</label>
+    <label>Convox User</label>
     <motif>Custom67: Gears</motif>
 </CustomTab>

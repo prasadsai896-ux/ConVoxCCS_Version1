@@ -1,10 +1,10 @@
 import { createRecord, updateRecord } from 'lightning/uiRecordApi';
-import SESSION_OBJECT from '@salesforce/schema/convox_user_session__c';
+import USER_OBJECT from '@salesforce/schema/Convox_User__c';
 
 const NS = 'ConVoxCCS__';
 
 function packagePrefix() {
-    const apiName = SESSION_OBJECT && SESSION_OBJECT.objectApiName;
+    const apiName = USER_OBJECT && USER_OBJECT.objectApiName;
     return apiName && apiName.startsWith(NS) ? NS : '';
 }
 
