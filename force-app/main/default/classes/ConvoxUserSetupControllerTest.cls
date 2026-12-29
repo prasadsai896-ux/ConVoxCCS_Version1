@@ -13,8 +13,9 @@ private class ConvoxUserSetupControllerTest {
 
         Test.startTest();
         Convox_User__c loaded = ConvoxUserSetupController.getUserById(agent.Id);
-        String unique = ConvoxUserSetupController.checkUserUniqueness('SetupUser1', 'SetupUser1', null);
-        String free = ConvoxUserSetupController.checkUserUniqueness('SetupUser2', 'SetupUser2', null);
+        String unique = ConvoxUserSetupController.checkUserUniqueness('SetupUser1', 'SetupUser1', null, null);
+        String free = ConvoxUserSetupController.checkUserUniqueness('SetupUser2', 'SetupUser2', null, null);
+        String mapped = ConvoxUserSetupController.checkUserUniqueness('SetupUser2', 'SetupUser2', null, UserInfo.getUserId());
         ConvoxUserSetupController.storeUserSecret(agent.Id, 'Test@123');
         List<User> available = ConvoxUserSetupController.getAvailableSalesforceUsers(agent.Id);
         List<User> availableOnCreate = ConvoxUserSetupController.getAvailableSalesforceUsers(null);
@@ -24,8 +25,9 @@ private class ConvoxUserSetupControllerTest {
         Assert.isNull(loaded.Convox_Password__c);
         Assert.areEqual('User Name already exists', unique);
         Assert.areEqual('', free);
+        Assert.areEqual('Salesforce user is already mapped to SetupUser1', mapped);
         Assert.isTrue(containsUser(available, UserInfo.getUserId()));
-        Assert.isFalse(containsUser(availableOnCreate, UserInfo.getUserId()));
+        Assert.isTrue(containsUser(availableOnCreate, UserInfo.getUserId()));
         Convox_User__c stored = [SELECT Convox_Password__c FROM Convox_User__c WHERE Id = :agent.Id];
         Assert.isTrue(String.isNotBlank(stored.Convox_Password__c));
         Assert.areNotEqual('Test@123', stored.Convox_Password__c);

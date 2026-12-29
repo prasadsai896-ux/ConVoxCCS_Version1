@@ -34,32 +34,10 @@ public with sharing class ConvoxUserSetupController {
             || !Schema.sObjectType.Convox_User__c.fields.salesforce_user__c.isAccessible()) {
             throw new AuraHandledException('Unable to load Salesforce users.');
         }
-        Set<Id> assignedUserIds = new Set<Id>();
-        for (Convox_User__c convoxUser : [
-            SELECT salesforce_user__c
-            FROM Convox_User__c
-            WHERE salesforce_user__c != null
-            WITH USER_MODE
-        ]) {
-            assignedUserIds.add(convoxUser.salesforce_user__c);
-        }
-        if (currentUserId != null) {
-            List<Convox_User__c> currentRows = [
-                SELECT salesforce_user__c
-                FROM Convox_User__c
-                WHERE Id = :currentUserId
-                WITH USER_MODE
-                LIMIT 1
-            ];
-            if (!currentRows.isEmpty() && currentRows[0].salesforce_user__c != null) {
-                assignedUserIds.remove(currentRows[0].salesforce_user__c);
-            }
-        }
         return [
             SELECT Id, Name
             FROM User
-            WHERE Id NOT IN :assignedUserIds
-            AND IsActive = true
+            WHERE IsActive = true
             AND UserType = 'Standard'
             WITH USER_MODE
             ORDER BY Name
@@ -68,10 +46,11 @@ public with sharing class ConvoxUserSetupController {
     }
 
     @AuraEnabled
-    public static String checkUserUniqueness(String name, String userId, Id currentId) {
+    public static String checkUserUniqueness(String name, String userId, Id currentId, Id salesforceUserId) {
         if (!Schema.sObjectType.Convox_User__c.isAccessible()
             || !Schema.sObjectType.Convox_User__c.fields.Name.isAccessible()
-            || !Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible()) {
+            || !Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.salesforce_user__c.isAccessible()) {
             throw new AuraHandledException('Unable to check user uniqueness.');
         }
         Integer nameCount = [
@@ -93,6 +72,19 @@ public with sharing class ConvoxUserSetupController {
         ];
         if (userIdCount > 0) {
             return 'User Id already exists';
+        }
+        if (salesforceUserId != null) {
+            List<Convox_User__c> mappedRows = [
+                SELECT Name
+                FROM Convox_User__c
+                WHERE salesforce_user__c = :salesforceUserId
+                AND Id != :currentId
+                WITH USER_MODE
+                LIMIT 1
+            ];
+            if (!mappedRows.isEmpty()) {
+                return 'Salesforce user is already mapped to ' + mappedRows[0].Name;
+            }
         }
         return '';
     }

@@ -125,7 +125,8 @@ export default class UserFormComponent extends LightningElement {
             const uniquenessError = await checkUserUniqueness({
                 name: this.user.Name,
                 userId: this.user.Convox_User_Id__c,
-                currentId: this.recordId
+                currentId: this.recordId,
+                salesforceUserId: this.user.salesforce_user__c
             });
             if (uniquenessError) {
                 this.showToast('Error', uniquenessError, 'error');
