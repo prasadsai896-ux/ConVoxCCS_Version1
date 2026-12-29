@@ -282,11 +282,8 @@ private class PasswordEncryptionUtilTest {
     static void testDecryptLegacyVersion() {
         User standardUser = getStandardUser();
         System.runAs(standardUser) {
-            Blob keySeed = Crypto.generateDigest(
-                'SHA-256',
-                Blob.valueOf('PasswordEncryptionUtil:' + UserInfo.getOrganizationId())
-            );
-            Blob keyBlob = Crypto.generateDigest('SHA-256', Blob.valueOf(EncodingUtil.convertToHex(keySeed)));
+            Convox_Encryption__mdt setting = Convox_Encryption__mdt.getInstance('Default');
+            Blob keyBlob = Crypto.generateDigest('SHA-256', Blob.valueOf(setting.Key__c));
             Blob iv = Crypto.generateAesKey(128);
             Blob encrypted = Crypto.encrypt('AES256', keyBlob, iv, Blob.valueOf('legacy-secret'));
             String stored = 'v2:' + EncodingUtil.base64Encode(iv) + ':' + EncodingUtil.base64Encode(encrypted);
@@ -300,19 +297,15 @@ private class PasswordEncryptionUtilTest {
     }
 
     @isTest
-    static void testOrgKeyIsCreatedWhenMissing() {
-        Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
-        if (setting == null) {
-            setting = new Convox_Encryption_Key__c();
-        }
-        setting.Key__c = null;
-        upsert setting;
-        PasswordEncryptionUtil.testPersistOrgKey = true;
+    static void testMetadataKeyIsUsed() {
+        Convox_Encryption__mdt setting = Convox_Encryption__mdt.getInstance('Default');
+        Assert.isNotNull(setting, 'Protected encryption metadata should be present');
+        Assert.isTrue(String.isNotBlank(setting.Key__c), 'Protected encryption metadata should hold a key');
         Test.startTest();
         String encrypted = PasswordEncryptionUtil.encryptPassword('OrgKey#1');
         Test.stopTest();
-        Assert.isTrue(encrypted.startsWith('v3:'), 'Encryption should use the org key');
-        Assert.areEqual('OrgKey#1', PasswordEncryptionUtil.decryptPassword(encrypted), 'Org key should round-trip');
+        Assert.isTrue(encrypted.startsWith('v3:'), 'Encryption should use the metadata key');
+        Assert.areEqual('OrgKey#1', PasswordEncryptionUtil.decryptPassword(encrypted), 'Metadata key should round-trip');
     }
 
     @isTest

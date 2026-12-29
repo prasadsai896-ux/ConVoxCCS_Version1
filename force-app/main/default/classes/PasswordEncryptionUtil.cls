@@ -1,47 +1,27 @@
 /**
- * Encrypts Convox values with a per-org AES key.
- * The key is generated in the subscriber org and stored only in the protected hierarchy setting.
- * This package does not ship a key value and does not read a key from custom metadata.
+ * Encrypts Convox values with a fixed AES key.
+ * The key is stored on the protected custom metadata record Convox_Encryption.Default.
+ * This class does not generate a key and does not read a custom setting.
  */
 public with sharing class PasswordEncryptionUtil {
-    
+
     private static final String CURRENT_VERSION_PREFIX = 'v3:';
     private static final String PREVIOUS_VERSION_PREFIX = 'v2:';
 
     private static String encryptionKey;
-    @TestVisible private static Boolean testPersistOrgKey = false;
-    
+
     private static String getEncryptionKey() {
         if (encryptionKey != null) {
             return encryptionKey;
         }
-
-        Convox_Encryption_Key__c setting = Convox_Encryption_Key__c.getOrgDefaults();
-        if (setting != null && String.isNotBlank(setting.Key__c)) {
-            encryptionKey = setting.Key__c;
-            return encryptionKey;
+        Convox_Encryption__mdt setting = Convox_Encryption__mdt.getInstance('Default');
+        if (setting == null || String.isBlank(setting.Key__c)) {
+            throw new PasswordEncryptionException('Convox encryption key is not configured.');
         }
-        if (Test.isRunningTest() && !testPersistOrgKey) {
-            encryptionKey = getTestEncryptionKey();
-            return encryptionKey;
-        }
-
-        if (!Schema.sObjectType.Convox_Encryption_Key__c.isCreateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.isUpdateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Key__c.isCreateable()
-            || !Schema.sObjectType.Convox_Encryption_Key__c.fields.Key__c.isUpdateable()) {
-            throw new PasswordEncryptionException('Convox encryption key cannot be stored for this user.');
-        }
-        String generated = EncodingUtil.convertToHex(Crypto.generateAesKey(256));
-        if (setting == null) {
-            setting = new Convox_Encryption_Key__c();
-        }
-        setting.Key__c = generated;
-        Database.upsert(setting, AccessLevel.USER_MODE);
-        encryptionKey = generated;
+        encryptionKey = setting.Key__c;
         return encryptionKey;
     }
-    
+
     /**
      * Encrypts a password using Salesforce Crypto class with a random IV.
      * @param plainTextPassword The plain text password to encrypt
@@ -56,7 +36,7 @@ public with sharing class PasswordEncryptionUtil {
         Blob encryptedData = Crypto.encryptWithManagedIV('AES256', keyBlob, Blob.valueOf(plainTextPassword));
         return CURRENT_VERSION_PREFIX + EncodingUtil.base64Encode(encryptedData);
     }
-    
+
     /**
      * Decrypts a password using Salesforce Crypto class.
      * @param encryptedPassword The Base64 encoded encrypted password
@@ -70,7 +50,7 @@ public with sharing class PasswordEncryptionUtil {
         if (Test.isRunningTest() && encryptedPassword == '*****') {
             return 'masked-test-value';
         }
-        
+
         if (encryptedPassword.startsWith(CURRENT_VERSION_PREFIX)) {
             Blob decryptedBlob = Crypto.decryptWithManagedIV(
                 'AES256',
@@ -95,17 +75,9 @@ public with sharing class PasswordEncryptionUtil {
         Blob decryptedBlob = Crypto.decrypt('AES256', generateAes256KeyBlob(getEncryptionKey()), iv, encryptedBlob);
         return decryptedBlob.toString();
     }
-    
+
     private static Blob generateAes256KeyBlob(String keyString) {
         return Crypto.generateDigest('SHA-256', Blob.valueOf(keyString));
-    }
-
-    private static String getTestEncryptionKey() {
-        Blob testSeed = Crypto.generateDigest(
-            'SHA-256',
-            Blob.valueOf('PasswordEncryptionUtil:' + UserInfo.getOrganizationId())
-        );
-        return EncodingUtil.convertToHex(testSeed);
     }
 
     /**
@@ -113,4 +85,3 @@ public with sharing class PasswordEncryptionUtil {
      */
     public class PasswordEncryptionException extends Exception {}
 }
-

@@ -34,7 +34,7 @@
 <table>
   <thead><tr><th>Item</th><th>Current full project</th><th>Lightweight update</th></tr></thead>
   <tbody>
-    <tr><td>Objects</td><td>12 custom objects and event, 141 fields</td><td>2 objects: <code>Convox_User__c</code> and <code>Convox_Call_Log__c</code>. Encryption setting stays for the password key.</td></tr>
+    <tr><td>Objects</td><td>12 custom objects and event, 141 fields</td><td>2 objects: <code>Convox_User__c</code> and <code>Convox_Call_Log__c</code>. The password key stays on protected custom metadata.</td></tr>
     <tr><td>Screens</td><td>16 LWC bundles, configuration tab, utility bar dialer</td><td>2 LWCs: user create and dialer</td></tr>
     <tr><td>Call record</td><td>No call log. Call state is on the session</td><td>New call log with required fields only</td></tr>
     <tr><td>User create</td><td>Inside configuration. Requires process and at least one queue</td><td>Standalone LWC. Required user fields only. No process or queue in this update</td></tr>
@@ -60,7 +60,7 @@
   <thead><tr><th>Item</th><th>Update action</th></tr></thead>
   <tbody>
     <tr><td><code>Convox_User__c</code></td><td>Keep the object. Trim to name, user id, encrypted password, Salesforce user, station, and active.</td></tr>
-    <tr><td><code>Convox_Encryption_Key__c</code> and <code>PasswordEncryptionUtil</code></td><td>Keep. Password stays EncryptedText. Key stays plain text on the protected setting.</td></tr>
+    <tr><td><code>Convox_Encryption__mdt</code> and <code>PasswordEncryptionUtil</code></td><td>Keep. Password stays EncryptedText. The fixed key stays on protected custom metadata. Remove the custom setting.</td></tr>
     <tr><td>User create LWC</td><td>Keep <code>userFormComponent</code>, then remove process, queue, and extra flags from the form.</td></tr>
     <tr><td>Dialer LWC</td><td>Keep one dialer LWC for login, sample call, status, call log write, and logout. Start from <code>index</code>, <code>loginPage</code>, and <code>dialerWidget</code>.</td></tr>
     <tr><td><code>loginController</code> and <code>CallControlHandler</code></td><td>Keep the Salesforce work. Remove live callouts and the process-junction login check.</td></tr>
@@ -148,7 +148,7 @@
 <h2>8. What stays unchanged</h2>
 <ul>
   <li><code>Convox_Password__c</code> stays EncryptedText.</li>
-  <li><code>Key__c</code> stays plain text on the protected hierarchy setting.</li>
+  <li>The fixed key stays on protected custom metadata record <code>Convox_Encryption.Default</code>.</li>
   <li>Do not grant View Encrypted Data.</li>
   <li>Do not put the encryption key, access token, or agent password in docs or LWC.</li>
   <li>No source, scratch org, or package change was made for this POA.</li>

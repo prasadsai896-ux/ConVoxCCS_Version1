@@ -23,32 +23,32 @@
 <body>
 <h1>How encryption works</h1>
 <p class="lead">ConVox Dialer version 1. No live passwords or encryption keys are written on this page.</p>
-<div class="banner"><strong>The package does not include an encryption key.</strong> Each Salesforce org creates its own key the first time encryption runs, and keeps that key in a protected custom setting. The dialer screen never receives the key or the unlocked password.</div>
+<div class="banner"><strong>The key is fixed and stored on a protected custom metadata record.</strong> Apex reads that record. The org does not generate a key, and the custom setting is not used. The dialer screen never receives the key or the unlocked password.</div>
 
-<h2>Do we include a key in the package?</h2>
+<h2>Where is the key?</h2>
 <table>
   <thead>
     <tr><th>Place</th><th>What it is</th><th>Has a real key?</th></tr>
   </thead>
   <tbody>
     <tr>
-      <td>Package source</td>
-      <td>No encryption key is included</td>
-      <td><strong>No</strong></td>
+      <td>Protected custom metadata</td>
+      <td><code>Convox_Encryption.Default</code> field <code>Key__c</code></td>
+      <td><strong>Yes</strong> — fixed key. This page does not print it.</td>
     </tr>
     <tr>
-      <td>Each customer / installed org</td>
-      <td>Protected hierarchy setting <code>Convox_Encryption_Key__c.Key__c</code></td>
-      <td><strong>Yes</strong> — generated once in that org</td>
+      <td>Custom setting</td>
+      <td><code>Convox_Encryption_Key__c</code> is removed</td>
+      <td><strong>No</strong></td>
     </tr>
   </tbody>
 </table>
 
-<h2>Where is the key?</h2>
+<h2>How Apex finds the key</h2>
 <ol>
-  <li>Apex reads only the protected setting <code>Convox_Encryption_Key__c.Key__c</code>.</li>
-  <li>If that is blank, Apex creates a new AES-256 key with <code>Crypto.generateAesKey(256)</code> and saves it on <code>Key__c</code>.</li>
-  <li>Custom metadata is not used for the key.</li>
+  <li>Apex reads <code>Convox_Encryption__mdt.getInstance('Default')</code>.</li>
+  <li>If that record or <code>Key__c</code> is blank, encryption stops with a configuration error.</li>
+  <li>Apex does not generate a key and does not read a custom setting.</li>
 </ol>
 <p>Main code: <code>force-app/main/default/classes/PasswordEncryptionUtil.cls</code> (method <code>getEncryptionKey</code>).</p>
 
@@ -67,10 +67,10 @@
   </thead>
   <tbody>
     <tr>
-      <td>Org encryption key (raw key hex, not a <code>v3:</code> value)</td>
-      <td><code>Convox_Encryption_Key__c</code></td>
+      <td>Fixed encryption key</td>
+      <td><code>Convox_Encryption__mdt</code></td>
       <td><code>Key__c</code></td>
-      <td><code>force-app/main/default/objects/Convox_Encryption_Key__c/fields/Key__c.field-meta.xml</code></td>
+      <td><code>force-app/main/default/customMetadata/Convox_Encryption.Default.md-meta.xml</code></td>
     </tr>
     <tr>
       <td>Agent password</td>
@@ -85,12 +85,13 @@
 <ul>
   <li><code>force-app/main/default/classes/PasswordEncryptionUtil.cls</code> — encrypt / decrypt / key lookup</li>
   <li><code>force-app/main/default/classes/PasswordEncryptionUtilTest.cls</code> — tests</li>
-  <li><code>force-app/main/default/objects/Convox_Encryption_Key__c/</code> — protected setting that holds the org key</li>
+  <li><code>force-app/main/default/objects/Convox_Encryption__mdt/</code> — protected custom metadata type</li>
+  <li><code>force-app/main/default/customMetadata/Convox_Encryption.Default.md-meta.xml</code> — protected key record</li>
   <li><code>force-app/main/default/classes/ConvoxUserSetupController.cls</code> — encrypts the password on user save</li>
   <li><code>force-app/main/default/classes/loginController.cls</code> — decrypts the password for login compare</li>
 </ul>
 
-<p><strong>One sentence:</strong> The package does not include a key; each org generates its own key into <code>Convox_Encryption_Key__c.Key__c</code>; the agent password is stored as <code>v3:</code> ciphertext on <code>Convox_User__c.Convox_Password__c</code>; only Apex in <code>PasswordEncryptionUtil.cls</code> unlocks it for the login compare.</p>
+<p><strong>One sentence:</strong> Apex reads the fixed key from protected custom metadata <code>Convox_Encryption.Default</code>; the agent password is stored as <code>v3:</code> ciphertext on <code>Convox_User__c.Convox_Password__c</code>; only Apex in <code>PasswordEncryptionUtil.cls</code> unlocks it for the login compare.</p>
 
 <p class="footer">ConVox CCS dialer version 1. Encryption how-it-works. No live secrets are included.</p>
 </body>

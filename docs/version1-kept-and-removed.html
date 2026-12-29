@@ -38,7 +38,7 @@
     <tr><td>Sample call</td><td>Call, hold, unhold, mute, unmute, and end write sample status on the call log. Call reference starts with <code>SAMPLE-</code>.</td></tr>
     <tr><td>Call log</td><td>Each sample call creates <code>Convox_Call_Log__c</code>. Logout sets open rows to <code>COMPLETED</code>.</td></tr>
     <tr><td>User create</td><td>Convox User tab creates and maps an agent with name, user id, password, Salesforce user, station, and active.</td></tr>
-    <tr><td>Encryption</td><td>Password stays EncryptedText. Org key stays on protected setting <code>Convox_Encryption_Key__c.Key__c</code>. The package does not ship a key.</td></tr>
+    <tr><td>Encryption</td><td>Password stays EncryptedText. The fixed key stays on protected custom metadata <code>Convox_Encryption.Default</code>. The custom setting is removed.</td></tr>
     <tr><td>App</td><td>ConvoxCCS utility bar hosts the dialer. Tabs: Leads, Opportunities, Convox User, Convox Call Logs.</td></tr>
     <tr><td>Namespace</td><td>Managed package namespace is <code>ConVoxCCS</code>. A managed package must keep this namespace. Installed names use the prefix, for example <code>ConVoxCCS__Convox_User__c</code>.</td></tr>
   </tbody>
@@ -50,7 +50,7 @@
   <tbody>
     <tr><td><code>Convox_User__c</code></td><td>Name, <code>Convox_User_Id__c</code>, <code>Convox_Password__c</code>, <code>salesforce_user__c</code>, <code>Agent_Station__c</code>, <code>Active__c</code></td></tr>
     <tr><td><code>Convox_Call_Log__c</code></td><td>Name, <code>Convox_User__c</code>, <code>Salesforce_User__c</code>, <code>Customer_Number__c</code>, <code>Direction__c</code>, <code>Call_Status__c</code>, <code>Start_Time__c</code>, <code>End_Time__c</code>, <code>Call_Reference__c</code></td></tr>
-    <tr><td><code>Convox_Encryption_Key__c</code></td><td><code>Key__c</code> only</td></tr>
+    <tr><td><code>Convox_Encryption__mdt</code></td><td><code>Key__c</code> on protected record <code>Default</code></td></tr>
   </tbody>
 </table>
 
@@ -93,7 +93,7 @@
   <thead><tr><th>Object</th><th>Removed fields</th></tr></thead>
   <tbody>
     <tr><td><code>Convox_User__c</code></td><td><code>Process__c</code>, <code>process_checked__c</code>, <code>queues_checked__c</code>, <code>Enable_Remote_Login__c</code>, <code>Enable_WebRTC_Phone__c</code>, <code>Enable_AutoAnswer__c</code>, <code>Enable_Followups__c</code>, <code>Allow_Hot_Transfer__c</code>, <code>CallRecordingEnable__c</code>, <code>single_sign_on__c</code>, <code>Agent_Credential__c</code></td></tr>
-    <tr><td><code>Convox_Encryption_Key__c</code></td><td><code>Access_Token__c</code>, <code>Integration_Url__c</code>, <code>Session_Cookie__c</code></td></tr>
+    <tr><td><code>Convox_Encryption_Key__c</code></td><td>Whole custom setting, including <code>Key__c</code>, <code>Access_Token__c</code>, <code>Integration_Url__c</code>, and <code>Session_Cookie__c</code></td></tr>
   </tbody>
 </table>
 
@@ -137,10 +137,10 @@
   <tbody>
     <tr><td>Source scope</td><td><code>force-app</code> contains only the version 1 classes, components, objects, permission sets, pages, tabs, layouts, and logo.</td></tr>
     <tr><td>Callouts</td><td>No HTTP callout, named credential, webhook, or REST receiver remains in version 1 source.</td></tr>
-    <tr><td>Password and key</td><td><code>Convox_Password__c</code> stays EncryptedText. <code>Key__c</code> stays plain text on the protected setting. Login does not return the password to the screen.</td></tr>
+    <tr><td>Password and key</td><td><code>Convox_Password__c</code> stays EncryptedText. The fixed key stays on protected custom metadata. Login does not return the password to the screen.</td></tr>
     <tr><td>User save</td><td>The user form saves the record without the password field, then stores the encrypted password in Apex.</td></tr>
     <tr><td>Scratch org</td><td>ConvoxScratch30 was updated with the version 1 manifest. 33 Apex tests passed.</td></tr>
-    <tr><td>Org leftovers</td><td>Custom objects left: <code>Convox_User__c</code>, <code>Convox_Call_Log__c</code>, <code>Convox_Encryption_Key__c</code>. No Convox triggers. Lightning components left: the five version 1 bundles.</td></tr>
+    <tr><td>Org leftovers</td><td>Custom objects left: <code>Convox_User__c</code>, <code>Convox_Call_Log__c</code>. Key storage is protected custom metadata <code>Convox_Encryption__mdt</code>. No Convox triggers. Lightning components left: the five version 1 bundles.</td></tr>
   </tbody>
 </table>
 <div class="note">Salesforce default Site controllers, remote site ApexDevNet, and static resource SiteSamples were left in the scratch org because they belong to the Salesforce org, not to this dialer package. Site ConVox remains Inactive.</div>

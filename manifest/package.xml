@@ -25,9 +25,13 @@
     </types>
     <types>
         <members>Convox_Call_Log__c</members>
-        <members>Convox_Encryption_Key__c</members>
+        <members>Convox_Encryption__mdt</members>
         <members>Convox_User__c</members>
         <name>CustomObject</name>
+    </types>
+    <types>
+        <members>Convox_Encryption.Default</members>
+        <name>CustomMetadata</name>
     </types>
     <types>
         <members>Convox_Call_Log__c.Call_Reference__c</members>
@@ -38,7 +42,7 @@
         <members>Convox_Call_Log__c.End_Time__c</members>
         <members>Convox_Call_Log__c.Salesforce_User__c</members>
         <members>Convox_Call_Log__c.Start_Time__c</members>
-        <members>Convox_Encryption_Key__c.Key__c</members>
+        <members>Convox_Encryption__mdt.Key__c</members>
         <members>Convox_User__c.Active__c</members>
         <members>Convox_User__c.Agent_Station__c</members>
         <members>Convox_User__c.Convox_Password__c</members>

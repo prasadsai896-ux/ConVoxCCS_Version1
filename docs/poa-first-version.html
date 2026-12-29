@@ -50,7 +50,7 @@
   </tbody>
 </table>
 <div class="note">
-  <p>Password encryption stays. <code>Convox_Password__c</code> stays EncryptedText. <code>Key__c</code> stays plain text on the protected hierarchy setting. That setting is security material, not a configuration screen. Do not grant View Encrypted Data. Do not change those field types.</p>
+  <p>Password encryption stays. <code>Convox_Password__c</code> stays EncryptedText. The fixed key stays on protected custom metadata. Do not grant View Encrypted Data. Do not change the password field type.</p>
 </div>
 
 <h3>Convox user fields to keep</h3>
@@ -146,7 +146,7 @@
 <table>
   <thead><tr><th>Today</th><th>Count</th><th>Version 1</th></tr></thead>
   <tbody>
-    <tr><td>Custom objects and event</td><td>12</td><td>2 objects: Convox user and call log. Encryption setting stays for the password key.</td></tr>
+    <tr><td>Custom objects and event</td><td>12</td><td>2 objects: Convox user and call log. The password key stays on protected custom metadata.</td></tr>
     <tr><td>LWC bundles</td><td>16</td><td>2 screens: user create and dialer.</td></tr>
     <tr><td>Configuration objects</td><td>Process, queue, break, disposition, settings, junctions</td><td>Parked. Import only if needed.</td></tr>
     <tr><td>Call log</td><td>No call log object. Call state sits on the session.</td><td>New call log with required fields only.</td></tr>
@@ -168,7 +168,7 @@
   <li>No Apex, Lightning, object, permission set, or scratch org change was made.</li>
   <li>No package version was built.</li>
   <li>No commit was made.</li>
-  <li>Encryption, password field type, and key field type stay as they are.</li>
+  <li>Password stays EncryptedText. The fixed key stays on protected custom metadata.</li>
 </ul>
 
 <p class="footer">Plan only. Open <code>docs/poa-first-version.html</code> in a browser. Implementation starts only after this first-version plan is accepted.</p>

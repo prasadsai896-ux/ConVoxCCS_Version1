@@ -34,7 +34,7 @@
   <tbody>
     <tr><td>When</td><td>First. Build, verify, then AppExchange.</td><td>After version 1 is approved and released.</td></tr>
     <tr><td>Package base</td><td>Current project, reduced to the light package. Ancestor <code>1.4.0.1</code>.</td><td>Approved version 1 package.</td></tr>
-    <tr><td>Objects</td><td><code>Convox_User__c</code> and <code>Convox_Call_Log__c</code>. Encryption setting stays for the password key.</td><td>Version 1 objects, plus configuration objects if needed.</td></tr>
+    <tr><td>Objects</td><td><code>Convox_User__c</code> and <code>Convox_Call_Log__c</code>. The password key stays on protected custom metadata.</td><td>Version 1 objects, plus configuration objects if needed.</td></tr>
     <tr><td>Screens</td><td>2 LWCs: user create and dialer.</td><td>Version 1 screens, plus configuration screens if needed.</td></tr>
     <tr><td>User create</td><td>Standalone. Name, user id, password, Salesforce user, station, active. No process or queue.</td><td>Version 1 user create. Process and queue return if configuration is in version 2.</td></tr>
     <tr><td>Call log</td><td>Required fields only.</td><td>Same call log. Extra field only if version 2 requires it.</td></tr>
@@ -177,7 +177,7 @@
   <thead><tr><th>Item</th><th>Rule</th></tr></thead>
   <tbody>
     <tr><td><code>Convox_Password__c</code></td><td>Stays EncryptedText.</td></tr>
-    <tr><td><code>Key__c</code></td><td>Stays plain text on the protected hierarchy setting.</td></tr>
+    <tr><td><code>Key__c</code></td><td>Stays on protected custom metadata record <code>Convox_Encryption.Default</code>.</td></tr>
     <tr><td>View Encrypted Data</td><td>Not granted.</td></tr>
     <tr><td>Secrets</td><td>Encryption key, access token, and agent password stay out of docs and LWC.</td></tr>
     <tr><td>Guest user</td><td>Must not update the call log or session.</td></tr>

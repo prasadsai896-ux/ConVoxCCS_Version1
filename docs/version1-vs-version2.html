@@ -113,8 +113,8 @@
     </tr>
     <tr>
       <td class="item">Encryption</td>
-      <td class="v1"><code>Convox_Encryption_Key__c</code> with <code>Key__c</code> only</td>
-      <td class="v2"><code>Access_Token__c</code>, <code>Integration_Url__c</code>, <code>Session_Cookie__c</code></td>
+      <td class="v1">Protected custom metadata <code>Convox_Encryption__mdt</code> with <code>Key__c</code></td>
+      <td class="v2">Version 2 credentials stay out of this key record</td>
     </tr>
     <tr>
       <td class="item">Process</td>
@@ -180,9 +180,9 @@
       <td class="v2">Request JSON, response JSON, token, password, cookie, lead id, queue id, process id, action id, poll time, recording URL</td>
     </tr>
     <tr>
-      <td class="item"><code>Convox_Encryption_Key__c</code></td>
-      <td class="v1"><code>Key__c</code></td>
-      <td class="v2"><code>Access_Token__c</code>, <code>Integration_Url__c</code>, <code>Session_Cookie__c</code></td>
+      <td class="item"><code>Convox_Encryption__mdt</code></td>
+      <td class="v1"><code>Key__c</code> on protected record <code>Default</code></td>
+      <td class="v2">Not used for access token, integration URL, or session cookie</td>
     </tr>
   </tbody>
 </table>
