@@ -47,6 +47,9 @@
                     required
                     onchange={handleInputChange}>
                 </lightning-combobox>
+                <template if:true={showNoSalesforceUsers}>
+                    <p class="slds-m-top_x-small">No Salesforce user is available to map.</p>
+                </template>
                 <lightning-input
                     class="slds-m-top_small"
                     type="tel"

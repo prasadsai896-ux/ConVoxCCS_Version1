@@ -31,9 +31,18 @@ export default class UserFormComponent extends LightningElement {
     @track passwordType = 'password';
     @track passwordIcon = 'utility:preview';
     @track salesforceUserOptions = [];
+    @track usersLoaded = false;
 
     get isPasswordRequired() {
         return !this.recordId;
+    }
+
+    get currentSalesforceUserId() {
+        return this.recordId || null;
+    }
+
+    get showNoSalesforceUsers() {
+        return this.usersLoaded && this.salesforceUserOptions.length === 0;
     }
 
     connectedCallback() {
@@ -56,12 +65,14 @@ export default class UserFormComponent extends LightningElement {
             });
     }
 
-    @wire(getAvailableSalesforceUsers, { currentUserId: '$recordId' })
+    @wire(getAvailableSalesforceUsers, { currentUserId: '$currentSalesforceUserId' })
     wiredSalesforceUsers({ error, data }) {
         if (data) {
             this.salesforceUserOptions = data.map(user => ({ label: user.Name, value: user.Id }));
+            this.usersLoaded = true;
         } else if (error) {
             this.salesforceUserOptions = [];
+            this.usersLoaded = true;
             this.showToast('Error', 'Unable to load Salesforce users.', 'error');
         }
     }

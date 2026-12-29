@@ -29,6 +29,7 @@ public with sharing class ConvoxUserSetupController {
         if (!Schema.sObjectType.User.isAccessible()
             || !Schema.sObjectType.User.fields.Name.isAccessible()
             || !Schema.sObjectType.User.fields.IsActive.isAccessible()
+            || !Schema.sObjectType.User.fields.UserType.isAccessible()
             || !Schema.sObjectType.Convox_User__c.isAccessible()
             || !Schema.sObjectType.Convox_User__c.fields.salesforce_user__c.isAccessible()) {
             throw new AuraHandledException('Unable to load Salesforce users.');
@@ -59,6 +60,7 @@ public with sharing class ConvoxUserSetupController {
             FROM User
             WHERE Id NOT IN :assignedUserIds
             AND IsActive = true
+            AND UserType = 'Standard'
             WITH USER_MODE
             ORDER BY Name
             LIMIT 200

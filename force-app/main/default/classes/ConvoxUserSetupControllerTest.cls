@@ -17,15 +17,26 @@ private class ConvoxUserSetupControllerTest {
         String free = ConvoxUserSetupController.checkUserUniqueness('SetupUser2', 'SetupUser2', null);
         ConvoxUserSetupController.storeUserSecret(agent.Id, 'Test@123');
         List<User> available = ConvoxUserSetupController.getAvailableSalesforceUsers(agent.Id);
+        List<User> availableOnCreate = ConvoxUserSetupController.getAvailableSalesforceUsers(null);
         Test.stopTest();
 
         Assert.areEqual('SetupUser1', loaded.Name);
         Assert.isNull(loaded.Convox_Password__c);
         Assert.areEqual('User Name already exists', unique);
         Assert.areEqual('', free);
-        Assert.isNotNull(available);
+        Assert.isTrue(containsUser(available, UserInfo.getUserId()));
+        Assert.isFalse(containsUser(availableOnCreate, UserInfo.getUserId()));
         Convox_User__c stored = [SELECT Convox_Password__c FROM Convox_User__c WHERE Id = :agent.Id];
         Assert.isTrue(String.isNotBlank(stored.Convox_Password__c));
         Assert.areNotEqual('Test@123', stored.Convox_Password__c);
+    }
+
+    private static Boolean containsUser(List<User> users, Id userId) {
+        for (User row : users) {
+            if (row.Id == userId) {
+                return true;
+            }
+        }
+        return false;
     }
 }
