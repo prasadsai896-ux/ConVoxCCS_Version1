@@ -5,7 +5,6 @@ import logoutUser from '@salesforce/apex/loginController.logoutUser';
 import logo from '@salesforce/resourceUrl/convox_logo';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 
-const ACTIVE_STATUSES = ['DIALING', 'ONCALL', 'HOLD', 'MUTE'];
 const ONCALL_DELAY_MS = 2000;
 const WRAPUP_DELAY_MS = 3000;
 
@@ -21,11 +20,23 @@ export default class DialerWidget extends LightningElement {
     wrapupTimer;
 
     get endCallDisabled() {
-        return !ACTIVE_STATUSES.includes(this.agentStatus);
+        return this.agentStatus !== 'ONCALL';
     }
 
     get callDisabled() {
         return this.agentStatus !== 'IDLE';
+    }
+
+    get showEndCall() {
+        return this.agentStatus === 'ONCALL' || this.agentStatus === 'WRAPUP';
+    }
+
+    get showCallDetails() {
+        return this.agentStatus === 'ONCALL' || this.agentStatus === 'WRAPUP';
+    }
+
+    get displayCallNumber() {
+        return this.activeCallNumber || this.phoneNumber || '';
     }
 
     connectedCallback() {
@@ -176,7 +187,7 @@ export default class DialerWidget extends LightningElement {
         if (parsed.convoxid) {
             this.callHitReferenceNo = parsed.convoxid;
         }
-        if (this.agentStatus === 'WRAPUP' || this.agentStatus === 'COMPLETED') {
+        if (this.agentStatus === 'COMPLETED') {
             this.activeCallNumber = '';
         }
         if (this.agentStatus === 'WRAPUP') {

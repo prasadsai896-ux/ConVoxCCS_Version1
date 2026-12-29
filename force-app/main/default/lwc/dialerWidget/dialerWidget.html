@@ -1,39 +1,75 @@
 <template>
     <div class="dialer">
         <div class="dialer-header">
-            <div>
-                <img class="dialer-logo" src={logoUrl} alt="ConVox" />
-                <p class="dialer-status">{agentStatus}</p>
-            </div>
+            <img class="dialer-logo" src={logoUrl} alt="ConVox" />
             <lightning-button label="Logout" icon-name="utility:logout" onclick={logout}></lightning-button>
         </div>
 
+        <p class="dialer-status">{agentStatus}</p>
+
         <div class="dialer-number">
             <lightning-input
+                type="tel"
                 label="Phone number"
                 value={phoneNumber}
                 disabled={callDisabled}
                 onchange={handleNumberChange}>
             </lightning-input>
+            <lightning-button-icon
+                class="call-icon"
+                icon-name="utility:call"
+                variant="brand"
+                alternative-text="Call"
+                title="Call"
+                disabled={callDisabled}
+                onclick={makeCall}>
+            </lightning-button-icon>
         </div>
 
-        <div class="keypad">
-            <template for:each={keypadKeys} for:item="key">
-                <button key={key} class="key" data-key={key} onclick={handleKeyPress}>{key}</button>
-            </template>
-        </div>
-        <div class="keypad-tools">
-            <button class="key key-wide" onclick={handleBackspace}>Delete</button>
-            <button class="key key-wide" onclick={handleClear}>Clear</button>
-        </div>
+        <template if:false={showCallDetails}>
+            <div class="keypad">
+                <template for:each={keypadKeys} for:item="key">
+                    <button key={key} class="key" data-key={key} disabled={callDisabled} onclick={handleKeyPress}>{key}</button>
+                </template>
+            </div>
+            <div class="keypad-tools">
+                <button class="key key-wide" disabled={callDisabled} onclick={handleBackspace}>Delete</button>
+                <button class="key key-wide" disabled={callDisabled} onclick={handleClear}>Clear</button>
+            </div>
+        </template>
 
-        <div class="dialer-actions">
-            <lightning-button label="Call" icon-name="utility:call" variant="brand" disabled={callDisabled} onclick={makeCall}></lightning-button>
-            <lightning-button label="End Call" icon-name="utility:end_call" variant="destructive" disabled={endCallDisabled} onclick={endCall}></lightning-button>
-        </div>
+        <template if:true={showEndCall}>
+            <div class="dialer-actions">
+                <lightning-button label="End Call" icon-name="utility:end_call" variant="destructive" disabled={endCallDisabled} onclick={endCall}></lightning-button>
+            </div>
+        </template>
 
-        <template if:true={activeCallNumber}>
-            <p class="call-meta">Calling {activeCallNumber}</p>
+        <template if:true={showCallDetails}>
+            <table class="crm-table">
+                <caption>CRM information</caption>
+                <tbody>
+                    <tr>
+                        <th scope="row">Phone</th>
+                        <td>{displayCallNumber}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Contact</th>
+                        <td>Contact</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Account</th>
+                        <td>Account</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">CRM Field</th>
+                        <td>CRM</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Disposition</th>
+                        <td>Follow Up</td>
+                    </tr>
+                </tbody>
+            </table>
         </template>
     </div>
 </template>
