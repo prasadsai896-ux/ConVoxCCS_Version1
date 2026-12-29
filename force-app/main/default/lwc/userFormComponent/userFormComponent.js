@@ -1,6 +1,9 @@
 import { LightningElement, api, track, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import LightningConfirm from 'lightning/confirm';
+import getUsers from '@salesforce/apex/ConvoxUserSetupController.getUsers';
 import getUserById from '@salesforce/apex/ConvoxUserSetupController.getUserById';
+import deleteUser from '@salesforce/apex/ConvoxUserSetupController.deleteUser';
 import getAvailableSalesforceUsers from '@salesforce/apex/ConvoxUserSetupController.getAvailableSalesforceUsers';
 import checkUserUniqueness from '@salesforce/apex/ConvoxUserSetupController.checkUserUniqueness';
 import storeUserSecret from '@salesforce/apex/ConvoxUserSetupController.storeUserSecret';
@@ -18,20 +21,25 @@ const USER_SAVE_FIELDS = [
     AGENT_STATION_FIELD, SALESFORCE_USER_FIELD
 ];
 
+const EMPTY_USER = {
+    Name: '',
+    Convox_User_Id__c: '',
+    Convox_Password__c: '',
+    Active__c: true,
+    Agent_Station__c: '',
+    salesforce_user__c: ''
+};
+
 export default class UserFormComponent extends LightningElement {
     @api recordId;
-    @track user = {
-        Name: '',
-        Convox_User_Id__c: '',
-        Convox_Password__c: '',
-        Active__c: true,
-        Agent_Station__c: '',
-        salesforce_user__c: ''
-    };
+    @track user = { ...EMPTY_USER };
+    @track users = [];
+    @track showForm = false;
     @track passwordType = 'password';
     @track passwordIcon = 'utility:preview';
     @track salesforceUserOptions = [];
     @track usersLoaded = false;
+    @track listLoaded = false;
 
     get isPasswordRequired() {
         return !this.recordId;
@@ -45,22 +53,92 @@ export default class UserFormComponent extends LightningElement {
         return this.usersLoaded && this.salesforceUserOptions.length === 0;
     }
 
+    get formTitle() {
+        return this.recordId ? 'Edit Convox User' : 'Create Convox User';
+    }
+
+    get hasUsers() {
+        return this.users.length > 0;
+    }
+
     connectedCallback() {
-        if (this.recordId) {
-            this.loadUser();
+        this.loadUsers();
+    }
+
+    loadUsers() {
+        getUsers()
+            .then((rows) => {
+                this.users = (rows || []).map((row) => {
+                    const rec = stripNs(row);
+                    const related = rec.salesforce_user__r || {};
+                    return {
+                        ...rec,
+                        salesforceUserName: this.capitalizeName(related.Name),
+                        activeLabel: rec.Active__c ? 'Yes' : 'No'
+                    };
+                });
+                this.listLoaded = true;
+            })
+            .catch((error) => {
+                this.listLoaded = true;
+                this.showToast('Error', error.body ? error.body.message : error.message, 'error');
+            });
+    }
+
+    capitalizeName(value) {
+        if (!value) {
+            return '';
         }
+        return String(value)
+            .split(/\s+/)
+            .map((part) => (part ? part.charAt(0).toUpperCase() + part.slice(1) : ''))
+            .join(' ');
+    }
+
+    handleCreate() {
+        this.recordId = undefined;
+        this.resetForm();
+        this.showForm = true;
+    }
+
+    handleEdit(event) {
+        this.recordId = event.currentTarget.dataset.id;
+        this.resetForm();
+        this.showForm = true;
+        this.loadUser();
+    }
+
+    async handleDelete(event) {
+        const userId = event.currentTarget.dataset.id;
+        const userName = event.currentTarget.dataset.name;
+        const confirmed = await LightningConfirm.open({
+            message: 'Delete Convox user ' + userName + '?',
+            label: 'Delete user',
+            theme: 'warning'
+        });
+        if (!confirmed) {
+            return;
+        }
+        deleteUser({ userId })
+            .then(() => {
+                this.showToast('Success', 'User deleted.', 'success');
+                this.loadUsers();
+            })
+            .catch((error) => {
+                this.showToast('Error', error.body ? error.body.message : error.message, 'error');
+            });
     }
 
     loadUser() {
         getUserById({ userId: this.recordId })
-            .then(userRecord => {
+            .then((userRecord) => {
                 const rec = stripNs(userRecord);
-                this.user = { ...this.user, ...rec };
+                this.user = { ...EMPTY_USER, ...rec, Convox_Password__c: '' };
                 if (rec.Agent_Station__c) {
                     this.user.Agent_Station__c = String(rec.Agent_Station__c).replace(/[^0-9]/g, '').slice(0, 10);
                 }
             })
-            .catch(error => {
+            .catch((error) => {
                 this.showToast('Error', error.body ? error.body.message : error.message, 'error');
             });
     }
@@ -68,7 +146,10 @@ export default class UserFormComponent extends LightningElement {
     @wire(getAvailableSalesforceUsers, { currentUserId: '$currentSalesforceUserId' })
     wiredSalesforceUsers({ error, data }) {
         if (data) {
-            this.salesforceUserOptions = data.map(user => ({ label: user.Name, value: user.Id }));
+            this.salesforceUserOptions = data.map((user) => ({
+                label: this.capitalizeName(user.Name),
+                value: user.Id
+            }));
             this.usersLoaded = true;
         } else if (error) {
             this.salesforceUserOptions = [];
@@ -143,8 +224,11 @@ export default class UserFormComponent extends LightningElement {
             if (typedSecret) {
                 await storeUserSecret({ userId: savedId, plainValue: typedSecret });
             }
-            this.dispatchEvent(new CustomEvent('save'));
             this.showToast('Success', 'User saved in Salesforce.', 'success');
+            this.resetForm();
+            this.recordId = undefined;
+            this.showForm = false;
+            this.loadUsers();
         } catch (error) {
             const message = error.body && error.body.message ? error.body.message : error.message;
             this.showToast('Error', 'Error saving user: ' + message, 'error');
@@ -152,7 +236,15 @@ export default class UserFormComponent extends LightningElement {
     }
 
     handleCancel() {
-        this.dispatchEvent(new CustomEvent('cancel'));
+        this.resetForm();
+        this.recordId = undefined;
+        this.showForm = false;
+    }
+
+    resetForm() {
+        this.user = { ...EMPTY_USER };
+        this.passwordType = 'password';
+        this.passwordIcon = 'utility:preview';
     }
 
     togglePasswordVisibility(event) {

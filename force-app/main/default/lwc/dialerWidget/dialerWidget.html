@@ -1,19 +1,38 @@
 <template>
-    <lightning-card title="Convox Dialer">
-        <div class="slds-p-around_small">
-            <p class="slds-m-bottom_x-small"><strong>Status:</strong> {agentStatus}</p>
-            <p class="slds-m-bottom_x-small"><strong>Number:</strong> {activeCallNumber}</p>
-            <p class="slds-m-bottom_small"><strong>Reference:</strong> {callHitReferenceNo}</p>
-            <lightning-input label="Phone number" value={phoneNumber} onchange={handleNumberChange}></lightning-input>
-            <div class="slds-m-top_small slds-grid slds-wrap">
-                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="Call" variant="brand" onclick={makeCall}></lightning-button>
-                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="Hold" onclick={holdCall}></lightning-button>
-                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="Unhold" onclick={unholdCall}></lightning-button>
-                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="Mute" onclick={muteCall}></lightning-button>
-                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="Unmute" onclick={unmuteCall}></lightning-button>
-                <lightning-button class="slds-m-right_x-small slds-m-bottom_x-small" label="End" variant="destructive" onclick={endCall}></lightning-button>
-                <lightning-button label="Logout" onclick={logout}></lightning-button>
+    <div class="dialer">
+        <div class="dialer-header">
+            <div>
+                <p class="dialer-title">Convox Dialer</p>
+                <p class="dialer-status">{agentStatus}</p>
             </div>
+            <lightning-button label="Logout" onclick={logout}></lightning-button>
         </div>
-    </lightning-card>
+
+        <div class="dialer-number">
+            <lightning-input
+                label="Phone number"
+                value={phoneNumber}
+                onchange={handleNumberChange}>
+            </lightning-input>
+        </div>
+
+        <div class="keypad">
+            <template for:each={keypadKeys} for:item="key">
+                <button key={key} class="key" data-key={key} onclick={handleKeyPress}>{key}</button>
+            </template>
+        </div>
+        <div class="keypad-tools">
+            <button class="key key-wide" onclick={handleBackspace}>Delete</button>
+            <button class="key key-wide" onclick={handleClear}>Clear</button>
+        </div>
+
+        <div class="dialer-actions">
+            <lightning-button label="Call" variant="brand" onclick={makeCall}></lightning-button>
+            <lightning-button label="End Call" variant="destructive" disabled={endCallDisabled} onclick={endCall}></lightning-button>
+        </div>
+
+        <template if:true={activeCallNumber}>
+            <p class="call-meta">Calling {activeCallNumber}</p>
+        </template>
+    </div>
 </template>

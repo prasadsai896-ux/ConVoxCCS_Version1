@@ -1,5 +1,6 @@
 import { LightningElement, track } from 'lwc';
 import checkActiveSession from '@salesforce/apex/loginController.checkActiveSession';
+import logo from '@salesforce/resourceUrl/convox_logo';
 
 const noopLogger = () => {};
 export default class Index extends LightningElement {
@@ -13,6 +14,16 @@ export default class Index extends LightningElement {
 
     handleLogout() {
         this.isLoggedIn = false;
+    }
+
+    renderedCallback() {
+        const logos = document.querySelectorAll('.slds-global-header__logo');
+        logos.forEach((el) => {
+            el.style.backgroundImage = 'url(' + logo + ')';
+            el.style.backgroundSize = 'contain';
+            el.style.backgroundRepeat = 'no-repeat';
+            el.style.backgroundPosition = 'left center';
+        });
     }
 
     connectedCallback() {

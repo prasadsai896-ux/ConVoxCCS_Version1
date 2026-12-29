@@ -6,12 +6,12 @@
                 <componentInstanceProperties>
                     <name>eager</name>
                     <type>decorator</type>
-                    <value>false</value>
+                    <value>true</value>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>height</name>
                     <type>decorator</type>
-                    <value>480</value>
+                    <value>560</value>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>icon</name>
@@ -31,7 +31,7 @@
                 <componentInstanceProperties>
                     <name>width</name>
                     <type>decorator</type>
-                    <value>340</value>
+                    <value>360</value>
                 </componentInstanceProperties>
                 <componentName>index</componentName>
                 <identifier>index</identifier>

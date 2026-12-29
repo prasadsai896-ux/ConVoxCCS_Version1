@@ -19,6 +19,7 @@ private class ConvoxUserSetupControllerTest {
         ConvoxUserSetupController.storeUserSecret(agent.Id, 'Test@123');
         List<User> available = ConvoxUserSetupController.getAvailableSalesforceUsers(agent.Id);
         List<User> availableOnCreate = ConvoxUserSetupController.getAvailableSalesforceUsers(null);
+        List<Convox_User__c> listed = ConvoxUserSetupController.getUsers();
         Test.stopTest();
 
         Assert.areEqual('SetupUser1', loaded.Name);
@@ -28,9 +29,22 @@ private class ConvoxUserSetupControllerTest {
         Assert.areEqual('Salesforce user is already mapped to SetupUser1', mapped);
         Assert.isTrue(containsUser(available, UserInfo.getUserId()));
         Assert.isTrue(containsUser(availableOnCreate, UserInfo.getUserId()));
+        Assert.isTrue(containsConvoxUser(listed, agent.Id));
         Convox_User__c stored = [SELECT Convox_Password__c FROM Convox_User__c WHERE Id = :agent.Id];
         Assert.isTrue(String.isNotBlank(stored.Convox_Password__c));
         Assert.areNotEqual('Test@123', stored.Convox_Password__c);
+        ConvoxUserSetupController.deleteUser(agent.Id);
+        Assert.areEqual(0, [SELECT COUNT() FROM Convox_User__c WHERE Id = :agent.Id]);
+    }
+
+    private static Boolean containsConvoxUser(List<Convox_User__c> users, Id userId) {
+        for (Convox_User__c row : users) {
+            if (row.Id == userId) {
+                Assert.isNull(row.Convox_Password__c);
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Boolean containsUser(List<User> users, Id userId) {

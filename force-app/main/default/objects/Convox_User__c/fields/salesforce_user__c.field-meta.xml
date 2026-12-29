@@ -2,7 +2,7 @@
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>salesforce_user__c</fullName>
     <deleteConstraint>SetNull</deleteConstraint>
-    <label>salesforce user</label>
+    <label>Salesforce User</label>
     <referenceTo>User</referenceTo>
     <relationshipName>Convox_Users</relationshipName>
     <required>false</required>

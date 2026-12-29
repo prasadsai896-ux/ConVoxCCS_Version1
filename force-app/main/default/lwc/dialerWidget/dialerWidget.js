@@ -4,15 +4,34 @@ import updateCallStatus from '@salesforce/apex/CallControlHandler.updateCallStat
 import logoutUser from '@salesforce/apex/loginController.logoutUser';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 
+const ACTIVE_STATUSES = ['DIALING', 'ONCALL', 'HOLD', 'MUTE'];
+
 export default class DialerWidget extends LightningElement {
     @track phoneNumber = '';
     @track activeCallNumber = '';
     @track callHitReferenceNo = '';
     @track agentStatus = sessionStorage.getItem('agentStatus') || 'IDLE';
     userId = sessionStorage.getItem('userId');
+    keypadKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
+
+    get endCallDisabled() {
+        return !ACTIVE_STATUSES.includes(this.agentStatus);
+    }
 
     handleNumberChange(event) {
         this.phoneNumber = event.target.value;
+    }
+
+    handleKeyPress(event) {
+        this.phoneNumber = (this.phoneNumber || '') + event.currentTarget.dataset.key;
+    }
+
+    handleBackspace() {
+        this.phoneNumber = (this.phoneNumber || '').slice(0, -1);
+    }
+
+    handleClear() {
+        this.phoneNumber = '';
     }
 
     makeCall() {
@@ -27,11 +46,12 @@ export default class DialerWidget extends LightningElement {
             .catch(() => this.toast('Error', 'Call could not be started.', 'error'));
     }
 
-    holdCall() { this.setStatus('HOLD'); }
-    unholdCall() { this.setStatus('ONCALL'); }
-    muteCall() { this.setStatus('MUTE'); }
-    unmuteCall() { this.setStatus('ONCALL'); }
-    endCall() { this.setStatus('WRAPUP'); }
+    endCall() {
+        if (this.endCallDisabled) {
+            return;
+        }
+        this.setStatus('WRAPUP');
+    }
 
     setStatus(statusValue) {
         updateCallStatus({ userId: this.userId, statusValue })
@@ -66,6 +86,9 @@ export default class DialerWidget extends LightningElement {
         this.activeCallNumber = numberValue || this.activeCallNumber;
         if (parsed.convoxid) {
             this.callHitReferenceNo = parsed.convoxid;
+        }
+        if (this.agentStatus === 'WRAPUP' || this.agentStatus === 'COMPLETED') {
+            this.activeCallNumber = '';
         }
         sessionStorage.setItem('agentStatus', this.agentStatus);
     }

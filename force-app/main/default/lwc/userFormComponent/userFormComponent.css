@@ -1,3 +1,8 @@
+.user-table-wrap {
+    overflow-x: auto;
+    padding-bottom: 3.5rem;
+}
+
 .slds-input-has-icon .slds-input {
     padding-right: 2.5rem;
 }

@@ -24,6 +24,51 @@ public with sharing class ConvoxUserSetupController {
         return rows[0];
     }
 
+    @AuraEnabled
+    public static List<Convox_User__c> getUsers() {
+        if (!Schema.sObjectType.Convox_User__c.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.Name.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.Convox_User_Id__c.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.Active__c.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.Agent_Station__c.isAccessible()
+            || !Schema.sObjectType.Convox_User__c.fields.salesforce_user__c.isAccessible()) {
+            throw new AuraHandledException('Unable to read Convox users.');
+        }
+        List<Convox_User__c> rows = [
+            SELECT Id, Name, Convox_User_Id__c, Active__c, Agent_Station__c, salesforce_user__c, salesforce_user__r.Name
+            FROM Convox_User__c
+            WITH USER_MODE
+            ORDER BY Name
+            LIMIT 200
+        ];
+        for (Convox_User__c row : rows) {
+            row.Convox_Password__c = null;
+        }
+        return rows;
+    }
+
+    @AuraEnabled
+    public static void deleteUser(Id userId) {
+        if (userId == null || !Schema.sObjectType.Convox_User__c.isDeletable()) {
+            throw new AuraHandledException('Unable to delete the Convox user.');
+        }
+        List<Convox_User__c> rows = [
+            SELECT Id
+            FROM Convox_User__c
+            WHERE Id = :userId
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        if (rows.isEmpty()) {
+            throw new AuraHandledException('Unable to delete the Convox user.');
+        }
+        try {
+            Database.delete(rows, AccessLevel.USER_MODE);
+        } catch (Exception e) {
+            throw new AuraHandledException('Unable to delete the Convox user.');
+        }
+    }
+
     @AuraEnabled(cacheable=true)
     public static List<User> getAvailableSalesforceUsers(Id currentUserId) {
         if (!Schema.sObjectType.User.isAccessible()

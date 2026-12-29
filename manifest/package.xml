@@ -16,6 +16,10 @@
         <name>CustomApplication</name>
     </types>
     <types>
+        <members>ConvoxCCS_Logo</members>
+        <name>ContentAsset</name>
+    </types>
+    <types>
         <members>Convox_Application</members>
         <name>CustomPermission</name>
     </types>

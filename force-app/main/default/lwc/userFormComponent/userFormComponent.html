@@ -1,77 +1,125 @@
 <template>
-    <lightning-card title="Convox User">
-        <div class="slds-p-around_medium">
-            <form onsubmit={handleSubmit}>
-                <lightning-input
-                    label="Convox User Name"
-                    name="Name"
-                    value={user.Name}
-                    required
-                    onchange={handleInputChange}>
-                </lightning-input>
-                <lightning-input
-                    class="slds-m-top_small"
-                    label="Convox User Id"
-                    name="Convox_User_Id__c"
-                    value={user.Convox_User_Id__c}
-                    required
-                    onchange={handleInputChange}>
-                </lightning-input>
-                <div class="slds-form-element slds-m-top_small">
-                    <label class="slds-form-element__label">Convox Password</label>
-                    <div class="slds-form-element__control">
-                        <div class="slds-input-has-icon slds-input-has-icon_right">
-                            <lightning-input
-                                type={passwordType}
-                                name="Convox_Password__c"
-                                value={user.Convox_Password__c}
-                                required={isPasswordRequired}
-                                onchange={handleInputChange}
-                                variant="label-hidden">
-                            </lightning-input>
-                            <span class="slds-icon_container slds-icon-utility-preview slds-input__icon slds-input__icon_right">
-                                <button class="slds-button slds-button_icon slds-button_icon-small" onclick={togglePasswordVisibility} title="Toggle password visibility">
-                                    <lightning-icon icon-name={passwordIcon} size="x-small" alternative-text="Toggle password visibility"></lightning-icon>
-                                </button>
-                            </span>
+    <template if:false={showForm}>
+        <lightning-card title="Convox Users">
+            <div slot="actions">
+                <lightning-button label="Create User" variant="brand" onclick={handleCreate}></lightning-button>
+            </div>
+            <div class="slds-p-around_medium">
+                <template if:true={hasUsers}>
+                    <div class="user-table-wrap">
+                    <table class="slds-table slds-table_cell-buffer slds-table_bordered">
+                        <thead>
+                            <tr class="slds-line-height_reset">
+                                <th scope="col">Convox User Name</th>
+                                <th scope="col">Convox User Id</th>
+                                <th scope="col">Salesforce User</th>
+                                <th scope="col">Agent Station</th>
+                                <th scope="col">Active</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={users} for:item="row">
+                                <tr key={row.Id}>
+                                    <td>{row.Name}</td>
+                                    <td>{row.Convox_User_Id__c}</td>
+                                    <td>{row.salesforceUserName}</td>
+                                    <td>{row.Agent_Station__c}</td>
+                                    <td>{row.activeLabel}</td>
+                                    <td>
+                                        <lightning-button label="Edit" data-id={row.Id} onclick={handleEdit}></lightning-button>
+                                        <lightning-button class="slds-m-left_x-small" label="Delete" variant="destructive" data-id={row.Id} data-name={row.Name} onclick={handleDelete}></lightning-button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                    </div>
+                </template>
+                <template if:false={hasUsers}>
+                    <template if:true={listLoaded}>
+                        <p>No Convox users yet. Create a user to get started.</p>
+                    </template>
+                </template>
+            </div>
+        </lightning-card>
+    </template>
+
+    <template if:true={showForm}>
+        <lightning-card title={formTitle}>
+            <div class="slds-p-around_medium">
+                <form onsubmit={handleSubmit}>
+                    <lightning-input
+                        label="Convox User Name"
+                        name="Name"
+                        value={user.Name}
+                        required
+                        onchange={handleInputChange}>
+                    </lightning-input>
+                    <lightning-input
+                        class="slds-m-top_small"
+                        label="Convox User Id"
+                        name="Convox_User_Id__c"
+                        value={user.Convox_User_Id__c}
+                        required
+                        onchange={handleInputChange}>
+                    </lightning-input>
+                    <div class="slds-form-element slds-m-top_small">
+                        <label class="slds-form-element__label">Convox Password</label>
+                        <div class="slds-form-element__control">
+                            <div class="slds-input-has-icon slds-input-has-icon_right">
+                                <lightning-input
+                                    type={passwordType}
+                                    name="Convox_Password__c"
+                                    value={user.Convox_Password__c}
+                                    required={isPasswordRequired}
+                                    onchange={handleInputChange}
+                                    variant="label-hidden">
+                                </lightning-input>
+                                <span class="slds-icon_container slds-icon-utility-preview slds-input__icon slds-input__icon_right">
+                                    <button class="slds-button slds-button_icon slds-button_icon-small" onclick={togglePasswordVisibility} title="Toggle password visibility">
+                                        <lightning-icon icon-name={passwordIcon} size="x-small" alternative-text="Toggle password visibility"></lightning-icon>
+                                    </button>
+                                </span>
+                            </div>
                         </div>
                     </div>
-                </div>
-                <lightning-combobox
-                    class="slds-m-top_small"
-                    name="salesforce_user__c"
-                    label="Salesforce User"
-                    value={user.salesforce_user__c}
-                    placeholder="Select Salesforce User"
-                    options={salesforceUserOptions}
-                    required
-                    onchange={handleInputChange}>
-                </lightning-combobox>
-                <template if:true={showNoSalesforceUsers}>
-                    <p class="slds-m-top_x-small">No Salesforce user is available to map.</p>
-                </template>
-                <lightning-input
-                    class="slds-m-top_small"
-                    type="tel"
-                    label="Agent Station"
-                    name="Agent_Station__c"
-                    value={user.Agent_Station__c}
-                    maxlength="10"
-                    onchange={handleInputChange}>
-                </lightning-input>
-                <lightning-input
-                    class="slds-m-top_small"
-                    type="checkbox"
-                    label="Active"
-                    name="Active__c"
-                    checked={user.Active__c}
-                    onchange={handleInputChange}>
-                </lightning-input>
-                <div class="slds-m-top_medium">
-                    <lightning-button label="Save" variant="brand" type="submit"></lightning-button>
-                    <lightning-button label="Cancel" variant="neutral" onclick={handleCancel} class="slds-m-left_x-small"></lightning-button>
-                </div>
-            </form>
-        </div>
-    </lightning-card>
+                    <lightning-combobox
+                        class="slds-m-top_small"
+                        name="salesforce_user__c"
+                        label="Salesforce User"
+                        value={user.salesforce_user__c}
+                        placeholder="Select Salesforce User"
+                        options={salesforceUserOptions}
+                        required
+                        onchange={handleInputChange}>
+                    </lightning-combobox>
+                    <template if:true={showNoSalesforceUsers}>
+                        <p class="slds-m-top_x-small">No Salesforce user is available to map.</p>
+                    </template>
+                    <lightning-input
+                        class="slds-m-top_small"
+                        type="tel"
+                        label="Agent Station"
+                        name="Agent_Station__c"
+                        value={user.Agent_Station__c}
+                        maxlength="10"
+                        onchange={handleInputChange}>
+                    </lightning-input>
+                    <lightning-input
+                        class="slds-m-top_small"
+                        type="checkbox"
+                        label="Active"
+                        name="Active__c"
+                        checked={user.Active__c}
+                        onchange={handleInputChange}>
+                    </lightning-input>
+                    <div class="slds-m-top_medium">
+                        <lightning-button label="Save" variant="brand" type="submit"></lightning-button>
+                        <lightning-button label="Cancel" variant="neutral" onclick={handleCancel} class="slds-m-left_x-small"></lightning-button>
+                    </div>
+                </form>
+            </div>
+        </lightning-card>
+    </template>
 </template>
