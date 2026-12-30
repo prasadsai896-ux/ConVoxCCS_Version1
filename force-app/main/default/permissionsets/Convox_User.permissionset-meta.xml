@@ -30,11 +30,6 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>Convox_Call_Log__c.Convox_User__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>true</editable>
         <field>Convox_Call_Log__c.Customer_Number__c</field>
         <readable>true</readable>
     </fieldPermissions>
@@ -61,11 +56,6 @@
     <fieldPermissions>
         <editable>false</editable>
         <field>Convox_User__c.Active__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Convox_User__c.Agent_Station__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

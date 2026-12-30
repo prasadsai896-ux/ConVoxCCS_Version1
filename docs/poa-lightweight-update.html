@@ -27,16 +27,16 @@
 </head>
 <body>
 <h1>ConVox Dialer — lightweight update POA</h1>
-<p class="lead">This is the updated plan of action for the lightweight first version. It starts from the current full project. No Salesforce source, scratch org, or package was changed to write it.</p>
-<div class="banner">Update the current full dialer into a light Salesforce package: 2 objects, 2 LWCs, Convox user create wherever it is needed, a call log with required fields only, and configuration parked for the next release. If configuration data is needed, import it. Do not build configuration screens in this update.</div>
+<p class="lead">This is the updated plan of action for the lightweight first version. The shipped package now has <code>Convox_User__c</code>, <code>Convox_Call_Log__c</code>, user create, and the dialer screens.</p>
+<div class="banner">Update the current full dialer into a light Salesforce package: 2 objects, user create, the dialer, a call log with required fields only, and configuration parked for the next release. If configuration data is needed, import it. Do not build configuration screens in this update.</div>
 
 <h2>1. Current project and target update</h2>
 <table>
   <thead><tr><th>Item</th><th>Current full project</th><th>Lightweight update</th></tr></thead>
   <tbody>
     <tr><td>Objects</td><td>12 custom objects and event, 141 fields</td><td>2 objects: <code>Convox_User__c</code> and <code>Convox_Call_Log__c</code>. The password key stays on protected custom metadata.</td></tr>
-    <tr><td>Screens</td><td>16 LWC bundles, configuration tab, utility bar dialer</td><td>2 LWCs: user create and dialer</td></tr>
-    <tr><td>Call record</td><td>No call log. Call state is on the session</td><td>New call log with required fields only</td></tr>
+    <tr><td>Screens</td><td>16 LWC bundles, configuration tab, utility bar dialer</td><td>User create and dialer screens</td></tr>
+    <tr><td>Call record</td><td>No call log. Call state is on the session</td><td><code>Convox_Call_Log__c</code> with required fields only</td></tr>
     <tr><td>User create</td><td>Inside configuration. Requires process and at least one queue</td><td>Standalone LWC. Required user fields only. No process or queue in this update</td></tr>
     <tr><td>Login</td><td>Reads process junction, then posts <code>LOGINUSER</code> to ConVox</td><td>Salesforce login only. No process junction. No live callout</td></tr>
     <tr><td>API and Site</td><td>Live callouts and Site status posts</td><td>Out of this update. Sample call data. Status on the call log</td></tr>
@@ -48,7 +48,7 @@
 <table>
   <thead><tr><th>Point</th><th>How this update does it</th></tr></thead>
   <tbody>
-    <tr><td>1. Lightweight package</td><td>Ship 2 objects and 2 LWCs. Place Convox user create on a tab or record page, not only inside configuration.</td></tr>
+    <tr><td>1. Lightweight package</td><td>Ship 2 objects, user create, and the dialer. Place Convox user create on a tab or record page, not only inside configuration.</td></tr>
     <tr><td>2. Call log object</td><td>Add the call log. Keep only required fields. Remove every other call-log field.</td></tr>
     <tr><td>3. Configuration parked</td><td>Do not build process, queue, break, disposition, or settings screens in this update. Import configuration data only if a test needs it.</td></tr>
   </tbody>
@@ -62,7 +62,7 @@
     <tr><td><code>Convox_User__c</code></td><td>Keep the object. Trim to name, user id, encrypted password, Salesforce user, station, and active.</td></tr>
     <tr><td><code>Convox_Encryption__mdt</code> and <code>PasswordEncryptionUtil</code></td><td>Keep. Password stays EncryptedText. The fixed key stays on protected custom metadata. Remove the custom setting.</td></tr>
     <tr><td>User create LWC</td><td>Keep <code>userFormComponent</code>, then remove process, queue, and extra flags from the form.</td></tr>
-    <tr><td>Dialer LWC</td><td>Keep one dialer LWC for login, sample call, status, call log write, and logout. Start from <code>index</code>, <code>loginPage</code>, and <code>dialerWidget</code>.</td></tr>
+    <tr><td>Dialer</td><td>Keep the utility bar dialer for login, sample call, status, call log write, and logout. It uses <code>index</code>, <code>loginPage</code>, and <code>dialerWidget</code>.</td></tr>
     <tr><td><code>loginController</code> and <code>CallControlHandler</code></td><td>Keep the Salesforce work. Remove live callouts and the process-junction login check.</td></tr>
     <tr><td><code>Convox_User</code> and setup permission sets</td><td>Trim them to the light package. Do not grant credential fields or View Encrypted Data.</td></tr>
   </tbody>
@@ -73,7 +73,7 @@
   <thead><tr><th>Item</th><th>Required fields or job</th></tr></thead>
   <tbody>
     <tr><td><code>Convox_Call_Log__c</code></td><td>Name, Convox user, Salesforce user, customer number, direction, call status, start time, end time, call reference.</td></tr>
-    <tr><td>Call log Apex</td><td>Create the log on call start. Update status, hold, mute, end, and logout on the same row.</td></tr>
+    <tr><td>Call log Apex</td><td>Create the log on call start. Update DIALING, ONCALL, WRAPUP, COMPLETED, and logout on the same row.</td></tr>
   </tbody>
 </table>
 <p>Do not add request JSON, response JSON, token, password, cookie, lead id, queue id, process id, action id, poll time, or recording URL to the first-version call log.</p>
@@ -88,7 +88,7 @@
     <tr><td>Session objects</td><td><code>convox_user_session__c</code>, <code>Convox_User_Session_History__c</code></td></tr>
     <tr><td>Live API</td><td>Callouts in login, call control, user sync, and setup</td></tr>
     <tr><td>Site path</td><td><code>AgentStatusUpdateResource</code>, <code>AgentStatusUpdate__e</code>, status trigger, guest permission set, Site</td></tr>
-    <tr><td>Extra dialer screens</td><td>Conference panel, unused message channels, extra static images not needed by the 2 LWCs</td></tr>
+    <tr><td>Extra dialer screens</td><td>Conference panel, unused message channels, extra static images not needed by user create or the dialer</td></tr>
     <tr><td>Named credential, remote site, CSP</td><td>Not needed while this update makes no callout</td></tr>
   </tbody>
 </table>
@@ -113,7 +113,7 @@
   <li>Admin opens Convox user create wherever it is placed and saves a user mapped to a Salesforce user.</li>
   <li>That Salesforce user opens the dialer and logs in. Login stays in Salesforce.</li>
   <li>The agent places a sample call. Apex creates a call log with the required fields.</li>
-  <li>Hold, mute, end, and logout update the same call log. Status stays in Salesforce.</li>
+  <li>End Call and logout update the same call log. Status stays in Salesforce.</li>
   <li>No configuration screen, live API, or Site is required for this path.</li>
 </ol>
 
@@ -126,10 +126,10 @@
     <tr><td>3</td><td>Trim Convox user fields and the user-create LWC. Remove process and queue from version 1 user create.</td><td>A user can be created with the required fields only, from a tab or record page.</td></tr>
     <tr><td>4</td><td>Add the call log object with required fields only, plus permission set access.</td><td>The object exists and has no extra fields.</td></tr>
     <tr><td>5</td><td>Change login to Salesforce-only. Remove the process-junction requirement and the live <code>LOGINUSER</code> callout.</td><td>A mapped user can log in with no process and no ConVox host.</td></tr>
-    <tr><td>6</td><td>Change the dialer to one LWC. Sample call, hold, mute, end, and logout write the call log.</td><td>The utility bar completes a sample call and the call log shows the status.</td></tr>
+    <tr><td>6</td><td>Keep the utility bar dialer as <code>index</code>, <code>loginPage</code>, and <code>dialerWidget</code>. Sample call, end, and logout write the call log.</td><td>The utility bar completes a sample call and the call log shows the status.</td></tr>
     <tr><td>7</td><td>Park configuration, session objects, live API, Site classes, and extra screens from the light package.</td><td>The light deploy does not include parked items.</td></tr>
     <tr><td>8</td><td>If a test org needs process or queue data, import it. Do not build parked screens to load it.</td><td>Import is optional. The light package still runs without configuration screens.</td></tr>
-    <tr><td>9</td><td>Write a light manifest and permission sets for the 2 objects and 2 LWCs.</td><td>The manifest matches the light package.</td></tr>
+    <tr><td>9</td><td>Write a light manifest and permission sets for the 2 objects, user create, and the dialer.</td><td>The manifest matches the light package.</td></tr>
     <tr><td>10</td><td>Update tests for user create, login, sample call, call log, and logout.</td><td>Light-package tests pass.</td></tr>
     <tr><td>11</td><td>Deploy to ConvoxScratch30 and walk user create, login, sample call, call log, and logout.</td><td>The lightweight update works on the scratch org.</td></tr>
     <tr><td>12</td><td>After this update is accepted, start the next release: configuration if needed, then live API and Sites.</td><td>The next release starts only after this update is closed.</td></tr>

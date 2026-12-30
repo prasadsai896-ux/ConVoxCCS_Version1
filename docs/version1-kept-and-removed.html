@@ -34,10 +34,10 @@
 <table>
   <thead><tr><th>Area</th><th>What version 1 includes</th></tr></thead>
   <tbody>
-    <tr><td>Login</td><td>Salesforce login against the mapped active <code>Convox_User__c</code> row. Password is compared in Apex. The login response does not return the password.</td></tr>
-    <tr><td>Sample call</td><td>Call, hold, unhold, mute, unmute, and end write sample status on the call log. Call reference starts with <code>SAMPLE-</code>.</td></tr>
-    <tr><td>Call log</td><td>Each sample call creates <code>Convox_Call_Log__c</code>. Logout sets open rows to <code>COMPLETED</code>.</td></tr>
-    <tr><td>User create</td><td>Convox User tab creates and maps an agent with name, user id, password, Salesforce user, station, and active.</td></tr>
+    <tr><td>Login</td><td>Salesforce login against the mapped active <code>Convox_User__c</code> row. Station must match. Password is compared in Apex. The login response does not return the password. Refresh requires login again. After login, an open call is restored from the call log.</td></tr>
+    <tr><td>Sample call</td><td>Call moves DIALING, ONCALL, WRAPUP, then COMPLETED. End Call and logout update the same call log. Call reference starts with <code>SAMPLE-</code>. Apex and the call-log trigger keep that status order. Logout may close an open call from DIALING, ONCALL, or WRAPUP.</td></tr>
+    <tr><td>Call log</td><td>Each sample call creates <code>Convox_Call_Log__c</code>. <code>Call_Status__c</code> is a restricted picklist: DIALING, ONCALL, WRAPUP, COMPLETED. The call-log layout is read only. Logout sets open rows to <code>COMPLETED</code>.</td></tr>
+    <tr><td>User create</td><td>Convox User tab creates and maps an agent with name, user id, password, Salesforce user, station, and active. Apex enforces the same name, user id, password, station, and Salesforce user rules as the form. A user with call logs cannot be deleted.</td></tr>
     <tr><td>Encryption</td><td>Password stays EncryptedText. The fixed key stays on protected custom metadata <code>Convox_Encryption.Default</code>. The custom setting is removed.</td></tr>
     <tr><td>App</td><td>ConvoxCCS utility bar hosts the dialer. Tabs: Leads, Opportunities, Convox User, Convox Call Logs.</td></tr>
     <tr><td>Namespace</td><td>Managed package namespace is <code>ConVoxCCS</code>. A managed package must keep this namespace. Installed names use the prefix, for example <code>ConVoxCCS__Convox_User__c</code>.</td></tr>
@@ -58,8 +58,8 @@
 <table>
   <thead><tr><th>Type</th><th>Kept in version 1</th></tr></thead>
   <tbody>
-    <tr><td>Lightning components</td><td><code>index</code>, <code>loginPage</code>, <code>dialerWidget</code>, <code>userFormComponent</code>, helper <code>convoxNs</code></td></tr>
-    <tr><td>Apex</td><td><code>loginController</code>, <code>CallControlHandler</code>, <code>ConvoxUserSetupController</code>, <code>PasswordEncryptionUtil</code>, and their tests</td></tr>
+    <tr><td>Lightning components</td><td><code>index</code> on the utility bar only. <code>loginPage</code> and <code>dialerWidget</code> stay internal. <code>userFormComponent</code> and helper <code>convoxNs</code> stay.</td></tr>
+    <tr><td>Apex</td><td><code>loginController</code>, <code>CallControlHandler</code>, <code>ConvoxUserSetupController</code>, <code>PasswordEncryptionUtil</code>, trigger <code>ConvoxCallLogTrigger</code>, and their tests</td></tr>
     <tr><td>Permission sets</td><td><code>Convox_User</code>, <code>Convox_setup_page</code></td></tr>
     <tr><td>Custom permission</td><td><code>Convox_Application</code></td></tr>
     <tr><td>Pages and tabs</td><td>Flexipages <code>ConvoxCCS_UtilityBar</code> and <code>convox_login</code>. Tabs <code>Convox_configuration</code> and <code>Convox_Call_Log__c</code></td></tr>
@@ -118,7 +118,7 @@
     <tr><td>Custom permission</td><td><code>Convox_Status_Webhook</code></td></tr>
     <tr><td>Message channels</td><td><code>AgentStatusUpdate</code>, <code>AgentStatusUpdateChannel</code></td></tr>
     <tr><td>Static resources</td><td>Call icons, SLDS bundle, bootstrap, and other dialer image resources. Version 1 keeps <code>convox_logo</code> only.</td></tr>
-    <tr><td>Live callouts</td><td>Login, call control, hold, mute, and logout no longer post to a ConVox server.</td></tr>
+    <tr><td>Live callouts</td><td>Login, call control, and logout no longer post to a ConVox server.</td></tr>
   </tbody>
 </table>
 
@@ -135,11 +135,11 @@
 <table>
   <thead><tr><th>Check</th><th>Result</th></tr></thead>
   <tbody>
-    <tr><td>Source scope</td><td><code>force-app</code> contains only the version 1 classes, components, objects, permission sets, pages, tabs, layouts, and logo.</td></tr>
+    <tr><td>Source scope</td><td><code>force-app</code> contains only the version 1 classes, trigger, components, objects, permission sets, pages, tabs, layouts, and logo.</td></tr>
     <tr><td>Callouts</td><td>No HTTP callout, named credential, webhook, or REST receiver remains in version 1 source.</td></tr>
     <tr><td>Password and key</td><td><code>Convox_Password__c</code> stays EncryptedText. The fixed key stays on protected custom metadata. Login does not return the password to the screen.</td></tr>
-    <tr><td>User save</td><td>The user form saves the record without the password field, then stores the encrypted password in Apex.</td></tr>
-    <tr><td>Scratch org</td><td>ConvoxScratch30 was updated with the version 1 manifest. 33 Apex tests passed.</td></tr>
+    <tr><td>User save</td><td>One Apex call checks uniqueness, saves the user, and stores the encrypted password.</td></tr>
+    <tr><td>Scratch org</td><td>ConvoxScratch30 was updated with the version 1 source. Local Apex tests passed.</td></tr>
     <tr><td>Org leftovers</td><td>Custom objects left: <code>Convox_User__c</code>, <code>Convox_Call_Log__c</code>. Key storage is protected custom metadata <code>Convox_Encryption__mdt</code>. No Convox triggers. Lightning components left: the five version 1 bundles.</td></tr>
   </tbody>
 </table>

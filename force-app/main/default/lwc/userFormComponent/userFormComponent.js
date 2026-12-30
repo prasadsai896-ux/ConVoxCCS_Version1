@@ -1,25 +1,12 @@
-import { LightningElement, api, track, wire } from 'lwc';
+import { LightningElement, track } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import LightningConfirm from 'lightning/confirm';
 import getUsers from '@salesforce/apex/ConvoxUserSetupController.getUsers';
 import getUserById from '@salesforce/apex/ConvoxUserSetupController.getUserById';
 import deleteUser from '@salesforce/apex/ConvoxUserSetupController.deleteUser';
 import getAvailableSalesforceUsers from '@salesforce/apex/ConvoxUserSetupController.getAvailableSalesforceUsers';
-import checkUserUniqueness from '@salesforce/apex/ConvoxUserSetupController.checkUserUniqueness';
-import storeUserSecret from '@salesforce/apex/ConvoxUserSetupController.storeUserSecret';
-import { stripNs, namespacedPayload, upsertUiRecord } from 'c/convoxNs';
-import USER_OBJECT from '@salesforce/schema/Convox_User__c';
-import USER_NAME_FIELD from '@salesforce/schema/Convox_User__c.Name';
-import CONV_USER_ID_FIELD from '@salesforce/schema/Convox_User__c.Convox_User_Id__c';
-import CONV_PASSWORD_FIELD from '@salesforce/schema/Convox_User__c.Convox_Password__c';
-import USER_ACTIVE_FIELD from '@salesforce/schema/Convox_User__c.Active__c';
-import AGENT_STATION_FIELD from '@salesforce/schema/Convox_User__c.Agent_Station__c';
-import SALESFORCE_USER_FIELD from '@salesforce/schema/Convox_User__c.salesforce_user__c';
-
-const USER_SAVE_FIELDS = [
-    USER_NAME_FIELD, CONV_USER_ID_FIELD, CONV_PASSWORD_FIELD, USER_ACTIVE_FIELD,
-    AGENT_STATION_FIELD, SALESFORCE_USER_FIELD
-];
+import saveUser from '@salesforce/apex/ConvoxUserSetupController.saveUser';
+import { stripNs } from 'c/convoxNs';
 
 const EMPTY_USER = {
     Name: '',
@@ -31,7 +18,7 @@ const EMPTY_USER = {
 };
 
 export default class UserFormComponent extends LightningElement {
-    @api recordId;
+    recordId;
     @track user = { ...EMPTY_USER };
     @track users = [];
     @track showForm = false;
@@ -43,10 +30,6 @@ export default class UserFormComponent extends LightningElement {
 
     get isPasswordRequired() {
         return !this.recordId;
-    }
-
-    get currentSalesforceUserId() {
-        return this.recordId || null;
     }
 
     get showNoSalesforceUsers() {
@@ -85,6 +68,23 @@ export default class UserFormComponent extends LightningElement {
             });
     }
 
+    loadSalesforceUsers() {
+        this.usersLoaded = false;
+        getAvailableSalesforceUsers({ currentUserId: this.recordId || null })
+            .then((rows) => {
+                this.salesforceUserOptions = (rows || []).map((user) => ({
+                    label: this.capitalizeName(user.Name),
+                    value: user.Id
+                }));
+                this.usersLoaded = true;
+            })
+            .catch(() => {
+                this.salesforceUserOptions = [];
+                this.usersLoaded = true;
+                this.showToast('Error', 'Unable to load Salesforce users.', 'error');
+            });
+    }
+
     capitalizeName(value) {
         if (!value) {
             return '';
@@ -99,6 +99,7 @@ export default class UserFormComponent extends LightningElement {
         this.recordId = undefined;
         this.resetForm();
         this.showForm = true;
+        this.loadSalesforceUsers();
     }
 
     handleEdit(event) {
@@ -106,6 +107,7 @@ export default class UserFormComponent extends LightningElement {
         this.resetForm();
         this.showForm = true;
         this.loadUser();
+        this.loadSalesforceUsers();
     }
 
     async handleDelete(event) {
@@ -143,21 +145,6 @@ export default class UserFormComponent extends LightningElement {
             });
     }
 
-    @wire(getAvailableSalesforceUsers, { currentUserId: '$currentSalesforceUserId' })
-    wiredSalesforceUsers({ error, data }) {
-        if (data) {
-            this.salesforceUserOptions = data.map((user) => ({
-                label: this.capitalizeName(user.Name),
-                value: user.Id
-            }));
-            this.usersLoaded = true;
-        } else if (error) {
-            this.salesforceUserOptions = [];
-            this.usersLoaded = true;
-            this.showToast('Error', 'Unable to load Salesforce users.', 'error');
-        }
-    }
-
     handleInputChange(event) {
         const field = event.target.name;
         let value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
@@ -190,7 +177,7 @@ export default class UserFormComponent extends LightningElement {
                 return false;
             }
         }
-        if (this.user.Agent_Station__c && this.user.Agent_Station__c.length !== 10) {
+        if (!this.user.Agent_Station__c || this.user.Agent_Station__c.length !== 10) {
             this.showToast('Error', 'Agent Station must be 10 digits.', 'error');
             return false;
         }
@@ -203,27 +190,15 @@ export default class UserFormComponent extends LightningElement {
             return;
         }
         try {
-            const uniquenessError = await checkUserUniqueness({
+            await saveUser({
+                currentId: this.recordId || null,
                 name: this.user.Name,
                 userId: this.user.Convox_User_Id__c,
-                currentId: this.recordId,
-                salesforceUserId: this.user.salesforce_user__c
+                password: this.user.Convox_Password__c,
+                salesforceUserId: this.user.salesforce_user__c,
+                station: this.user.Agent_Station__c,
+                active: this.user.Active__c
             });
-            if (uniquenessError) {
-                this.showToast('Error', uniquenessError, 'error');
-                return;
-            }
-            const userRecord = namespacedPayload(USER_OBJECT.objectApiName, {
-                ...this.user,
-                Id: this.recordId
-            }, USER_SAVE_FIELDS);
-            const typedSecret = this.user.Convox_Password__c;
-            const payload = { ...userRecord };
-            delete payload[CONV_PASSWORD_FIELD.fieldApiName];
-            const savedId = await upsertUiRecord(USER_OBJECT.objectApiName, payload);
-            if (typedSecret) {
-                await storeUserSecret({ userId: savedId, plainValue: typedSecret });
-            }
             this.showToast('Success', 'User saved in Salesforce.', 'success');
             this.resetForm();
             this.recordId = undefined;

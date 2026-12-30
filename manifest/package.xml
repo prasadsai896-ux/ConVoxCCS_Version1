@@ -12,6 +12,10 @@
         <name>ApexClass</name>
     </types>
     <types>
+        <members>ConvoxCallLogTrigger</members>
+        <name>ApexTrigger</name>
+    </types>
+    <types>
         <members>ConvoxCCS</members>
         <name>CustomApplication</name>
     </types>

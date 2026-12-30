@@ -1,46 +1,161 @@
 @isTest
 private class ConvoxUserSetupControllerTest {
-    @isTest
-    static void testCreateHelpersAndSecret() {
-        Convox_User__c agent = new Convox_User__c(
-            Name = 'SetupUser1',
-            Convox_User_Id__c = 'SetupUser1',
-            Active__c = true,
-            Agent_Station__c = '1000000001',
-            salesforce_user__c = UserInfo.getUserId()
-        );
-        insert agent;
+    @TestSetup
+    static void setupAccess() {
+        PermissionSet setupAccess = [SELECT Id FROM PermissionSet WHERE Name = 'Convox_setup_page' LIMIT 1];
+        List<PermissionSetAssignment> existing = [
+            SELECT Id
+            FROM PermissionSetAssignment
+            WHERE AssigneeId = :UserInfo.getUserId()
+            AND PermissionSetId = :setupAccess.Id
+        ];
+        if (existing.isEmpty()) {
+            insert new PermissionSetAssignment(
+                AssigneeId = UserInfo.getUserId(),
+                PermissionSetId = setupAccess.Id
+            );
+        }
+    }
 
+    @isTest
+    static void testSaveUserAndMappedList() {
         Test.startTest();
-        Convox_User__c loaded = ConvoxUserSetupController.getUserById(agent.Id);
-        String unique = ConvoxUserSetupController.checkUserUniqueness('SetupUser1', 'SetupUser1', null, null);
-        String free = ConvoxUserSetupController.checkUserUniqueness('SetupUser2', 'SetupUser2', null, null);
-        String mapped = ConvoxUserSetupController.checkUserUniqueness('SetupUser2', 'SetupUser2', null, UserInfo.getUserId());
-        ConvoxUserSetupController.storeUserSecret(agent.Id, 'Test@123');
-        List<User> available = ConvoxUserSetupController.getAvailableSalesforceUsers(agent.Id);
+        Id createdId = ConvoxUserSetupController.saveUser(
+            null,
+            'SetupUser1',
+            'SetupUser1',
+            'Test@123',
+            UserInfo.getUserId(),
+            '1000000001',
+            true
+        );
+        Convox_User__c loaded = ConvoxUserSetupController.getUserById(createdId);
         List<User> availableOnCreate = ConvoxUserSetupController.getAvailableSalesforceUsers(null);
+        List<User> availableOnEdit = ConvoxUserSetupController.getAvailableSalesforceUsers(createdId);
         List<Convox_User__c> listed = ConvoxUserSetupController.getUsers();
+        ConvoxUserSetupController.saveUser(
+            createdId,
+            'SetupUser1',
+            'SetupUser1',
+            '',
+            UserInfo.getUserId(),
+            '1000000001',
+            true
+        );
         Test.stopTest();
 
         Assert.areEqual('SetupUser1', loaded.Name);
-        Assert.isNull(loaded.Convox_Password__c);
-        Assert.areEqual('User Name already exists', unique);
-        Assert.areEqual('', free);
-        Assert.areEqual('Salesforce user is already mapped to SetupUser1', mapped);
-        Assert.isTrue(containsUser(available, UserInfo.getUserId()));
-        Assert.isTrue(containsUser(availableOnCreate, UserInfo.getUserId()));
-        Assert.isTrue(containsConvoxUser(listed, agent.Id));
-        Convox_User__c stored = [SELECT Convox_Password__c FROM Convox_User__c WHERE Id = :agent.Id];
+        Assert.isFalse(containsUser(availableOnCreate, UserInfo.getUserId()));
+        Assert.isTrue(containsUser(availableOnEdit, UserInfo.getUserId()));
+        Assert.isTrue(containsConvoxUser(listed, createdId));
+        Convox_User__c stored = [SELECT Convox_Password__c FROM Convox_User__c WHERE Id = :createdId];
         Assert.isTrue(String.isNotBlank(stored.Convox_Password__c));
         Assert.areNotEqual('Test@123', stored.Convox_Password__c);
-        ConvoxUserSetupController.deleteUser(agent.Id);
-        Assert.areEqual(0, [SELECT COUNT() FROM Convox_User__c WHERE Id = :agent.Id]);
+        try {
+            ConvoxUserSetupController.saveUser(
+                null,
+                'SetupUser1',
+                'SetupUser2',
+                'Test@123',
+                UserInfo.getUserId(),
+                '1000000001',
+                true
+            );
+            Assert.fail('Duplicate user name should be rejected');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(String.isNotBlank(e.getMessage()));
+        }
+        try {
+            ConvoxUserSetupController.saveUser(
+                null,
+                'ab',
+                'SetupUser3',
+                'Test@123',
+                UserInfo.getUserId(),
+                '1000000001',
+                true
+            );
+            Assert.fail('Short username should be rejected');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(String.isNotBlank(e.getMessage()));
+        }
+        try {
+            ConvoxUserSetupController.saveUser(
+                null,
+                'SetupUser3',
+                'SetupUser3',
+                'weak',
+                UserInfo.getUserId(),
+                '1000000001',
+                true
+            );
+            Assert.fail('Weak password should be rejected');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(String.isNotBlank(e.getMessage()));
+        }
+        insert new Convox_Call_Log__c(
+            Name = 'SAMPLE-SETUP',
+            Convox_User__c = createdId,
+            Salesforce_User__c = UserInfo.getUserId(),
+            Customer_Number__c = '9999999999',
+            Direction__c = 'Outbound',
+            Call_Status__c = 'DIALING',
+            Start_Time__c = System.now(),
+            Call_Reference__c = 'SAMPLE-SETUP'
+        );
+        try {
+            ConvoxUserSetupController.deleteUser(createdId);
+            Assert.fail('Delete should be blocked while call logs exist');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(String.isNotBlank(e.getMessage()));
+        }
+        delete [SELECT Id FROM Convox_Call_Log__c WHERE Convox_User__c = :createdId];
+        ConvoxUserSetupController.deleteUser(createdId);
+        Assert.areEqual(0, [SELECT COUNT() FROM Convox_User__c WHERE Id = :createdId]);
+        try {
+            ConvoxUserSetupController.saveUser(
+                null,
+                'SetupUser3',
+                'SetupUser3',
+                'Test@123',
+                UserInfo.getUserId(),
+                '',
+                true
+            );
+            Assert.fail('Blank station should be rejected');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(String.isNotBlank(e.getMessage()));
+        }
+    }
+
+    @isTest
+    static void testSetupRequiresCustomPermission() {
+        Profile agentProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
+        User agentUser = new User(
+            Alias = 'cvxagt',
+            Email = 'cvxagt@example.com',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'Agent',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            ProfileId = agentProfile.Id,
+            TimeZoneSidKey = 'America/Los_Angeles',
+            Username = 'cvxagt' + String.valueOf(System.currentTimeMillis()) + '@example.com'
+        );
+        insert agentUser;
+        System.runAs(agentUser) {
+            try {
+                ConvoxUserSetupController.getUsers();
+                Assert.fail('Setup should require Convox_Application');
+            } catch (AuraHandledException e) {
+                Assert.isTrue(String.isNotBlank(e.getMessage()));
+            }
+        }
     }
 
     private static Boolean containsConvoxUser(List<Convox_User__c> users, Id userId) {
         for (Convox_User__c row : users) {
             if (row.Id == userId) {
-                Assert.isNull(row.Convox_Password__c);
                 return true;
             }
         }

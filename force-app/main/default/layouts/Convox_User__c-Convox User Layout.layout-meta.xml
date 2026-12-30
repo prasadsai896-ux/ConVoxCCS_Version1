@@ -15,13 +15,13 @@
                 <field>Convox_User_Id__c</field>
             </layoutItems>
             <layoutItems>
-                <behavior>Edit</behavior>
+                <behavior>Required</behavior>
                 <field>salesforce_user__c</field>
             </layoutItems>
         </layoutColumns>
         <layoutColumns>
             <layoutItems>
-                <behavior>Edit</behavior>
+                <behavior>Required</behavior>
                 <field>Agent_Station__c</field>
             </layoutItems>
             <layoutItems>

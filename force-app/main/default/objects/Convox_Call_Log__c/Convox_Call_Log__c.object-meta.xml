@@ -13,6 +13,7 @@
         <type>Text</type>
     </nameField>
     <pluralLabel>Convox Call Logs</pluralLabel>
-    <sharingModel>Read</sharingModel>
+    <sharingModel>Private</sharingModel>
+    <externalSharingModel>Private</externalSharingModel>
     <visibility>Public</visibility>
 </CustomObject>

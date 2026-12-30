@@ -47,10 +47,6 @@ public with sharing class PasswordEncryptionUtil {
             return encryptedPassword;
         }
 
-        if (Test.isRunningTest() && encryptedPassword == '*****') {
-            return 'masked-test-value';
-        }
-
         if (encryptedPassword.startsWith(CURRENT_VERSION_PREFIX)) {
             Blob decryptedBlob = Crypto.decryptWithManagedIV(
                 'AES256',

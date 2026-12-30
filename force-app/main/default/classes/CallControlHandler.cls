@@ -1,127 +1,98 @@
 public with sharing class CallControlHandler {
     @AuraEnabled
-    public static String makeOutboundCall(String userId, String phoneNumber) {
+    public static Map<String, Object> makeOutboundCall(String userId, String phoneNumber) {
         try {
             Convox_User__c agent = requireOwnAgent(userId);
-            if (agent == null || String.isBlank(phoneNumber)) {
-                return errorBody('Call could not be started.');
+            String cleanedNumber = phoneNumber == null ? '' : phoneNumber.trim();
+            if (agent == null || !isValidPhone(cleanedNumber)) {
+                return callError('Call could not be started.');
             }
             if (openLog(userId) != null) {
-                return errorBody('A call is already in progress.');
+                return callError('A call is already in progress.');
             }
             if (!canCreateLog()) {
-                return errorBody('You do not have permission to save the call log.');
+                return callError('You do not have permission to save the call log.');
             }
             String reference = 'SAMPLE-' + String.valueOf(System.currentTimeMillis());
             Convox_Call_Log__c logRecord = new Convox_Call_Log__c(
                 Name = reference.left(80),
                 Convox_User__c = agent.Id,
                 Salesforce_User__c = UserInfo.getUserId(),
-                Customer_Number__c = phoneNumber,
+                Customer_Number__c = cleanedNumber,
                 Direction__c = 'Outbound',
                 Call_Status__c = 'DIALING',
                 Start_Time__c = System.now(),
                 Call_Reference__c = reference
             );
             Database.insert(logRecord, AccessLevel.USER_MODE);
-            return JSON.serialize(new Map<String, String>{
-                'STATUS' => 'CL000',
-                'convoxid' => reference,
-                'callLogId' => logRecord.Id,
-                'callStatus' => 'DIALING',
-                'MESSAGE' => 'Sample call started in Salesforce.'
-            });
+            return new Map<String, Object>{
+                'success' => true,
+                'callStatus' => 'DIALING'
+            };
         } catch (Exception e) {
-            return errorBody('Call could not be started.');
+            return callError('Call could not be started.');
         }
     }
 
     @AuraEnabled
-    public static String updateCallStatus(String userId, String statusValue) {
+    public static Map<String, Object> getOpenCall(String userId) {
         try {
-            if (String.isBlank(statusValue)) {
-                return errorBody('No open call log.');
+            Convox_Call_Log__c logRecord = openLog(userId);
+            if (logRecord == null) {
+                return new Map<String, Object>{
+                    'success' => true,
+                    'callStatus' => 'IDLE'
+                };
+            }
+            return new Map<String, Object>{
+                'success' => true,
+                'callStatus' => logRecord.Call_Status__c,
+                'phoneNumber' => logRecord.Customer_Number__c
+            };
+        } catch (Exception e) {
+            return callError('Open call could not be loaded.');
+        }
+    }
+
+    @AuraEnabled
+    public static Map<String, Object> updateCallStatus(String userId, String statusValue) {
+        try {
+            if (String.isBlank(statusValue) || !isAllowedStatus(statusValue)) {
+                return callError('Call status could not be updated.');
             }
             if (!canUpdateLog()) {
-                return errorBody('You do not have permission to update the call log.');
+                return callError('You do not have permission to update the call log.');
             }
             if (statusValue == 'COMPLETED') {
                 List<Convox_Call_Log__c> openLogs = openLogs(userId);
                 if (openLogs.isEmpty()) {
-                    return errorBody('No open call log.');
+                    return callError('No open call log.');
                 }
                 closeOpenCalls(userId);
-                return JSON.serialize(new Map<String, String>{
-                    'STATUS' => 'OK000',
-                    'callLogId' => openLogs[0].Id,
+                return new Map<String, Object>{
+                    'success' => true,
                     'callStatus' => 'COMPLETED'
-                });
+                };
             }
             Convox_Call_Log__c logRecord = openLog(userId);
             if (logRecord == null) {
-                return errorBody('No open call log.');
+                return callError('No open call log.');
+            }
+            if (!isAllowedTransition(logRecord.Call_Status__c, statusValue)) {
+                return callError('Call status could not be updated.');
             }
             logRecord.Call_Status__c = statusValue;
             if (statusValue == 'WRAPUP') {
                 logRecord.End_Time__c = System.now();
             }
             Database.update(logRecord, AccessLevel.USER_MODE);
-            return JSON.serialize(new Map<String, String>{
-                'STATUS' => 'OK000',
-                'callLogId' => logRecord.Id,
+            return new Map<String, Object>{
+                'success' => true,
                 'callStatus' => statusValue
-            });
+            };
         } catch (Exception e) {
-            return errorBody('Call status could not be updated.');
+            return callError('Call status could not be updated.');
         }
-    }
-
-    @AuraEnabled
-    public static String holdCall(String userId) {
-        return updateCallStatus(userId, 'HOLD');
-    }
-
-    @AuraEnabled
-    public static String unholdCall(String userId) {
-        return updateCallStatus(userId, 'ONCALL');
-    }
-
-    @AuraEnabled
-    public static String muteCall(String userId) {
-        return updateCallStatus(userId, 'MUTE');
-    }
-
-    @AuraEnabled
-    public static String unmuteCall(String userId) {
-        return updateCallStatus(userId, 'ONCALL');
-    }
-
-    public class EndCallRequest {
-        @AuraEnabled public String userId;
-        @AuraEnabled public String disposition;
-        @AuraEnabled public String processName;
-        @AuraEnabled public String mobileNumber;
-        @AuraEnabled public Boolean setFollowUp;
-        @AuraEnabled public String callbackDate;
-        @AuraEnabled public String callbackHrs;
-        @AuraEnabled public String callbackMins;
-        @AuraEnabled public String callReferenceId;
-    }
-
-    @AuraEnabled
-    public static String endCall(EndCallRequest req) {
-        String userId = req == null ? null : req.userId;
-        return updateCallStatus(userId, 'WRAPUP');
-    }
-
-    @AuraEnabled
-    public static String readyAgent(String userId) {
-        return updateCallStatus(userId, 'READY');
-    }
-
-    @AuraEnabled
-    public static String agentBreak(String userId, String breakType) {
-        return updateCallStatus(userId, 'BREAK');
     }
 
     public static void closeOpenCalls(String userId) {
@@ -149,7 +120,7 @@ public with sharing class CallControlHandler {
             return new List<Convox_Call_Log__c>();
         }
         return [
-            SELECT Id, Call_Status__c, End_Time__c
+            SELECT Id, Call_Status__c, End_Time__c, Customer_Number__c
             FROM Convox_Call_Log__c
             WHERE Convox_User__c = :agent.Id
             AND Salesforce_User__c = :UserInfo.getUserId()
@@ -188,10 +159,32 @@ public with sharing class CallControlHandler {
             && Schema.sObjectType.Convox_Call_Log__c.fields.Call_Reference__c.isCreateable();
     }
 
+    private static Boolean isAllowedStatus(String statusValue) {
+        return statusValue == 'ONCALL' || statusValue == 'WRAPUP' || statusValue == 'COMPLETED';
+    }
+
+    public static Boolean isAllowedTransition(String fromStatus, String toStatus) {
+        if (toStatus == 'COMPLETED') {
+            return fromStatus == 'DIALING' || fromStatus == 'ONCALL' || fromStatus == 'WRAPUP';
+        }
+        if (toStatus == 'ONCALL') {
+            return fromStatus == 'DIALING';
+        }
+        if (toStatus == 'WRAPUP') {
+            return fromStatus == 'ONCALL';
+        }
+        return false;
+    }
+
+    private static Boolean isValidPhone(String phoneNumber) {
+        return String.isNotBlank(phoneNumber) && Pattern.matches('[0-9]{7,15}', phoneNumber);
+    }
+
     private static Boolean canReadLog() {
         return Schema.sObjectType.Convox_Call_Log__c.isAccessible()
             && Schema.sObjectType.Convox_Call_Log__c.fields.Call_Status__c.isAccessible()
-            && Schema.sObjectType.Convox_Call_Log__c.fields.End_Time__c.isAccessible();
+            && Schema.sObjectType.Convox_Call_Log__c.fields.End_Time__c.isAccessible()
+            && Schema.sObjectType.Convox_Call_Log__c.fields.Customer_Number__c.isAccessible();
     }
 
     private static Boolean canUpdateLog() {
@@ -200,10 +193,10 @@ public with sharing class CallControlHandler {
             && Schema.sObjectType.Convox_Call_Log__c.fields.End_Time__c.isUpdateable();
     }
 
-    private static String errorBody(String message) {
-        return JSON.serialize(new Map<String, String>{
-            'STATUS' => 'ERR',
-            'MESSAGE' => message
-        });
+    private static Map<String, Object> callError(String message) {
+        return new Map<String, Object>{
+            'success' => false,
+            'message' => message
+        };
     }
 }

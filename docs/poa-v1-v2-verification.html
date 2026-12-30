@@ -35,7 +35,7 @@
     <tr><td>When</td><td>First. Build, verify, then AppExchange.</td><td>After version 1 is approved and released.</td></tr>
     <tr><td>Package base</td><td>Current project, reduced to the light package. Ancestor <code>1.4.0.1</code>.</td><td>Approved version 1 package.</td></tr>
     <tr><td>Objects</td><td><code>Convox_User__c</code> and <code>Convox_Call_Log__c</code>. The password key stays on protected custom metadata.</td><td>Version 1 objects, plus configuration objects if needed.</td></tr>
-    <tr><td>Screens</td><td>2 LWCs: user create and dialer.</td><td>Version 1 screens, plus configuration screens if needed.</td></tr>
+    <tr><td>Screens</td><td>User create and dialer. Helper <code>convoxNs</code> stays internal.</td><td>Version 1 screens, plus configuration screens if needed.</td></tr>
     <tr><td>User create</td><td>Standalone. Name, user id, password, Salesforce user, station, active. No process or queue.</td><td>Version 1 user create. Process and queue return if configuration is in version 2.</td></tr>
     <tr><td>Call log</td><td>Required fields only.</td><td>Same call log. Extra field only if version 2 requires it.</td></tr>
     <tr><td>Login and call</td><td>Salesforce login. Sample call data. Status on the call log.</td><td>Live ConVox API. Real response. Site status after the live API.</td></tr>
@@ -50,8 +50,8 @@
 <table>
   <thead><tr><th>Area</th><th>Version 1 keeps</th><th>Version 1 parks</th></tr></thead>
   <tbody>
-    <tr><td>Objects</td><td><code>Convox_User__c</code>, <code>Convox_Call_Log__c</code>, encryption setting</td><td>Process, queue, break, disposition, settings, junctions, session, session history, status event</td></tr>
-    <tr><td>Screens</td><td>User create LWC, dialer LWC</td><td>Configuration tab and setup forms, extra dialer panels</td></tr>
+    <tr><td>Objects</td><td><code>Convox_User__c</code>, <code>Convox_Call_Log__c</code>, protected encryption metadata</td><td>Process, queue, break, disposition, settings, junctions, session, session history, status event</td></tr>
+    <tr><td>Screens</td><td>User create and dialer. Dialer uses <code>index</code>, <code>loginPage</code>, and <code>dialerWidget</code>.</td><td>Configuration tab and setup forms, extra dialer panels</td></tr>
     <tr><td>User create</td><td>Place on a tab or record page</td><td>Process and queue required fields</td></tr>
     <tr><td>Call record</td><td>Call log with required fields only</td><td>Request JSON, token, password, cookie, lead, queue, process, recording URL</td></tr>
     <tr><td>API and Site</td><td>None. Sample data only</td><td>Live callouts, Site, guest webhook set, REST receiver</td></tr>
@@ -67,7 +67,7 @@
     <tr><td>Salesforce user</td><td>User who ran the dialer</td></tr>
     <tr><td>Customer number</td><td>Number dialed or received</td></tr>
     <tr><td>Direction</td><td>Outbound or inbound</td></tr>
-    <tr><td>Call status</td><td>Dialing, on call, hold, wrap-up, completed, or missed</td></tr>
+    <tr><td>Call status</td><td>Dialing, on call, wrap-up, or completed</td></tr>
     <tr><td>Start time</td><td>When the call started</td></tr>
     <tr><td>End time</td><td>When the call ended</td></tr>
     <tr><td>Call reference</td><td>Sample reference in version 1</td></tr>
@@ -78,14 +78,14 @@
 <table>
   <thead><tr><th>No.</th><th>Check</th><th>Pass when</th><th>Result</th></tr></thead>
   <tbody>
-    <tr><td>1</td><td>Package size</td><td>2 objects and 2 LWCs. Parked items are not in the package.</td><td></td></tr>
+    <tr><td>1</td><td>Package size</td><td>2 objects, user create, and the dialer. Parked items are not in the package.</td><td></td></tr>
     <tr><td>2</td><td>User create place</td><td>User create opens from a tab or record page.</td><td></td></tr>
     <tr><td>3</td><td>User create fields</td><td>User saves without process or queue.</td><td></td></tr>
     <tr><td>4</td><td>Password</td><td>Password stays EncryptedText. View Encrypted Data is not granted.</td><td></td></tr>
     <tr><td>5</td><td>Login</td><td>Mapped user logs in with no process junction and no ConVox callout.</td><td></td></tr>
     <tr><td>6</td><td>Sample call</td><td>Dialer places a sample call and returns sample data.</td><td></td></tr>
     <tr><td>7</td><td>Call log create</td><td>One call log row is created with required fields only.</td><td></td></tr>
-    <tr><td>8</td><td>Call status</td><td>Hold, mute, end, and logout update the same call log.</td><td></td></tr>
+    <tr><td>8</td><td>Call status</td><td>End Call and logout update the same call log.</td><td></td></tr>
     <tr><td>9</td><td>No live API</td><td>No HTTP post to a ConVox host.</td><td></td></tr>
     <tr><td>10</td><td>No Site</td><td>Site, guest webhook set, and REST receiver are not required.</td><td></td></tr>
     <tr><td>11</td><td>Permission sets</td><td>Agent uses dialer and call log. Admin creates users. Credential fields are not granted.</td><td></td></tr>

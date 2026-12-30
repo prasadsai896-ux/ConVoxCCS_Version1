@@ -2,7 +2,32 @@
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Call_Status__c</fullName>
     <label>Call Status</label>
-    <length>40</length>
     <required>false</required>
-    <type>Text</type>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>DIALING</fullName>
+                <default>false</default>
+                <label>DIALING</label>
+            </value>
+            <value>
+                <fullName>ONCALL</fullName>
+                <default>false</default>
+                <label>ONCALL</label>
+            </value>
+            <value>
+                <fullName>WRAPUP</fullName>
+                <default>false</default>
+                <label>WRAPUP</label>
+            </value>
+            <value>
+                <fullName>COMPLETED</fullName>
+                <default>false</default>
+                <label>COMPLETED</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
 </CustomField>
