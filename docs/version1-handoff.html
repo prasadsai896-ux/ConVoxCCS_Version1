@@ -22,41 +22,43 @@
 </head>
 <body>
 <h1>ConVox Dialer version 1 handoff</h1>
-<p class="lead">Git tag, branch, and scratch org for version 1. The password is not written on this page.</p>
+<p class="lead">Git branch and namespaced scratch org for version 1 review. The password is not written on this page.</p>
 
 <h2>Git</h2>
 <table>
   <tbody>
     <tr><th>Branch</th><td><code>version1</code></td></tr>
-    <tr><th>Latest work</th><td>Refresh restores an open call after login. User save requires station and Salesforce user. Call log and Convox user sharing are Private. Call status is a restricted picklist with trigger-enforced order.</td></tr>
-    <tr><th>Tag</th><td><code>version1-ConvoxScratch30</code> on commit <code>f1d2241</code></td></tr>
+    <tr><th>Latest work</th><td>Production Apex uses <code>Database.queryWithBinds</code>. <code>readOwnPassword</code> was removed. Login reads the stored password inside <code>loginUser</code>. Call status order, required station, Private sharing, and AES custom metadata stay in place.</td></tr>
+    <tr><th>Existing tag</th><td><code>version1-ConvoxScratch30</code> on commit <code>f1d2241</code>. This tag was not moved.</td></tr>
     <tr><th>Version 1 repo</th><td><a href="https://github.com/prasadsai896-ux/ConVoxCCS_Version1">https://github.com/prasadsai896-ux/ConVoxCCS_Version1</a></td></tr>
     <tr><th>Branch URL</th><td><a href="https://github.com/prasadsai896-ux/ConVoxCCS_Version1/tree/version1">https://github.com/prasadsai896-ux/ConVoxCCS_Version1/tree/version1</a></td></tr>
+    <tr><th>Mirror branch</th><td><a href="https://github.com/prasadsai896-ux/convoxccs-dialer/tree/version1">https://github.com/prasadsai896-ux/convoxccs-dialer/tree/version1</a></td></tr>
     <tr><th>Tag URL</th><td><a href="https://github.com/prasadsai896-ux/ConVoxCCS_Version1/tree/version1-ConvoxScratch30">https://github.com/prasadsai896-ux/ConVoxCCS_Version1/tree/version1-ConvoxScratch30</a></td></tr>
-    <tr><th>Comparison page</th><td><code>docs/version1-vs-version2.html</code></td></tr>
     <tr><th>Namespace</th><td><code>ConVoxCCS</code>. Required for the managed package.</td></tr>
+    <tr><th>Package</th><td><code>ConVox_Dialer@1.4.0-1</code> / <code>04tgL000000ZMDlQAO</code> stays unchanged until scratch review is approved.</td></tr>
   </tbody>
 </table>
 
-<h2>Scratch org</h2>
+<h2>Review scratch org</h2>
 <table>
   <tbody>
-    <tr><th>Alias</th><td><code>ConvoxScratch30</code></td></tr>
-    <tr><th>Username</th><td><code>test-axi1qvnxfknx@example.com</code></td></tr>
-    <tr><th>Org Id</th><td><code>00DAw00000J9SAgMAN</code></td></tr>
-    <tr><th>Login URL</th><td><a href="https://saas-agility-5822-dev-ed.scratch.my.salesforce.com">https://saas-agility-5822-dev-ed.scratch.my.salesforce.com</a></td></tr>
-    <tr><th>Lightning URL</th><td><a href="https://saas-agility-5822-dev-ed.scratch.lightning.force.com">https://saas-agility-5822-dev-ed.scratch.lightning.force.com</a></td></tr>
+    <tr><th>Alias</th><td><code>ConvoxScratch33</code></td></tr>
+    <tr><th>Username</th><td><code>test-ccnfmh81fezo@example.com</code></td></tr>
+    <tr><th>Org Id</th><td><code>00DAu00000NWBj3MAH</code></td></tr>
+    <tr><th>Login URL</th><td><a href="https://business-business-9735-dev-ed.scratch.my.salesforce.com">https://business-business-9735-dev-ed.scratch.my.salesforce.com</a></td></tr>
+    <tr><th>Lightning URL</th><td><a href="https://business-business-9735-dev-ed.scratch.lightning.force.com">https://business-business-9735-dev-ed.scratch.lightning.force.com</a></td></tr>
     <tr><th>Status</th><td>Active</td></tr>
-    <tr><th>Created</th><td>2026-12-08</td></tr>
-    <tr><th>Expires</th><td>2027-01-07</td></tr>
+    <tr><th>Created</th><td>2026-12-31</td></tr>
+    <tr><th>Expires</th><td>2027-01-15</td></tr>
     <tr><th>Edition</th><td>Developer</td></tr>
     <tr><th>Org name</th><td>ConVoxCCS Dialer Scan</td></tr>
     <tr><th>API</th><td>68.0</td></tr>
     <tr><th>Dev Hub</th><td><code>nithinkumar_s828@agentforce.com</code></td></tr>
-    <tr><th>Namespace on scratch</th><td>None. This scratch org is unpackaged. The managed package namespace is <code>ConVoxCCS</code>.</td></tr>
+    <tr><th>Namespace on scratch</th><td><code>ConVoxCCS</code>. Version 1 source was deployed with the namespace.</td></tr>
+    <tr><th>Review note</th><td>This org currently has no Convox agent. Create a mapped Convox user before dialer login. Scratch org field <code>Convox_User_Id__c</code> is required and not unique because Salesforce rejected changing that released managed field to unique. Apex still blocks a duplicate user id.</td></tr>
   </tbody>
 </table>
-<div class="note">Password is not stored here. On your machine run <code>sf org auth show-user-password --target-org ConvoxScratch30</code>.</div>
+<div class="note">Password is not stored here. On the machine that created the org, run <code>sf org auth show-user-password --target-org ConvoxScratch33</code>.</div>
 <p class="footer">ConVox Dialer version 1. No password, key, or token is written on this page.</p>
 </body>
 </html>
