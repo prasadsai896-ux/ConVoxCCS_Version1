@@ -119,15 +119,14 @@ public with sharing class CallControlHandler {
         if (agent == null || !canReadLog()) {
             return new List<Convox_Call_Log__c>();
         }
-        return [
-            SELECT Id, Call_Status__c, End_Time__c, Customer_Number__c
-            FROM Convox_Call_Log__c
-            WHERE Convox_User__c = :agent.Id
-            AND Salesforce_User__c = :UserInfo.getUserId()
-            AND Call_Status__c != 'COMPLETED'
-            WITH USER_MODE
-            ORDER BY CreatedDate DESC
-        ];
+        Id currentUserId = UserInfo.getUserId();
+        return (List<Convox_Call_Log__c>) Database.queryWithBinds(
+            'SELECT Id, Call_Status__c, End_Time__c, Customer_Number__c FROM Convox_Call_Log__c ' +
+            'WHERE Convox_User__c = :agentId AND Salesforce_User__c = :currentUserId ' +
+            'AND Call_Status__c != \'COMPLETED\' ORDER BY CreatedDate DESC',
+            new Map<String, Object>{ 'agentId' => agent.Id, 'currentUserId' => currentUserId },
+            AccessLevel.USER_MODE
+        );
     }
 
     private static Convox_User__c requireOwnAgent(String userId) {
@@ -137,14 +136,13 @@ public with sharing class CallControlHandler {
             || !Schema.sObjectType.Convox_User__c.fields.salesforce_user__c.isAccessible()) {
             return null;
         }
-        List<Convox_User__c> rows = [
-            SELECT Id, Convox_User_Id__c
-            FROM Convox_User__c
-            WHERE salesforce_user__c = :UserInfo.getUserId()
-            AND Convox_User_Id__c = :userId
-            WITH USER_MODE
-            LIMIT 1
-        ];
+        Id currentUserId = UserInfo.getUserId();
+        List<Convox_User__c> rows = (List<Convox_User__c>) Database.queryWithBinds(
+            'SELECT Id, Convox_User_Id__c FROM Convox_User__c WHERE salesforce_user__c = :currentUserId ' +
+            'AND Convox_User_Id__c = :userId LIMIT 1',
+            new Map<String, Object>{ 'currentUserId' => currentUserId, 'userId' => userId },
+            AccessLevel.USER_MODE
+        );
         return rows.isEmpty() ? null : rows[0];
     }
 

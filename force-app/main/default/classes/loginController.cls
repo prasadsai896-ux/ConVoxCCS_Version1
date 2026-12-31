@@ -5,14 +5,13 @@ public with sharing class loginController {
             if (!canReadAgent()) {
                 return null;
             }
-            List<Convox_User__c> rows = [
-                SELECT Name, Agent_Station__c, Convox_User_Id__c, Active__c
-                FROM Convox_User__c
-                WHERE salesforce_user__c = :UserInfo.getUserId()
-                AND Active__c = true
-                WITH USER_MODE
-                LIMIT 1
-            ];
+            Id currentUserId = UserInfo.getUserId();
+            List<Convox_User__c> rows = (List<Convox_User__c>) Database.queryWithBinds(
+                'SELECT Name, Agent_Station__c, Convox_User_Id__c, Active__c FROM Convox_User__c ' +
+                'WHERE salesforce_user__c = :currentUserId AND Active__c = true LIMIT 1',
+                new Map<String, Object>{ 'currentUserId' => currentUserId },
+                AccessLevel.USER_MODE
+            );
             return rows.isEmpty() ? null : rows[0];
         } catch (Exception e) {
             return null;
@@ -25,19 +24,27 @@ public with sharing class loginController {
             if (!canReadAgent()) {
                 return loginError('You do not have permission to log in.');
             }
-            List<Convox_User__c> visible = [
-                SELECT Id, Name, Convox_User_Id__c, Agent_Station__c, Active__c
-                FROM Convox_User__c
-                WHERE salesforce_user__c = :UserInfo.getUserId()
-                AND Name = :username
-                AND Active__c = true
-                WITH USER_MODE
-                LIMIT 1
-            ];
+            Id currentUserId = UserInfo.getUserId();
+            List<Convox_User__c> visible = (List<Convox_User__c>) Database.queryWithBinds(
+                'SELECT Id, Name, Convox_User_Id__c, Agent_Station__c, Active__c FROM Convox_User__c ' +
+                'WHERE salesforce_user__c = :currentUserId AND Name = :username AND Active__c = true ' +
+                'LIMIT 1',
+                new Map<String, Object>{ 'currentUserId' => currentUserId, 'username' => username },
+                AccessLevel.USER_MODE
+            );
             if (visible.isEmpty()) {
                 return loginError('Login failed. Contact your administrator.');
             }
-            String stored = readOwnPassword(visible[0].Id);
+            Id agentId = visible[0].Id;
+            List<Convox_User__c> secretRows = (List<Convox_User__c>) Database.queryWithBinds(
+                'SELECT Convox_Password__c FROM Convox_User__c WHERE Id = :agentId LIMIT 1',
+                new Map<String, Object>{ 'agentId' => agentId },
+                AccessLevel.SYSTEM_MODE
+            );
+            String stored = null;
+            if (!secretRows.isEmpty() && String.isNotBlank(secretRows[0].Convox_Password__c)) {
+                stored = PasswordEncryptionUtil.decryptPassword(secretRows[0].Convox_Password__c);
+            }
             String entered = password == null ? '' : password;
             String enteredStation = station == null ? '' : station.trim();
             if (String.isBlank(stored) || stored != entered) {
@@ -80,40 +87,14 @@ public with sharing class loginController {
         if (!canReadAgent() || String.isBlank(userId)) {
             return false;
         }
-        return ![
-            SELECT Id
-            FROM Convox_User__c
-            WHERE salesforce_user__c = :UserInfo.getUserId()
-            AND Convox_User_Id__c = :userId
-            WITH USER_MODE
-            LIMIT 1
-        ].isEmpty();
-    }
-
-    private static String readOwnPassword(Id agentId) {
-        if (agentId == null) {
-            return null;
-        }
-        List<Convox_User__c> owned = [
-            SELECT Id
-            FROM Convox_User__c
-            WHERE Id = :agentId
-            WITH USER_MODE
-            LIMIT 1
-        ];
-        if (owned.isEmpty()) {
-            return null;
-        }
-        Convox_User__c secretRow = [
-            SELECT Convox_Password__c
-            FROM Convox_User__c
-            WHERE Id = :owned[0].Id
-            LIMIT 1
-        ];
-        if (String.isBlank(secretRow.Convox_Password__c)) {
-            return null;
-        }
-        return PasswordEncryptionUtil.decryptPassword(secretRow.Convox_Password__c);
+        Id currentUserId = UserInfo.getUserId();
+        List<Convox_User__c> rows = (List<Convox_User__c>) Database.queryWithBinds(
+            'SELECT Id FROM Convox_User__c WHERE salesforce_user__c = :currentUserId ' +
+            'AND Convox_User_Id__c = :userId LIMIT 1',
+            new Map<String, Object>{ 'currentUserId' => currentUserId, 'userId' => userId },
+            AccessLevel.USER_MODE
+        );
+        return !rows.isEmpty();
     }
 
     private static Map<String, Object> loginError(String message) {

@@ -11,13 +11,12 @@ public with sharing class ConvoxUserSetupController {
             || !Schema.sObjectType.Convox_User__c.fields.salesforce_user__c.isAccessible()) {
             throw new AuraHandledException('Unable to read the Convox user.');
         }
-        List<Convox_User__c> rows = [
-            SELECT Id, Name, Convox_User_Id__c, Active__c, Agent_Station__c, salesforce_user__c
-            FROM Convox_User__c
-            WHERE Id = :userId
-            WITH USER_MODE
-            LIMIT 1
-        ];
+        List<Convox_User__c> rows = (List<Convox_User__c>) Database.queryWithBinds(
+            'SELECT Id, Name, Convox_User_Id__c, Active__c, Agent_Station__c, salesforce_user__c ' +
+            'FROM Convox_User__c WHERE Id = :userId LIMIT 1',
+            new Map<String, Object>{ 'userId' => userId },
+            AccessLevel.USER_MODE
+        );
         if (rows.isEmpty()) {
             throw new AuraHandledException('Unable to read the Convox user.');
         }
@@ -35,13 +34,12 @@ public with sharing class ConvoxUserSetupController {
             || !Schema.sObjectType.Convox_User__c.fields.salesforce_user__c.isAccessible()) {
             throw new AuraHandledException('Unable to read Convox users.');
         }
-        return [
-            SELECT Id, Name, Convox_User_Id__c, Active__c, Agent_Station__c, salesforce_user__c, salesforce_user__r.Name
-            FROM Convox_User__c
-            WITH USER_MODE
-            ORDER BY Name
-            LIMIT 200
-        ];
+        return (List<Convox_User__c>) Database.queryWithBinds(
+            'SELECT Id, Name, Convox_User_Id__c, Active__c, Agent_Station__c, salesforce_user__c, salesforce_user__r.Name ' +
+            'FROM Convox_User__c ORDER BY Name LIMIT 200',
+            new Map<String, Object>(),
+            AccessLevel.USER_MODE
+        );
     }
 
     @AuraEnabled
@@ -53,13 +51,12 @@ public with sharing class ConvoxUserSetupController {
         if (!Schema.sObjectType.Convox_Call_Log__c.isAccessible()) {
             throw new AuraHandledException('Unable to delete the Convox user.');
         }
-        Integer logCount = [
-            SELECT COUNT()
-            FROM Convox_Call_Log__c
-            WHERE Convox_User__c = :userId
-            WITH USER_MODE
-        ];
-        if (logCount > 0) {
+        List<Convox_Call_Log__c> existingLogs = (List<Convox_Call_Log__c>) Database.queryWithBinds(
+            'SELECT Id FROM Convox_Call_Log__c WHERE Convox_User__c = :userId LIMIT 1',
+            new Map<String, Object>{ 'userId' => userId },
+            AccessLevel.USER_MODE
+        );
+        if (!existingLogs.isEmpty()) {
             throw new AuraHandledException('Unable to delete the Convox user while call logs exist.');
         }
         try {
@@ -81,36 +78,28 @@ public with sharing class ConvoxUserSetupController {
             throw new AuraHandledException('Unable to load Salesforce users.');
         }
         Set<Id> mappedUserIds = new Set<Id>();
-        for (Convox_User__c row : [
-            SELECT salesforce_user__c
-            FROM Convox_User__c
-            WHERE salesforce_user__c != null
-            AND Id != :currentUserId
-            WITH USER_MODE
-        ]) {
+        for (Convox_User__c row : (List<Convox_User__c>) Database.queryWithBinds(
+            'SELECT salesforce_user__c FROM Convox_User__c ' +
+            'WHERE salesforce_user__c != null AND Id != :currentUserId',
+            new Map<String, Object>{ 'currentUserId' => currentUserId },
+            AccessLevel.USER_MODE
+        )) {
             mappedUserIds.add(row.salesforce_user__c);
         }
         if (mappedUserIds.isEmpty()) {
-            return [
-                SELECT Id, Name
-                FROM User
-                WHERE IsActive = true
-                AND UserType = 'Standard'
-                WITH USER_MODE
-                ORDER BY Name
-                LIMIT 200
-            ];
+            return (List<User>) Database.queryWithBinds(
+                'SELECT Id, Name FROM User WHERE IsActive = true AND UserType = \'Standard\' ' +
+                'ORDER BY Name LIMIT 200',
+                new Map<String, Object>(),
+                AccessLevel.USER_MODE
+            );
         }
-        return [
-            SELECT Id, Name
-            FROM User
-            WHERE IsActive = true
-            AND UserType = 'Standard'
-            AND Id NOT IN :mappedUserIds
-            WITH USER_MODE
-            ORDER BY Name
-            LIMIT 200
-        ];
+        return (List<User>) Database.queryWithBinds(
+            'SELECT Id, Name FROM User WHERE IsActive = true AND UserType = \'Standard\' ' +
+            'AND Id NOT IN :mappedUserIds ORDER BY Name LIMIT 200',
+            new Map<String, Object>{ 'mappedUserIds' => mappedUserIds },
+            AccessLevel.USER_MODE
+        );
     }
 
     @AuraEnabled
@@ -196,35 +185,29 @@ public with sharing class ConvoxUserSetupController {
             || !Schema.sObjectType.Convox_User__c.fields.salesforce_user__c.isAccessible()) {
             throw new AuraHandledException('Unable to check user uniqueness.');
         }
-        Integer nameCount = [
-            SELECT COUNT()
-            FROM Convox_User__c
-            WHERE Name = :name
-            AND Id != :currentId
-            WITH USER_MODE
-        ];
-        if (nameCount > 0) {
+        List<Convox_User__c> nameRows = (List<Convox_User__c>) Database.queryWithBinds(
+            'SELECT Id FROM Convox_User__c WHERE Name = :name AND Id != :currentId LIMIT 1',
+            new Map<String, Object>{ 'name' => name, 'currentId' => currentId },
+            AccessLevel.USER_MODE
+        );
+        if (!nameRows.isEmpty()) {
             return 'User Name already exists';
         }
-        Integer userIdCount = [
-            SELECT COUNT()
-            FROM Convox_User__c
-            WHERE Convox_User_Id__c = :userId
-            AND Id != :currentId
-            WITH USER_MODE
-        ];
-        if (userIdCount > 0) {
+        List<Convox_User__c> userIdRows = (List<Convox_User__c>) Database.queryWithBinds(
+            'SELECT Id FROM Convox_User__c WHERE Convox_User_Id__c = :userId AND Id != :currentId LIMIT 1',
+            new Map<String, Object>{ 'userId' => userId, 'currentId' => currentId },
+            AccessLevel.USER_MODE
+        );
+        if (!userIdRows.isEmpty()) {
             return 'User Id already exists';
         }
         if (salesforceUserId != null) {
-            List<Convox_User__c> mappedRows = [
-                SELECT Name
-                FROM Convox_User__c
-                WHERE salesforce_user__c = :salesforceUserId
-                AND Id != :currentId
-                WITH USER_MODE
-                LIMIT 1
-            ];
+            List<Convox_User__c> mappedRows = (List<Convox_User__c>) Database.queryWithBinds(
+                'SELECT Name FROM Convox_User__c WHERE salesforce_user__c = :salesforceUserId ' +
+                'AND Id != :currentId LIMIT 1',
+                new Map<String, Object>{ 'salesforceUserId' => salesforceUserId, 'currentId' => currentId },
+                AccessLevel.USER_MODE
+            );
             if (!mappedRows.isEmpty()) {
                 return 'Salesforce user is already mapped to ' + mappedRows[0].Name;
             }
